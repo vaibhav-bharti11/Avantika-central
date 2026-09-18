@@ -1,0 +1,40 @@
+/* ─────────────────────────── TOKENS ─────────────────────────── */
+:root {
+  --bg: #FAF7F2;
+  --bg-soft: #F3EEE5;
+  --surface: #FFFFFF;
+  --ink: #1C1814;
+  --ink-soft: #5C5247;
+  --ink-faint: #9A8F82;
+  --gold: #C9A84C;
+  --gold-soft: #E7D9B0;
+  --crimson: #8B1A1A;
+  --crimson-soft: #F3E2E2;
+  --sage: #6F8B6A;
+  --sage-soft: #E4ECE2;
+  --teak: #5C4633;
+  --line: #E5DDCE;
+  --ring-track: #ECE5D6;
+  --shadow: 0 18px 50px -18px rgba(28, 24, 20, 0.18);
+  --shadow-soft: 0 8px 28px -12px rgba(28, 24, 20, 0.12);
+}
+
+[data-theme="dark"] {
+  --bg: #12100C;
+  --bg-soft: #1A1712;
+  --surface: #201C16;
+  --ink: #F2EBDD;
+  --ink-soft: #BDB2A0;
+  --ink-faint: #7E7565;
+  --gold: #D6B65E;
+  --gold-soft: #4A3F22;
+  --crimson: #D86B6B;
+  --crimson-soft: #3A2020;
+  --sage: #93B08D;
+  --sage-soft: #26301F;
+  --teak: #C9B49A;
+  --line: #332D24;
+  --ring-track: #2A251D;
+  --shadow: 0 18px 50px -18px rgba(0, 0, 0, 0.6);
+  --shadow-soft: 0 8px 28px -12px rgba(0, 0, 0, 0.45);
+}

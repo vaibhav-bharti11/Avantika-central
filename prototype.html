@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AVANTIKA · Central Intelligence</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+/* ─────────────────────────── TOKENS ─────────────────────────── */
+:root{
+  --bg:#FAF7F2;            /* Ivory Parchment */
+  --bg-soft:#F3EEE5;
+  --surface:#FFFFFF;
+  --ink:#1C1814;           /* Warm Ink */
+  --ink-soft:#5C5247;
+  --ink-faint:#9A8F82;
+  --gold:#C9A84C;          /* Estate Gold */
+  --gold-soft:#E7D9B0;
+  --crimson:#8B1A1A;       /* Heritage Crimson — alerts */
+  --crimson-soft:#F3E2E2;
+  --sage:#6F8B6A;          /* Positive */
+  --sage-soft:#E4ECE2;
+  --teak:#5C4633;
+  --line:#E5DDCE;
+  --ring-track:#ECE5D6;
+  --shadow:0 18px 50px -18px rgba(28,24,20,.18);
+  --shadow-soft:0 8px 28px -12px rgba(28,24,20,.12);
+}
+[data-theme="dark"]{
+  --bg:#12100C;
+  --bg-soft:#1A1712;
+  --surface:#201C16;
+  --ink:#F2EBDD;
+  --ink-soft:#BDB2A0;
+  --ink-faint:#7E7565;
+  --gold:#D6B65E;
+  --gold-soft:#4A3F22;
+  --crimson:#D86B6B;
+  --crimson-soft:#3A2020;
+  --sage:#93B08D;
+  --sage-soft:#26301F;
+  --teak:#C9B49A;
+  --line:#332D24;
+  --ring-track:#2A251D;
+  --shadow:0 18px 50px -18px rgba(0,0,0,.6);
+  --shadow-soft:0 8px 28px -12px rgba(0,0,0,.45);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%}
+body{
+  font-family:'Jost',sans-serif;
+  background:var(--bg);
+  color:var(--ink);
+  -webkit-font-smoothing:antialiased;
+  transition:background .45s ease,color .45s ease;
+  overflow-x:hidden;
+}
+/* ─────────────────────────── HEADER ─────────────────────────── */
+header{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:26px 44px 18px;
+  border-bottom:1px solid var(--line);
+}
+.wordmark{display:flex;flex-direction:column;gap:2px}
+.wordmark h1{
+  font-family:'Cormorant Garamond',serif;font-weight:500;
+  font-size:26px;letter-spacing:.32em;text-transform:uppercase;
+}
+.wordmark span{
+  font-size:10.5px;letter-spacing:.28em;text-transform:uppercase;
+  color:var(--gold);font-weight:500;
+}
+.hdr-right{display:flex;align-items:center;gap:22px}
+.hdr-date{font-size:12.5px;letter-spacing:.08em;color:var(--ink-soft)}
+.theme-toggle{
+  width:54px;height:28px;border-radius:99px;border:1px solid var(--line);
+  background:var(--bg-soft);cursor:pointer;position:relative;transition:background .3s;
+}
+.theme-toggle::after{
+  content:'';position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;
+  background:var(--gold);transition:transform .3s ease;
+}
+[data-theme="dark"] .theme-toggle::after{transform:translateX(26px)}
+.theme-toggle:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+
+/* ──────────────────────── GROUP STRIP ───────────────────────── */
+.group-strip{
+  display:flex;justify-content:center;gap:54px;
+  padding:20px 44px 6px;flex-wrap:wrap;
+}
+.gs-item{text-align:center}
+.gs-item .v{
+  font-family:'Cormorant Garamond',serif;font-size:30px;font-weight:600;line-height:1.1;
+}
+.gs-item .v small{font-size:16px;font-weight:500;color:var(--ink-faint)}
+.gs-item .l{
+  font-size:10px;letter-spacing:.22em;text-transform:uppercase;color:var(--ink-faint);margin-top:2px;
+}
+.gs-item .d{font-size:11.5px;margin-top:2px;font-weight:500}
+.up{color:var(--sage)} .down{color:var(--crimson)}
+
+/* ──────────────────────── CONSTELLATION ─────────────────────── */
+.stage-wrap{position:relative;display:flex;justify-content:center}
+.stage{
+  position:relative;width:min(920px,94vw);height:620px;margin:6px auto 10px;
+}
+.stage svg.links{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.links line{stroke:var(--line);stroke-width:1;stroke-dasharray:2 6}
+
+.bubble{
+  position:absolute;transform:translate(-50%,-50%);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  border-radius:50%;cursor:pointer;border:none;
+  background:var(--surface);
+  box-shadow:var(--shadow-soft);
+  transition:transform .35s cubic-bezier(.2,.8,.2,1),box-shadow .35s;
+  font-family:'Jost',sans-serif;color:var(--ink);
+}
+.bubble:hover,.bubble:focus-visible{transform:translate(-50%,-50%) scale(1.045);box-shadow:var(--shadow);z-index:5}
+.bubble:focus-visible{outline:2px solid var(--gold);outline-offset:4px}
+.bubble .ring{position:absolute;inset:-9px;pointer-events:none}
+.ring circle{fill:none;stroke-width:3;stroke-linecap:round}
+.ring .track{stroke:var(--ring-track)}
+.ring .arc{stroke:var(--gold);transform:rotate(-90deg);transform-origin:center;transition:stroke-dashoffset 1.2s ease}
+.ring .arc.warn{stroke:var(--crimson)}
+.ring .arc.good{stroke:var(--sage)}
+
+.bubble .b-name{
+  font-family:'Cormorant Garamond',serif;font-weight:600;
+  text-transform:uppercase;letter-spacing:.14em;text-align:center;line-height:1.25;
+}
+.bubble .b-kpi{font-family:'Cormorant Garamond',serif;font-weight:600;color:var(--ink)}
+.bubble .b-sub{font-size:9.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--ink-faint)}
+.bubble .b-score{font-size:10px;letter-spacing:.1em;color:var(--ink-soft);margin-top:3px}
+
+.alert-dot{
+  position:absolute;top:8%;right:10%;
+  min-width:21px;height:21px;border-radius:99px;padding:0 5px;
+  background:var(--crimson);color:#fff;font-size:11px;font-weight:600;
+  display:flex;align-items:center;justify-content:center;
+  box-shadow:0 0 0 0 rgba(139,26,26,.45);animation:pulse 2.4s infinite;
+}
+@keyframes pulse{
+  0%{box-shadow:0 0 0 0 rgba(139,26,26,.40)}
+  70%{box-shadow:0 0 0 11px rgba(139,26,26,0)}
+  100%{box-shadow:0 0 0 0 rgba(139,26,26,0)}
+}
+@media (prefers-reduced-motion:reduce){
+  .alert-dot{animation:none}
+  .bubble,.theme-toggle::after,.drawer{transition:none!important}
+}
+
+/* central bubble */
+#b-group{width:230px;height:230px;gap:4px;background:
+  radial-gradient(circle at 50% 38%,var(--surface) 58%,var(--bg-soft));
+  border:1px solid var(--gold-soft);
+}
+#b-group .b-name{font-size:17px;color:var(--gold)}
+#b-group .b-kpi{font-size:34px}
+.orb{width:172px;height:172px;gap:3px}
+.orb .b-name{font-size:13.5px}
+.orb .b-kpi{font-size:23px}
+
+.stage-hint{
+  text-align:center;font-size:11px;letter-spacing:.2em;text-transform:uppercase;
+  color:var(--ink-faint);padding-bottom:26px;
+}
+
+/* ───────────────────────── DRAWER ───────────────────────────── */
+.scrim{
+  position:fixed;inset:0;background:rgba(20,16,10,.34);backdrop-filter:blur(2px);
+  opacity:0;pointer-events:none;transition:opacity .35s;z-index:40;
+}
+.scrim.open{opacity:1;pointer-events:auto}
+.drawer{
+  position:fixed;top:0;right:0;height:100%;width:min(560px,100vw);
+  background:var(--bg);border-left:1px solid var(--line);
+  transform:translateX(102%);transition:transform .45s cubic-bezier(.2,.8,.2,1);
+  z-index:50;overflow-y:auto;padding:34px 36px 60px;
+}
+.drawer.open{transform:translateX(0)}
+.d-close{
+  position:absolute;top:22px;right:26px;border:1px solid var(--line);background:var(--surface);
+  width:34px;height:34px;border-radius:50%;cursor:pointer;color:var(--ink);font-size:15px;
+}
+.d-eyebrow{font-size:10px;letter-spacing:.3em;text-transform:uppercase;color:var(--gold);font-weight:500}
+.d-title{font-family:'Cormorant Garamond',serif;font-size:34px;font-weight:600;margin:4px 0 2px}
+.d-sub{font-size:13px;color:var(--ink-soft);margin-bottom:22px}
+.d-section{margin-top:26px}
+.d-section h3{
+  font-size:10.5px;letter-spacing:.26em;text-transform:uppercase;color:var(--ink-faint);
+  font-weight:600;margin-bottom:12px;display:flex;align-items:center;gap:10px;
+}
+.d-section h3::after{content:'';flex:1;height:1px;background:var(--line)}
+.kpi-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.kpi-card{
+  background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 16px;
+}
+.kpi-card .kv{font-family:'Cormorant Garamond',serif;font-size:25px;font-weight:600;line-height:1.1}
+.kpi-card .kv small{font-size:14px;color:var(--ink-faint);font-weight:500}
+.kpi-card .kl{font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink-faint);margin-top:3px}
+.kpi-card .kd{font-size:11.5px;margin-top:4px;font-weight:500}
+.bar-row{display:flex;align-items:center;gap:10px;margin:8px 0}
+.bar-row .bl{font-size:11.5px;width:96px;color:var(--ink-soft);flex-shrink:0}
+.bar-row .bt{flex:1;height:7px;border-radius:99px;background:var(--ring-track);overflow:hidden}
+.bar-row .bf{height:100%;border-radius:99px;background:var(--gold)}
+.bar-row .bf.crim{background:var(--crimson)} .bar-row .bf.sage{background:var(--sage)}
+.bar-row .bv{font-size:11.5px;font-weight:600;width:64px;text-align:right}
+.alert-list{display:flex;flex-direction:column;gap:9px}
+.alert{
+  display:flex;gap:12px;align-items:flex-start;background:var(--surface);
+  border:1px solid var(--line);border-left:3px solid var(--crimson);
+  border-radius:12px;padding:12px 14px;
+}
+.alert.amber{border-left-color:var(--gold)}
+.alert.green{border-left-color:var(--sage)}
+.alert .at{font-size:13px;font-weight:600;line-height:1.35}
+.alert .ad{font-size:12px;color:var(--ink-soft);margin-top:2px;line-height:1.45}
+.alert .tag{
+  font-size:9px;letter-spacing:.14em;text-transform:uppercase;font-weight:600;
+  padding:3px 8px;border-radius:99px;flex-shrink:0;margin-top:1px;
+}
+.tag.leak{background:var(--crimson-soft);color:var(--crimson)}
+.tag.watch{background:var(--gold-soft);color:var(--teak)}
+[data-theme="dark"] .tag.watch{color:var(--gold)}
+.tag.win{background:var(--sage-soft);color:var(--sage)}
+.spark{display:flex;align-items:flex-end;gap:3px;height:34px;margin-top:8px}
+.spark i{flex:1;background:var(--gold-soft);border-radius:2px 2px 0 0}
+.spark i.hot{background:var(--gold)}
+footer{
+  text-align:center;font-size:10.5px;letter-spacing:.24em;text-transform:uppercase;
+  color:var(--ink-faint);padding:10px 0 30px;
+}
+@media(max-width:760px){
+  header{padding:20px 20px 14px}
+  .group-strip{gap:26px;padding:16px 16px 4px}
+  .stage{height:560px}
+  .orb{width:128px;height:128px}
+  .orb .b-kpi{font-size:18px}.orb .b-name{font-size:11px}
+  #b-group{width:178px;height:178px}
+  #b-group .b-kpi{font-size:26px}
+  .drawer{padding:28px 22px 50px}
+  .kpi-grid{grid-template-columns:1fr 1fr}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wordmark">
+    <h1>Avantika</h1>
+    <span>Central Intelligence</span>
+  </div>
+  <div class="hdr-right">
+    <div class="hdr-date" id="today"></div>
+    <button class="theme-toggle" id="themeBtn" aria-label="Toggle dark mode"></button>
+  </div>
+</header>
+
+<div class="group-strip" id="groupStrip"></div>
+
+<div class="stage-wrap">
+  <div class="stage" id="stage">
+    <svg class="links" id="links"></svg>
+  </div>
+</div>
+<div class="stage-hint">Tap any sphere to drill down · Centre sphere = group god-view</div>
+
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer" aria-hidden="true">
+  <button class="d-close" id="dClose" aria-label="Close panel">✕</button>
+  <div id="dBody"></div>
+</aside>
+
+<footer>Architected by Digital Byte Solutions</footer>
+
+<script>
+/* ════════════════════ DATA MODEL (demo crunch) ════════════════════ */
+const fmtL = v => v>=100000 ? '₹'+(v/100000).toFixed(1)+'L' : '₹'+(v/1000).toFixed(0)+'K';
+
+const BIZ = {
+  group:{
+    name:'Group', health:81,
+    revToday:412000, revMTD:4870000, targetMTD:5400000,
+    alerts:4,
+  },
+  basque:{
+    name:'Basque', type:'Restaurant · Venue · Bar', city:'Dehradun · est. 1924',
+    health:84, alerts:1, revToday:168000, revMTD:1980000, targetMTD:2100000,
+    kpis:[
+      {v:'318', l:'Covers today', d:'+9% vs last Fri', dir:'up'},
+      {v:'₹528', l:'Avg per cover', d:'+₹31 MoM', dir:'up'},
+      {v:'34%', l:'Aggregator share', d:'Goal ≤ 30%', dir:'down'},
+      {v:'11.4 min', l:'Avg prep time', d:'Within 12-min SLA', dir:'up'},
+      {v:'7', l:'Cancelled orders (locked log)', d:'2 flagged for review', dir:'down'},
+      {v:'1,240', l:'Loyalty members', d:'+86 this week', dir:'up'},
+    ],
+    mix:[['Dine-in',46,'sage'],['Events & venue',28,''],['Bar',14,''],['Aggregators',12,'crim']],
+    alertsList:[
+      {t:'Aggregator share crept to 34%', d:'Up 4 pts in 3 weeks — commission bleed ≈ ₹67K/month. Push in-house digital menu QR + loyalty incentive at tables.', tag:'leak'},
+      {t:'Arabian Night follow-up window open', d:'412 attendee numbers captured 13 Jun — WhatsApp re-engagement flow should fire within 72 hrs.', tag:'watch'},
+      {t:'Sushi launch (20 Jun) pacing well', d:'Reservation pre-fill at 64% — best soft-launch signal this quarter.', tag:'win'},
+    ],
+    spark:[42,55,48,61,58,72,66,78,70,84,79,92]
+  },
+  kampai:{
+    name:'Kampai', type:'Experiential Dining', city:'Instagram-led · no website yet',
+    health:71, alerts:1, revToday:74000, revMTD:910000, targetMTD:1000000,
+    kpis:[
+      {v:'92%', l:'Weekend reservation fill', d:'Fri–Sun avg', dir:'up'},
+      {v:'58%', l:'Weekday fill', d:'Tue–Thu soft', dir:'down'},
+      {v:'₹612', l:'Avg per cover', d:'Highest in group', dir:'up'},
+      {v:'+1,142', l:'IG followers (30d)', d:'Reels driving 78%', dir:'up'},
+      {v:'214', l:'GBP calls + directions (30d)', d:'+18% MoM', dir:'up'},
+      {v:'4.5★', l:'Google rating', d:'31 new reviews MTD', dir:'up'},
+    ],
+    mix:[['Weekend dine-in',55,'sage'],['Weekday dine-in',26,''],['Bar & events',19,'']],
+    alertsList:[
+      {t:'No website = SEO ceiling', d:'All discovery rides on IG + GBP. A single-page site unlocks search demand "japanese restaurant dehradun" (~1.9K/mo). Flagged in commercials — owner aware.', tag:'watch'},
+      {t:'Weekday fill below 60%', d:'Tue–Thu is the leak. Recommend weekday omakase/set-menu offer pushed via WhatsApp list.', tag:'leak'},
+    ],
+    spark:[35,38,52,44,49,40,58,46,62,50,68,55]
+  },
+  embassyR:{
+    name:'Embassy Restaurant', type:'Heritage Dining', city:'Delhi NCR',
+    health:77, alerts:1, revToday:96000, revMTD:1130000, targetMTD:1250000,
+    kpis:[
+      {v:'241', l:'Covers today', d:'Flat WoW', dir:'down'},
+      {v:'₹467', l:'Avg per cover', d:'+₹12 MoM', dir:'up'},
+      {v:'1.9x', l:'Table turn (dinner)', d:'Target 2.2x', dir:'down'},
+      {v:'4.3★', l:'Google rating', d:'3 sub-4★ this week', dir:'down'},
+      {v:'29%', l:'Food cost', d:'Within 32% guardrail', dir:'up'},
+      {v:'₹38K', l:'Daily breakeven', d:'Cleared every day MTD', dir:'up'},
+    ],
+    mix:[['Dinner',52,'sage'],['Lunch',31,''],['Delivery',17,'']],
+    alertsList:[
+      {t:'Three sub-4★ reviews in 7 days', d:'All mention service speed on weekends. Smart review routing live for Catering — extend the same /feedback interception here.', tag:'leak'},
+      {t:'Dinner table turn at 1.9x vs 2.2x target', d:'Avg occupancy 96 min. Menu engineering + course pacing review recommended.', tag:'watch'},
+    ],
+    spark:[58,54,60,57,52,55,49,53,50,56,48,52]
+  },
+  embassyC:{
+    name:'Embassy Catering', type:'Luxury Catering · est. 1948', city:'Delhi NCR + Dehradun',
+    health:88, alerts:1, revToday:74000, revMTD:850000, targetMTD:1050000,
+    kpis:[
+      {v:'63', l:'Qualified leads MTD', d:'Pace: 104 vs 100–120 target', dir:'up'},
+      {v:'₹2,140', l:'Cost per qualified lead', d:'Under ₹2.5K ceiling', dir:'up'},
+      {v:'₹86L', l:'Pipeline value', d:'18 active deals', dir:'up'},
+      {v:'22%', l:'Lead → tasting conversion', d:'+5 pts after founder letter', dir:'up'},
+      {v:'9 min', l:'Avg lead response time', d:'SLA 15 min', dir:'up'},
+      {v:'₹14.2L', l:'Advances collected MTD', d:'4 events confirmed', dir:'up'},
+    ],
+    mix:[['Weddings',44,'sage'],['Corporate',31,''],['Private parties',18,''],['Diplomatic',7,'']],
+    alertsList:[
+      {t:'2 deals stalled at proposal stage > 10 days', d:'Combined value ₹11.5L. Both sent before pricing revision — re-engage with tasting invitation, not a discount.', tag:'leak'},
+      {t:'Dehradun keyword cluster ranking #1–3', d:'The unguarded market call is paying off — 14 of 63 leads are Dehradun-origin at half the CPL.', tag:'win'},
+      {t:'Campaign launch 10 Aug locked', d:'Creative pipeline on schedule. CRM go-live ~10 Sep; Sheets workflow holding until then.', tag:'watch'},
+    ],
+    spark:[12,18,15,24,28,22,34,30,42,38,52,63]
+  },
+};
+
+const GROUP_ALERTS = [
+  {biz:'Basque', t:'Aggregator commission bleed ≈ ₹67K/mo', d:'Share at 34% and climbing. The in-house digital menu + loyalty push is the direct counter — this is the single largest recoverable leak in the group.', tag:'leak'},
+  {biz:'Embassy Restaurant', t:'Service-speed reviews dragging rating', d:'4.3★ and slipping on weekends. Extend Catering\u2019s smart review routing to the restaurant this week.', tag:'leak'},
+  {biz:'Kampai', t:'Weekday fill at 58%', d:'Tue–Thu underutilisation is the quiet revenue gap — roughly ₹2.8L/month at current APC.', tag:'leak'},
+  {biz:'Embassy Catering', t:'₹11.5L pipeline stalled at proposal', d:'Two deals idle >10 days. Re-engagement sequence queued.', tag:'watch'},
+  {biz:'Group', t:'Attendance 94.2% · payroll variance nil', d:'Geo-attendance clean across 4 outlets. 3 overtime anomalies at Basque kitchen auto-flagged, resolved.', tag:'win'},
+  {biz:'Group', t:'Inventory variance 1.6% (guardrail 2%)', d:'Wastage trending down at Embassy Restaurant after par-level reset. Basque bar variance worth one spot-audit.', tag:'win'},
+];
+
+/* ════════════════════ GROUP STRIP ════════════════════ */
+const g = BIZ.group;
+document.getElementById('groupStrip').innerHTML = `
+  <div class="gs-item"><div class="v">${fmtL(g.revToday)}</div><div class="l">Group revenue · today</div><div class="d up">▲ 7.2% vs last week</div></div>
+  <div class="gs-item"><div class="v">${fmtL(g.revMTD)}</div><div class="l">Revenue · MTD</div><div class="d up">90% of ₹54L target</div></div>
+  <div class="gs-item"><div class="v">81<small>/100</small></div><div class="l">Group health</div><div class="d up">▲ 3 pts WoW</div></div>
+  <div class="gs-item"><div class="v">${g.alerts}</div><div class="l">Needs attention</div><div class="d down">2 revenue leaks live</div></div>
+  <div class="gs-item"><div class="v">94.2<small>%</small></div><div class="l">Attendance · all outlets</div><div class="d up">Geo-verified</div></div>
+`;
+
+/* ════════════════════ CONSTELLATION ════════════════════ */
+const stage = document.getElementById('stage');
+const positions = {
+  group:[50,50], basque:[50,12.5], kampai:[15.5,50], embassyR:[84.5,50], embassyC:[50,87.5]
+};
+function ringSVG(size, score){
+  const r=(size/2)+5, C=2*Math.PI*r;
+  const off=C*(1-score/100);
+  const cls = score>=82?'good':(score<72?'warn':'');
+  return `<svg class="ring" viewBox="0 0 ${size+18} ${size+18}">
+    <circle class="track" cx="${(size+18)/2}" cy="${(size+18)/2}" r="${r}"/>
+    <circle class="arc ${cls}" cx="${(size+18)/2}" cy="${(size+18)/2}" r="${r}"
+      stroke-dasharray="${C}" stroke-dashoffset="${off}"/>
+  </svg>`;
+}
+function makeBubble(key){
+  const b=BIZ[key], isG=key==='group';
+  const el=document.createElement('button');
+  el.className='bubble '+(isG?'':'orb'); el.id='b-'+key;
+  el.style.left=positions[key][0]+'%'; el.style.top=positions[key][1]+'%';
+  el.setAttribute('aria-label',(isG?'Group god-view':b.name)+' — open details');
+  const size=isG?230:172;
+  el.innerHTML = ringSVG(size, b.health) +
+    (b.alerts?`<span class="alert-dot">${b.alerts}</span>`:'') +
+    `<span class="b-name">${isG?'God View':b.name}</span>
+     <span class="b-kpi">${fmtL(b.revToday)}</span>
+     <span class="b-sub">${isG?'group · today':'today'}</span>
+     <span class="b-score">health ${b.health}</span>`;
+  el.addEventListener('click',()=>openDrawer(key));
+  stage.appendChild(el);
+}
+['group','basque','kampai','embassyR','embassyC'].forEach(makeBubble);
+
+/* link lines */
+const links=document.getElementById('links');
+links.setAttribute('viewBox','0 0 100 100');
+links.setAttribute('preserveAspectRatio','none');
+['basque','kampai','embassyR','embassyC'].forEach(k=>{
+  const l=document.createElementNS('http://www.w3.org/2000/svg','line');
+  l.setAttribute('x1',50);l.setAttribute('y1',50);
+  l.setAttribute('x2',positions[k][0]);l.setAttribute('y2',positions[k][1]);
+  links.appendChild(l);
+});
+
+/* ════════════════════ DRAWER ════════════════════ */
+const drawer=document.getElementById('drawer'), scrim=document.getElementById('scrim'), dBody=document.getElementById('dBody');
+function kpiCard(k){
+  const dirCls=k.dir==='up'?'up':'down';
+  return `<div class="kpi-card"><div class="kv">${k.v}</div><div class="kl">${k.l}</div><div class="kd ${dirCls}">${k.d}</div></div>`;
+}
+function alertRow(a){
+  return `<div class="alert ${a.tag==='watch'?'amber':a.tag==='win'?'green':''}">
+    <span class="tag ${a.tag}">${a.tag==='leak'?'Leak':a.tag==='watch'?'Watch':'Win'}</span>
+    <div><div class="at">${a.biz?`<span style="color:var(--gold)">${a.biz} — </span>`:''}${a.t}</div><div class="ad">${a.d}</div></div>
+  </div>`;
+}
+function sparkline(arr){
+  const max=Math.max(...arr);
+  return `<div class="spark">${arr.map((v,i)=>`<i style="height:${(v/max*100).toFixed(0)}%" class="${i>=arr.length-3?'hot':''}"></i>`).join('')}</div>`;
+}
+function bars(mix){
+  return mix.map(([l,v,c])=>`<div class="bar-row"><span class="bl">${l}</span><span class="bt"><span class="bf ${c}" style="width:${v}%"></span></span><span class="bv">${v}%</span></div>`).join('');
+}
+function openDrawer(key){
+  dBody.innerHTML = key==='group' ? groupView() : bizView(key);
+  drawer.classList.add('open'); scrim.classList.add('open');
+  drawer.setAttribute('aria-hidden','false');
+  drawer.scrollTop=0;
+}
+function bizView(key){
+  const b=BIZ[key];
+  const pct=Math.round(b.revMTD/b.targetMTD*100);
+  return `
+    <div class="d-eyebrow">${b.type}</div>
+    <div class="d-title">${b.name}</div>
+    <div class="d-sub">${b.city} · Health ${b.health}/100</div>
+
+    <div class="d-section"><h3>Revenue pulse</h3>
+      <div class="kpi-grid">
+        <div class="kpi-card"><div class="kv">${fmtL(b.revToday)}</div><div class="kl">Today</div></div>
+        <div class="kpi-card"><div class="kv">${fmtL(b.revMTD)}</div><div class="kl">MTD · ${pct}% of target</div></div>
+      </div>
+      ${sparkline(b.spark)}
+      <div style="font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink-faint);margin-top:5px">last 12 days · gold = latest 3</div>
+    </div>
+
+    <div class="d-section"><h3>Operating signals</h3>
+      <div class="kpi-grid">${b.kpis.map(kpiCard).join('')}</div>
+    </div>
+
+    <div class="d-section"><h3>Revenue mix</h3>${bars(b.mix)}</div>
+
+    <div class="d-section"><h3>Needs attention</h3>
+      <div class="alert-list">${b.alertsList.map(alertRow).join('')}</div>
+    </div>`;
+}
+function groupView(){
+  const contrib=[['Basque',41,'sage'],['Embassy Restaurant',23,''],['Kampai',19,''],['Embassy Catering',17,'']];
+  return `
+    <div class="d-eyebrow">All companies · one view</div>
+    <div class="d-title">God View</div>
+    <div class="d-sub">Everything that needs the owner\u2019s eye — nothing that doesn\u2019t.</div>
+
+    <div class="d-section"><h3>The number</h3>
+      <div class="kpi-grid">
+        <div class="kpi-card"><div class="kv">${fmtL(g.revMTD)}</div><div class="kl">Group MTD</div><div class="kd up">90% of ₹54L target</div></div>
+        <div class="kpi-card"><div class="kv">₹6.4L</div><div class="kl">Recoverable leaks / mo</div><div class="kd down">3 identified below</div></div>
+        <div class="kpi-card"><div class="kv">₹86L</div><div class="kl">Catering pipeline</div><div class="kd up">18 live deals</div></div>
+        <div class="kpi-card"><div class="kv">1.6%</div><div class="kl">Inventory variance</div><div class="kd up">Guardrail 2%</div></div>
+      </div>
+    </div>
+
+    <div class="d-section"><h3>Revenue contribution · MTD</h3>${bars(contrib)}</div>
+
+    <div class="d-section"><h3>Attention queue · ranked by ₹ impact</h3>
+      <div class="alert-list">${GROUP_ALERTS.map(alertRow).join('')}</div>
+    </div>
+
+    <div class="d-section"><h3>People & assets</h3>
+      <div class="kpi-grid">
+        <div class="kpi-card"><div class="kv">94.2%</div><div class="kl">Attendance · geo-verified</div><div class="kd up">187 on shift now</div></div>
+        <div class="kpi-card"><div class="kv">₹9.8L</div><div class="kl">Payroll cost MTD</div><div class="kd up">20.1% of revenue</div></div>
+        <div class="kpi-card"><div class="kv">₹3.1L</div><div class="kl">Stock on hand · group</div><div class="kd up">11 items below par</div></div>
+        <div class="kpi-card"><div class="kv">4.4★</div><div class="kl">Blended Google rating</div><div class="kd down">Embassy R. dragging</div></div>
+      </div>
+    </div>`;
+}
+function closeDrawer(){
+  drawer.classList.remove('open'); scrim.classList.remove('open');
+  drawer.setAttribute('aria-hidden','true');
+}
+document.getElementById('dClose').addEventListener('click',closeDrawer);
+scrim.addEventListener('click',closeDrawer);
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeDrawer()});
+
+/* ════════════════════ THEME + DATE ════════════════════ */
+document.getElementById('themeBtn').addEventListener('click',()=>{
+  const h=document.documentElement;
+  h.dataset.theme = h.dataset.theme==='light'?'dark':'light';
+});
+document.getElementById('today').textContent =
+  new Date().toLocaleDateString('en-IN',{weekday:'long', day:'numeric', month:'long', year:'numeric'});
+</script>
+</body>
+</html>
