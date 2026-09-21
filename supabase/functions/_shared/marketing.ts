@@ -62,6 +62,13 @@ export const SOURCE_CONFIG: Record<CompanyId, SourceConfig> = {
   },
 }
 
+export function isAuthorizedSyncRequest(
+  provided: string | undefined,
+  expected: string | undefined,
+): boolean {
+  return Boolean(provided && expected && provided === expected)
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }

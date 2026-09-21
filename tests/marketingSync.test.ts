@@ -2,10 +2,19 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 
 import {
+  isAuthorizedSyncRequest,
   mapGoogleResults,
   mapInstagramResults,
   mergeMarketingSnapshots,
 } from '../supabase/functions/_shared/marketing.ts'
+
+test('authorizes sync only with an exact non-empty secret', () => {
+  assert.equal(isAuthorizedSyncRequest(undefined, 'expected'), false)
+  assert.equal(isAuthorizedSyncRequest('', 'expected'), false)
+  assert.equal(isAuthorizedSyncRequest('wrong', 'expected'), false)
+  assert.equal(isAuthorizedSyncRequest('expected', ''), false)
+  assert.equal(isAuthorizedSyncRequest('expected', 'expected'), true)
+})
 
 const instagramRows = [
   {
