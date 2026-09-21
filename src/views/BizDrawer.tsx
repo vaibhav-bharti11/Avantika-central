@@ -5,13 +5,24 @@ import { Sparkline } from '../components/Sparkline'
 import { fmtL } from '../data/seed'
 import type { Business } from '../data/seed'
 
-export function BizDrawer({ biz }: { biz: Business }) {
+export function BizDrawer({ biz, onOpenWorkspace }: { biz: Business; onOpenWorkspace?: () => void }) {
   const pct = Math.round((biz.revMTD / biz.targetMTD) * 100)
   return (
     <>
       <div className="d-eyebrow">{biz.type}</div>
       <div className="d-title">{biz.name}</div>
       <div className="d-sub">{biz.city} · Health {biz.health}/100</div>
+
+      {onOpenWorkspace && (
+        <button
+          type="button"
+          onClick={onOpenWorkspace}
+          className="mb-5 flex w-full items-center justify-between rounded-2xl border border-[var(--gold)] bg-[var(--surface)] px-4 py-2.5 text-xs font-semibold uppercase tracking-[0.16em] text-[var(--ink)] hover:bg-[var(--gold)] hover:text-black transition-all shadow-sm"
+        >
+          <span>Open Full Analytics Workspace</span>
+          <span>→</span>
+        </button>
+      )}
 
       <div className="d-section">
         <h3>Revenue pulse</h3>

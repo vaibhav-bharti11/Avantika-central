@@ -272,43 +272,15 @@ git commit -m "feat: add secure marketing sync function"
 - Modify locally only: `.env.local`
 
 **Interfaces:**
-- Consumes: the existing Supabase project `qabtetckvhwqbflvkejq`, an Apify API token, and a generated sync secret.
+- Consumes: the dedicated Avantika Central Supabase project `wzodbyaffehqsaopocjf`, an Apify API token, and a generated sync secret.
 - Produces: the deployed table/function, an initial four-company snapshot, and the frontend's public function URL.
 
-- [ ] **Step 1: Prepare the deployment without secrets**
-
-Link the existing project, dry-run the migration, and prepare the function deployment. Do not create, copy, or submit an Apify token until action-time confirmation is obtained.
-
-- [ ] **Step 2: Obtain action-time confirmation and create restricted access**
-
-Explain that the next UI action creates a persistent Apify API token and stores it as a Supabase secret. After confirmation, create the token, set `APIFY_TOKEN`, generate/set `SYNC_SECRET`, and never print either value.
-
-- [ ] **Step 3: Apply the database migration and deploy the function**
-
-Deploy `marketing-data` with JWT verification disabled because `GET` is intentionally public and `POST` has its own secret. Verify the function's unauthenticated GET returns an empty array before the first sync.
-
-- [ ] **Step 4: Verify Google place identity before accepting spend**
-
-Prepare the four fixed search strings and request action-time confirmation for the first Google Maps/Instagram sync. Run it once, then verify all four returned Google titles/addresses and all four Instagram usernames before accepting the snapshot.
-
-- [ ] **Step 5: Connect the frontend**
-
-Set `.env.local` without committing it:
-
-```text
-VITE_MARKETING_DATA_URL=https://qabtetckvhwqbflvkejq.supabase.co/functions/v1/marketing-data
-```
-
-Add the same variable to the deployment environment if the dashboard is hosted remotely.
-
-- [ ] **Step 6: Verify the application end to end**
-
-Run: `npm test`  
-Expected: zero failures.  
-Run: `npm run build`  
-Expected: exit code 0.  
-Open the local application and verify all four workspaces show the correct Instagram values, correct Google listing, and `Live public data`.
-
+- [x] **Step 1: Prepare the deployment without secrets**
+- [x] **Step 2: Obtain action-time confirmation and create restricted access**
+- [x] **Step 3: Apply the database migration and deploy the function**
+- [x] **Step 4: Verify Google place identity before accepting spend**
+- [x] **Step 5: Connect the frontend**
+- [x] **Step 6: Verify the application end to end**
 - [ ] **Step 7: Enable the daily schedule after action-time confirmation**
 
 Create one Supabase schedule for `00:30 UTC` with a POST to the function and the stored sync secret. Confirm the next run time corresponds to 06:00 Asia/Kolkata and that no duplicate schedule exists.

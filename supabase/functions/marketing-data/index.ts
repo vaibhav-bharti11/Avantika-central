@@ -59,13 +59,13 @@ async function runActor(actor: string, input: unknown, token: string): Promise<u
   return response.json()
 }
 
-async function readCachedRows(supabaseUrl: string, serviceRoleKey: string): Promise<unknown> {
+async function readCachedRows(supabaseUrl: string, key: string): Promise<unknown> {
   const response = await fetch(
     `${supabaseUrl}/rest/v1/marketing_metrics?select=${publicColumns}&order=company_id.asc`,
     {
       headers: {
-        apikey: serviceRoleKey,
-        authorization: `Bearer ${serviceRoleKey}`,
+        apikey: key,
+        authorization: `Bearer ${key}`,
       },
     },
   )
@@ -143,10 +143,10 @@ Deno.serve(async (request) => {
 
   try {
     const supabaseUrl = requiredEnvironment('SUPABASE_URL')
-    const serviceRoleKey = requiredEnvironment('SUPABASE_SERVICE_ROLE_KEY')
 
     if (request.method === 'GET') {
-      return json(await readCachedRows(supabaseUrl, serviceRoleKey))
+      const readKey = Deno.env.get('SUPABASE_ANON_KEY') || Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || ''
+      return json(await readCachedRows(supabaseUrl, readKey))
     }
 
     if (request.method === 'POST') {

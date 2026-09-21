@@ -60,70 +60,139 @@ header {
 .up { color: var(--sage); } .down { color: var(--crimson); }
 
 /* ──────────────────────── CONSTELLATION ─────────────────────── */
-.stage-wrap { position: relative; display: flex; justify-content: center; }
+.stage-wrap { position: relative; display: flex; justify-content: center; width: 100%; }
 .stage {
-  position: relative; width: min(920px, 94vw); height: 620px; margin: 6px auto 10px;
+  position: relative;
+  width: min(860px, 94vw);
+  height: min(440px, 50vh);
+  margin: 10px auto 4px;
 }
 .stage svg.links { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.links line { stroke: var(--line); stroke-width: 1; stroke-dasharray: 2 6; }
+.links line { stroke: var(--line); stroke-width: 1.2; stroke-dasharray: 2 4; }
 
 .bubble {
-  position: absolute; transform: translate(-50%, -50%);
-  display: flex; flex-direction: column; align-items: center; justify-content: center;
-  border-radius: 50%; cursor: pointer; border: none;
-  background: var(--surface);
-  box-shadow: var(--shadow-soft);
-  transition: transform .35s cubic-bezier(.2, .8, .2, 1), box-shadow .35s;
-  font-family: 'Jost', sans-serif; color: var(--ink);
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  cursor: pointer;
+  border: 1px solid var(--line);
+  outline: none !important;
+  background: radial-gradient(circle at 45% 35%, var(--surface) 65%, var(--bg-soft) 100%);
+  box-shadow: 0 10px 30px -10px rgba(28, 24, 20, 0.10);
+  transition: transform .35s cubic-bezier(.2, .8, .2, 1), box-shadow .35s, border-color .3s;
+  font-family: 'Jost', sans-serif;
+  color: var(--ink);
+  -webkit-tap-highlight-color: transparent;
 }
-.bubble:hover, .bubble:focus-visible { transform: translate(-50%, -50%) scale(1.045); box-shadow: var(--shadow); z-index: 5; }
-.bubble:focus-visible { outline: 2px solid var(--gold); outline-offset: 4px; }
+.bubble:hover {
+  transform: translate(-50%, -50%) scale(1.055);
+  box-shadow: 0 18px 45px -12px rgba(201, 168, 76, 0.28);
+  border-color: var(--gold);
+  z-index: 10;
+}
+.bubble:focus-visible {
+  outline: none !important;
+  box-shadow: 0 0 0 3px var(--gold-soft), 0 20px 50px -12px rgba(201, 168, 76, 0.35);
+  border-color: var(--gold);
+}
 .bubble .ring { position: absolute; inset: -9px; pointer-events: none; }
-.ring circle { fill: none; stroke-width: 3; stroke-linecap: round; }
-.ring .track { stroke: var(--ring-track); }
+.ring circle { fill: none; stroke-linecap: round; }
+.ring .track { stroke: var(--ring-track); opacity: 0.8; }
 .ring .arc { stroke: var(--gold); transform: rotate(-90deg); transform-origin: center; transition: stroke-dashoffset 1.2s ease; }
 .ring .arc.warn { stroke: var(--crimson); }
 .ring .arc.good { stroke: var(--sage); }
 
-.bubble .b-name {
-  font-family: 'Cormorant Garamond', serif; font-weight: 600;
-  text-transform: uppercase; letter-spacing: .14em; text-align: center; line-height: 1.25;
+/* Central God View */
+.group-sphere {
+  width: min(200px, 26vw);
+  height: min(200px, 26vw);
+  gap: 3px;
+  background: radial-gradient(circle at 50% 36%, var(--surface) 52%, var(--bg-soft) 95%);
+  border: 1.5px solid var(--gold-soft);
+  box-shadow: 0 14px 40px -12px rgba(201, 168, 76, 0.22);
 }
-.bubble .b-kpi { font-family: 'Cormorant Garamond', serif; font-weight: 600; color: var(--ink); }
-.bubble .b-sub { font-size: 9.5px; letter-spacing: .18em; text-transform: uppercase; color: var(--ink-faint); }
-.bubble .b-score { font-size: 10px; letter-spacing: .1em; color: var(--ink-soft); margin-top: 3px; }
+.b-badge-group {
+  font-size: 9.5px;
+  letter-spacing: .28em;
+  text-transform: uppercase;
+  color: var(--gold);
+  font-weight: 600;
+  margin-bottom: 2px;
+}
+.group-sphere .b-kpi { font-size: clamp(26px, 3.5vw, 34px); font-weight: 700; color: var(--ink); }
+.group-sphere .b-sub { font-size: 9px; letter-spacing: .2em; text-transform: uppercase; color: var(--ink-faint); }
+
+/* Surrounding Orbs */
+.orb-sphere {
+  width: min(144px, 19vw);
+  height: min(144px, 19vw);
+  gap: 2px;
+}
+.b-tag {
+  font-size: 8.5px;
+  letter-spacing: .18em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+  font-weight: 500;
+  margin-bottom: 1px;
+}
+.orb-sphere .b-name {
+  font-family: 'Cormorant Garamond', serif;
+  font-weight: 600;
+  font-size: clamp(12px, 1.6vw, 14px);
+  text-transform: uppercase;
+  letter-spacing: .12em;
+  text-align: center;
+  line-height: 1.15;
+}
+.orb-sphere .b-kpi {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: clamp(19px, 2.4vw, 24px);
+  font-weight: 600;
+  color: var(--ink);
+  line-height: 1.1;
+}
+.orb-sphere .b-sub {
+  font-size: 8.5px;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+}
+.b-footer-score { margin-top: 2px; }
+.b-score-pill {
+  font-size: 9px;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  font-weight: 500;
+  color: var(--ink-soft);
+  background: var(--bg-soft);
+  padding: 1px 6px;
+  border-radius: 99px;
+  border: 0.5px solid var(--line);
+}
 
 .alert-dot {
-  position: absolute; top: 8%; right: 10%;
-  min-width: 21px; height: 21px; border-radius: 99px; padding: 0 5px;
-  background: var(--crimson); color: #fff; font-size: 11px; font-weight: 600;
-  display: flex; align-items: center; justify-content: center;
-  box-shadow: 0 0 0 0 rgba(139, 26, 26, .45); animation: pulse 2.4s infinite;
-}
-@keyframes pulse {
-  0% { box-shadow: 0 0 0 0 rgba(139, 26, 26, .40); }
-  70% { box-shadow: 0 0 0 11px rgba(139, 26, 26, 0); }
-  100% { box-shadow: 0 0 0 0 rgba(139, 26, 26, 0); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .alert-dot { animation: none; }
-  .bubble, .theme-toggle::after, .drawer { transition: none !important; }
-}
-
-/* central bubble */
-#b-group { width: 230px; height: 230px; gap: 4px; background:
-  radial-gradient(circle at 50% 38%, var(--surface) 58%, var(--bg-soft));
-  border: 1px solid var(--gold-soft);
-}
-#b-group .b-name { font-size: 17px; color: var(--gold); }
-#b-group .b-kpi { font-size: 34px; }
-.orb { width: 172px; height: 172px; gap: 3px; }
-.orb .b-name { font-size: 13.5px; }
-.orb .b-kpi { font-size: 23px; }
-
-.stage-hint {
-  text-align: center; font-size: 11px; letter-spacing: .2em; text-transform: uppercase;
-  color: var(--ink-faint); padding-bottom: 26px;
+  position: absolute;
+  top: 6%;
+  right: 8%;
+  min-width: 20px;
+  height: 20px;
+  border-radius: 99px;
+  padding: 0 5px;
+  background: var(--crimson);
+  color: #fff;
+  font-size: 10.5px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 0 0 0 rgba(139, 26, 26, .45);
+  animation: pulse 2.4s infinite;
+  z-index: 12;
 }
 
 /* ───────────────────────── DRAWER ───────────────────────────── */

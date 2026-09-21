@@ -4,3 +4,4 @@ dist-ssr
 *.local
 dev-dist
 .DS_Store
+*.tsbuildinfo

@@ -8,14 +8,26 @@ interface GodViewDrawerProps {
   group: GroupSummary
   alerts: BizAlert[]
   contrib: MixRow[]
+  onOpenGlobalDashboard?: () => void
 }
 
-export function GodViewDrawer({ group, alerts, contrib }: GodViewDrawerProps) {
+export function GodViewDrawer({ group, alerts, contrib, onOpenGlobalDashboard }: GodViewDrawerProps) {
   return (
     <>
       <div className="d-eyebrow">All companies · one view</div>
       <div className="d-title">God View</div>
       <div className="d-sub">Everything that needs the owner’s eye — nothing that doesn’t.</div>
+
+      {onOpenGlobalDashboard && (
+        <button
+          type="button"
+          onClick={onOpenGlobalDashboard}
+          className="mb-5 flex w-full items-center justify-between rounded-2xl border border-[var(--gold)] bg-[var(--surface)] px-4 py-2.5 text-xs font-semibold uppercase tracking-[0.16em] text-[var(--ink)] hover:bg-[var(--gold)] hover:text-black transition-all shadow-sm"
+        >
+          <span>Open Full Portfolio Dashboard</span>
+          <span>→</span>
+        </button>
+      )}
 
       <div className="d-section">
         <h3>The number</h3>
