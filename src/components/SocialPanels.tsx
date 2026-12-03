@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import type { CompanyId } from '../data/types'
 import { formatINR, outletFor, pearson } from '../data/sheet'
 import { useSheet } from '../context/SheetContext'
@@ -8,12 +8,13 @@ const CARD = 'rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-5'
 
 export function RevenueVsSocial({ companyId }: { companyId: CompanyId }) {
   const { days, profileDaily } = useSheet()
+  const [withPartial, setWithPartial] = useState(false)
   const outlet = outletFor(companyId)
   const profile = profileDaily[companyId]
   const model = useMemo(() => {
     if (!outlet || !profile?.length) return null
     const rev = new Map<string, number>()
-    for (const d of days) if (d.outletId === outlet && !d.partial ) rev.set(d.date, d.totalSales)
+    for (const d of days) if (d.outletId === outlet &&  (withPartial || !d.partial)) rev.set(d.date, d.totalSales)
     const pts = profile
     const joined = pts.filter((x) => rev.has(x.date)).map((x) => ({ date: x.date, label: x.date.slice(5), revenue: rev.get(x.date)!, socialMetric: x.followers }))
     const dayBefore = (d: string) => new Date(Date.parse(d + 'T00:00:00Z') - 86400000).toISOString().slice(0, 10)
@@ -29,7 +30,7 @@ export function RevenueVsSocial({ companyId }: { companyId: CompanyId }) {
     const first = pts[0]
     const last = pts[pts.length - 1]
     return { joined, r: pearson(xs, ys), net: first && last ? last.followers - first.followers : null, from: first?.date, to: last?.date, n: xs.length }
-  }, [days, profile, outlet])
+  }, [days, profile, outlet, withPartial])
 
   if (!outlet) return <p className={`${CARD} text-sm`}>No verified finance outlet is linked to this business, so revenue vs social is unavailable.</p>
   if (!model || !model.joined.length)
@@ -38,8 +39,12 @@ export function RevenueVsSocial({ companyId }: { companyId: CompanyId }) {
     <div className={CARD}>
       <h3 className="font-['Cormorant_Garamond'] text-2xl font-bold text-[var(--ink)]">Revenue vs follower growth</h3>
       <p className="text-xs text-[var(--ink-soft)]">
-        Daily Total Sales (Petpooja, complete days only) against Instagram followers (public profile counts, once a day). Uses every day with both, {model.from} to {model.to}, regardless of the date picker. Days with no follower reading are skipped.
+        Daily Total Sales (Petpooja, {withPartial ? 'including partial days' : 'complete days only'}) against Instagram followers (public profile counts, once a day). Uses every day with both, {model.from} to {model.to}, regardless of the date picker. Days with no follower reading are skipped.
       </p>
+      <label className="mt-3 flex items-center gap-2 text-xs text-[var(--ink-soft)]">
+        <input type="checkbox" checked={withPartial} onChange={(e) => setWithPartial(e.target.checked)} />
+        Include partial days (their sales are understated, so the line will dip)
+      </label>
       <div className="my-6">
         <MultiLineCorrelationChart data={model.joined} socialMetricLabel="Instagram followers" height={280} />
       </div>
