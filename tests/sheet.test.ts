@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { parseCsv, parseMarketing, parseFinance, summarize, periodFor } from '../src/data/sheet.ts'
+import { parseCsv, parseMarketing, parseFinance, summarize, periodFor, parseProfileDaily, parsePosts } from '../src/data/sheet.ts'
 
 const mk = (ts: string) => [
   { business: 'Kampai', instagram_handle: '@experiencekampai', instagram_followers: '9604', instagram_posts: '1812', google_rating: '4.2', google_review_count: '578', captured_at_ist: ts },
@@ -29,4 +29,22 @@ test('finance summary and periods', () => {
   assert.equal(s.growthPct, null)
   assert.deepEqual(periodFor('this_month', '2026-12-03').start, '2026-12-01')
   assert.throws(() => parseFinance([row('2026-12-02'), row('2026-12-02')]))
+})
+
+test('parses profile rows by account alias and ignores bad rows', () => {
+  const r = parseProfileDaily([
+    { date_ist: '2026-10-21', account: 'Basque', followers: '8770', following: '63', posts_count: '593' },
+    { date_ist: '2026-10-22', account: 'experiencebasque', followers: '8780', following: '63', posts_count: '594' },
+    { date_ist: 'bad', account: 'Basque', followers: '1' },
+    { date_ist: '2026-10-22', account: 'Nobody', followers: '5' },
+  ] as never)
+  assert.deepEqual(r.basque?.map((x) => x.followers), [8770, 8780])
+})
+
+test('parses old-schema posts with blank counts as undefined', () => {
+  const p = parsePosts([
+    { scraped_at: '2026-12-04 10:00 IST', account: 'Embassy', post_url: 'https://www.instagram.com/p/AAA/', type: 'post', likes: '', comments: '', reel_views: '' },
+  ] as never)
+  assert.equal(p[0].company, 'embassyR')
+  assert.equal(p[0].likes, undefined)
 })

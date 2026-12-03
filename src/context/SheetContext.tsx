@@ -1,14 +1,16 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import type { CompanyId } from '../data/types'
-import { SHEET_POLL_MS, fetchTab, parseFinance, parseMarketing } from '../data/sheet'
-import type { FinanceDay, MarketingRow, SheetRow } from '../data/sheet'
+import { SHEET_POLL_MS, fetchTab, parseFinance, parseMarketing, parsePosts, parseProfileDaily } from '../data/sheet'
+import type { FinanceDay, MarketingRow, ProfilePoint, PublicPost, SheetRow } from '../data/sheet'
 
 interface SheetState {
   days: FinanceDay[]
   outlets: SheetRow[]
   refreshStatus: SheetRow[]
   channels: SheetRow[]
+  profileDaily: Partial<Record<CompanyId, ProfilePoint[]>>
+  posts: PublicPost[]
   tenders: SheetRow[]
   fetchedAt: string | null
   loading: boolean
@@ -24,6 +26,8 @@ const initial: SheetState = {
   outlets: [],
   refreshStatus: [],
   channels: [],
+  profileDaily: {},
+  posts: [],
   tenders: [],
   fetchedAt: null,
   loading: true,
@@ -46,7 +50,7 @@ export function SheetProvider({ children }: { children: ReactNode }) {
     busy.current = true
     setState((s) => ({ ...s, refreshing: true }))
     try {
-      const [fin, mkt, chn, tnd] = await Promise.allSettled([
+      const [fin, mkt, chn, tnd, prof, pst] = await Promise.allSettled([
         Promise.all([fetchTab('FinanceDaily'), fetchTab('Outlets'), fetchTab('RefreshStatus')]).then(
           ([finance, outlets, refreshStatus]) => {
             if (!finance.length || !outlets.length)
@@ -57,6 +61,8 @@ export function SheetProvider({ children }: { children: ReactNode }) {
         fetchTab('MarketingSnapshot').then(parseMarketing),
         fetchTab('ChannelDaily'),
         fetchTab('TenderDaily'),
+        fetchTab('IGProfileDaily').then(parseProfileDaily),
+        fetchTab('IGPosts').then(parsePosts),
       ])
       if (!alive.current) return
       setState((s) => ({
@@ -69,6 +75,8 @@ export function SheetProvider({ children }: { children: ReactNode }) {
           : { marketingError: mkt.reason instanceof Error ? mkt.reason : new Error('Marketing snapshot unavailable') }),
         ...(chn.status === 'fulfilled' ? { channels: chn.value } : {}),
         ...(tnd.status === 'fulfilled' ? { tenders: tnd.value } : {}),
+        ...(prof.status === 'fulfilled' ? { profileDaily: prof.value } : {}),
+        ...(pst.status === 'fulfilled' ? { posts: pst.value } : {}),
         loading: false,
         refreshing: false,
         marketingLoading: false,

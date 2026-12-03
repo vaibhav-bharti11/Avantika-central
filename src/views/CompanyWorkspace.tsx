@@ -5,7 +5,6 @@ import {
   COMPANIES,
   INSTAGRAM_STORIES,
   INSTAGRAM_REELS,
-  INSTAGRAM_POSTS,
   AUDIENCE_DATA,
 } from '../data/analyticsData'
 import {
@@ -15,13 +14,13 @@ import {
 } from '../data/analyticsService'
 import { DateRangePicker } from '../components/DateRangePicker'
 import { AreaTrendChart } from '../components/charts/AreaTrendChart'
-import { MultiLineCorrelationChart } from '../components/charts/MultiLineCorrelationChart'
 import { AudienceChart } from '../components/charts/AudienceChart'
 import { StoryDetailModal } from '../components/StoryDetailModal'
 import { ReelDetailModal } from '../components/ReelDetailModal'
 import { useSheet } from '../context/SheetContext'
 import { isMarketingFresh } from '../data/sheet'
 import { FinancePanel } from '../components/FinancePanel'
+import { RecentPosts, RevenueVsSocial } from '../components/SocialPanels'
 
 export type WorkspaceTab =
   | 'overview'
@@ -84,7 +83,6 @@ export function CompanyWorkspace({ companyId, onBackToConstellation }: CompanyWo
 
   const storiesList = INSTAGRAM_STORIES[companyId] || []
   const reelsList = INSTAGRAM_REELS[companyId] || []
-  const postsList = INSTAGRAM_POSTS[companyId] || []
   const audience = AUDIENCE_DATA[companyId]
 
   // Filtered stories
@@ -114,16 +112,6 @@ export function CompanyWorkspace({ companyId, onBackToConstellation }: CompanyWo
       date: p.date,
       label: p.label,
       value: p.reach,
-    }))
-  }, [trendPoints])
-
-  const correlationChartData = useMemo(() => {
-    return trendPoints.map((p) => ({
-      date: p.date,
-      label: p.label,
-      revenue: p.revenue,
-      socialMetric: p.reach,
-      orders: p.orders,
     }))
   }, [trendPoints])
 
@@ -259,7 +247,7 @@ export function CompanyWorkspace({ companyId, onBackToConstellation }: CompanyWo
         })}
       </div>
 
-      {!['overview', 'revenue'].includes(activeTab) && (
+      {!['overview', 'revenue', 'correlation', 'content'].includes(activeTab) && (
         <div className="rounded-2xl border border-[var(--gold)]/30 bg-[var(--gold-soft)]/20 px-4 py-3 text-xs text-[var(--ink-soft)]">
           <span className="font-semibold text-[var(--gold)]">Demo data, not connected.</span> Reach, impressions, visits, content performance, audience and correlation need Instagram Insights, which is not in the sheet yet. Profile counts above are real sheet values.
         </div>
@@ -706,87 +694,11 @@ export function CompanyWorkspace({ companyId, onBackToConstellation }: CompanyWo
 
       {/* ────────────────── TAB CONTENT: 6. CONTENT LEADERBOARD ────────────────── */}
       {activeTab === 'content' && (
-        <div className="space-y-8 animate-in fade-in duration-200">
-          <div className="rounded-3xl border border-[var(--line)] bg-[var(--surface)] p-6 shadow-sm">
-            <h3 className="font-['Cormorant_Garamond'] text-2xl font-bold text-[var(--ink)] mb-1">
-              High-Impact Content Performance
-            </h3>
-            <p className="text-xs text-[var(--ink-soft)] mb-6">
-              Ranking top-tier creative assets responsible for engagement, reach, and follower conversion
-            </p>
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              {/* Most Viewed Story */}
-              {storiesList[0] && (
-                <div className="rounded-2xl border border-[var(--line)] bg-[var(--bg-soft)] p-4 space-y-3">
-                  <div className="flex items-center justify-between text-[10px] uppercase tracking-[0.2em] font-semibold text-[var(--gold)]">
-                    <span>★ Top Performing Story</span>
-                    <span>{storiesList[0].storyType}</span>
-                  </div>
-                  <img
-                    src={storiesList[0].thumbnailUrl}
-                    alt=""
-                    className="h-44 w-full rounded-xl object-cover border border-[var(--line)]"
-                  />
-                  <div className="text-sm font-semibold text-[var(--ink)] line-clamp-1">
-                    {storiesList[0].title}
-                  </div>
-                  <div className="flex justify-between text-xs text-[var(--ink-soft)] pt-2 border-t border-[var(--line)]">
-                    <span>Views: {formatShortNumber(storiesList[0].views)}</span>
-                    <span className="text-[var(--sage)] font-semibold">{storiesList[0].completionRate}% completion</span>
-                  </div>
-                </div>
-              )}
-
-              {/* Most Viewed Reel */}
-              {reelsList[0] && (
-                <div className="rounded-2xl border border-[var(--line)] bg-[var(--bg-soft)] p-4 space-y-3">
-                  <div className="flex items-center justify-between text-[10px] uppercase tracking-[0.2em] font-semibold text-[var(--sage)]">
-                    <span>★ Top Performing Reel</span>
-                    <span>Video</span>
-                  </div>
-                  <img
-                    src={reelsList[0].thumbnailUrl}
-                    alt=""
-                    className="h-44 w-full rounded-xl object-cover border border-[var(--line)]"
-                  />
-                  <div className="text-sm font-semibold text-[var(--ink)] line-clamp-1">
-                    {reelsList[0].title}
-                  </div>
-                  <div className="flex justify-between text-xs text-[var(--ink-soft)] pt-2 border-t border-[var(--line)]">
-                    <span>Views: {formatShortNumber(reelsList[0].views)}</span>
-                    <span className="text-[var(--gold)] font-semibold">+{reelsList[0].followersGained} followers</span>
-                  </div>
-                </div>
-              )}
-
-              {/* Top Feed Post */}
-              {postsList[0] && (
-                <div className="rounded-2xl border border-[var(--line)] bg-[var(--bg-soft)] p-4 space-y-3">
-                  <div className="flex items-center justify-between text-[10px] uppercase tracking-[0.2em] font-semibold text-[var(--ink-faint)]">
-                    <span>★ Top Feed Post</span>
-                    <span>{postsList[0].postType}</span>
-                  </div>
-                  <img
-                    src={postsList[0].thumbnailUrl}
-                    alt=""
-                    className="h-44 w-full rounded-xl object-cover border border-[var(--line)]"
-                  />
-                  <div className="text-sm font-semibold text-[var(--ink)] line-clamp-1">
-                    {postsList[0].title}
-                  </div>
-                  <div className="flex justify-between text-xs text-[var(--ink-soft)] pt-2 border-t border-[var(--line)]">
-                    <span>Reach: {formatShortNumber(postsList[0].reach)}</span>
-                    <span className="text-[var(--ink)] font-semibold">{postsList[0].engagementRate}% eng</span>
-                  </div>
-                </div>
-              )}
-            </div>
-          </div>
+        <div className="animate-in fade-in duration-200">
+          <RecentPosts companyId={companyId} />
         </div>
       )}
 
-      {/* ────────────────── TAB CONTENT: 7. AUDIENCE ────────────────── */}
       {activeTab === 'audience' && (
         <div className="space-y-8 animate-in fade-in duration-200">
           <AudienceChart data={audience} />
@@ -795,42 +707,8 @@ export function CompanyWorkspace({ companyId, onBackToConstellation }: CompanyWo
 
       {/* ────────────────── TAB CONTENT: 8. CORRELATION ────────────────── */}
       {activeTab === 'correlation' && (
-        <div className="space-y-8 animate-in fade-in duration-200">
-          <div className="rounded-3xl border border-[var(--line)] bg-[var(--surface)] p-6 shadow-sm">
-            <div className="flex items-center justify-between mb-2">
-              <div>
-                <h3 className="font-['Cormorant_Garamond'] text-2xl font-bold text-[var(--ink)]">
-                  Business Revenue vs Social Discovery
-                </h3>
-                <p className="text-xs text-[var(--ink-soft)]">
-                  Timeline correlation between daily revenue collections and Instagram reach expansion
-                </p>
-              </div>
-              <span className="rounded-full bg-[var(--gold-soft)]/40 px-3 py-1 text-[10px] uppercase font-semibold text-[var(--gold)]">
-                Statistical Correlation
-              </span>
-            </div>
-
-            <div className="my-6">
-              <MultiLineCorrelationChart
-                data={correlationChartData}
-                socialMetricLabel="Instagram Reach"
-                height={280}
-              />
-            </div>
-
-            <div className="rounded-2xl border border-[var(--line)] bg-[var(--bg-soft)] p-4 text-xs space-y-2">
-              <div className="font-semibold uppercase tracking-[0.18em] text-[var(--ink)]">
-                Data Science Observation
-              </div>
-              <p className="text-[var(--ink-soft)] leading-relaxed">
-                Spikes in Instagram Reach and Story views consistently precede reservation volume surges by 24–48 hours, especially for weekend dining bookings. A strong positive correlation (r ≈ 0.74) exists between high-reach short-form video releases and subsequent direct online order tickets.
-              </p>
-              <div className="text-[10px] text-[var(--ink-faint)] italic">
-                Note: Presented as empirical correlation for commercial strategy; individual attribution requires closed-loop POS promo code tagging.
-              </div>
-            </div>
-          </div>
+        <div className="animate-in fade-in duration-200">
+          <RevenueVsSocial companyId={companyId} />
         </div>
       )}
 

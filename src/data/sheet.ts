@@ -50,6 +50,8 @@ export function parseCsv(text: string): SheetRow[] {
 
 const KEY_COLUMN: Record<string, string> = {
   MarketingSnapshot: 'business',
+  IGProfileDaily: 'date_ist',
+  IGPosts: 'post_url',
   RefreshStatus: 'module',
   ReadMe: 'topic',
   FinanceReadMe: 'topic',
@@ -359,4 +361,95 @@ export function parseMarketing(rows: SheetRow[]): Partial<Record<CompanyId, Mark
 export function isMarketingFresh(row: Pick<MarketingRow, 'refreshedAt'>, now = Date.now()): boolean {
   const at = Date.parse(row.refreshedAt)
   return Number.isFinite(at) && now - at >= 0 && now - at <= MARKETING_FRESH_MS
+}
+
+/* ───────────── Instagram profile history and public posts ───────────── */
+
+const ACCOUNT_TO_COMPANY: Record<string, CompanyId> = {
+  basque: 'basque',
+  experiencebasque: 'basque',
+  kampai: 'kampai',
+  experiencekampai: 'kampai',
+  embassy: 'embassyR',
+  theembassyindia: 'embassyR',
+}
+
+export function companyForAccount(account: string | undefined): CompanyId | undefined {
+  return ACCOUNT_TO_COMPANY[(account ?? '').trim().replace(/^@/, '').toLowerCase()]
+}
+
+export interface ProfilePoint {
+  date: string
+  followers: number
+  following: number
+  posts: number
+}
+
+export function parseProfileDaily(rows: SheetRow[]): Partial<Record<CompanyId, ProfilePoint[]>> {
+  const out: Partial<Record<CompanyId, Map<string, ProfilePoint>>> = {}
+  for (const r of rows) {
+    const c = companyForAccount(r.account)
+    const followers = Number(r.followers)
+    if (!c || !validDate(r.date_ist) || !Number.isFinite(followers) || r.followers === '') continue
+    const m = (out[c] ??= new Map())
+    m.set(r.date_ist, { date: r.date_ist, followers, following: Number(r.following) || 0, posts: Number(r.posts_count) || 0 })
+  }
+  const res: Partial<Record<CompanyId, ProfilePoint[]>> = {}
+  for (const [c, m] of Object.entries(out) as [CompanyId, Map<string, ProfilePoint>][])
+    res[c] = [...m.values()].sort((a, b) => a.date.localeCompare(b.date))
+  return res
+}
+
+export interface PublicPost {
+  company: CompanyId
+  url: string
+  type: string
+  date: string
+  datePosted: boolean
+  caption: string
+  likes?: number
+  comments?: number
+  views?: number
+  author: string
+}
+
+export function parsePosts(rows: SheetRow[]): PublicPost[] {
+  const seen = new Set<string>()
+  const out: PublicPost[] = []
+  for (const r of rows) {
+    const company = companyForAccount(r.account)
+    const url = (r.post_url ?? '').trim()
+    if (!company || !/^https:\/\/www\.instagram\.com\//.test(url) || seen.has(url)) continue
+    seen.add(url)
+    const m = url.match(/instagram\.com\/([^/]+)\/(?:p|reel)\//)
+    const num = (v?: string) => (v && Number.isFinite(Number(v)) && v.trim() !== '' ? Number(v) : undefined)
+    const date = r.posted_date_ist || (r.scraped_at ?? '').slice(0, 10)
+    out.push({
+      company,
+      url,
+      type: (r.type || 'post').split(' (')[0],
+      date,
+      datePosted: Boolean(r.posted_date_ist),
+      caption: r.caption ?? '',
+      likes: num(r.likes),
+      comments: num(r.comments),
+      views: num(r.reel_views),
+      author: r.author_handle || m?.[1] || r.account,
+    })
+  }
+  return out.sort((a, b) => b.date.localeCompare(a.date))
+}
+
+export function pearson(xs: number[], ys: number[]): number | null {
+  const n = xs.length
+  if (n < 8) return null
+  const mx = xs.reduce((a, b) => a + b, 0) / n
+  const my = ys.reduce((a, b) => a + b, 0) / n
+  let sxy = 0, sxx = 0, syy = 0
+  for (let i = 0; i < n; i++) {
+    sxy += (xs[i] - mx) * (ys[i] - my)
+    sxx += (xs[i] - mx) ** 2
+    syy += (ys[i] - my) ** 2
+  }
+  return sxx > 0 && syy > 0 ? sxy / Math.sqrt(sxx * syy) : null
 }
