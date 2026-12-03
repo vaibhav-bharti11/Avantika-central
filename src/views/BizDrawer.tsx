@@ -5,7 +5,7 @@ import { Sparkline } from '../components/Sparkline'
 import { fmtL } from '../data/seed'
 import type { Business } from '../data/seed'
 import { LinkList } from '../components/LinkList'
-import { BRAND_LINKS, SYSTEMS } from '../data/links'
+import { BRAND_LINKS, systemsFor } from '../data/links'
 
 export function BizDrawer({ biz, bizKey, onOpenWorkspace }: { biz: Business; bizKey: string; onOpenWorkspace?: () => void }) {
   const pct = Math.round((biz.revMTD / biz.targetMTD) * 100)
@@ -33,7 +33,7 @@ export function BizDrawer({ biz, bizKey, onOpenWorkspace }: { biz: Business; biz
 
       <div className="d-section">
         <h3>Group software</h3>
-        <LinkList items={SYSTEMS} />
+        <LinkList items={systemsFor(bizKey)} />
       </div>
 
       <div className="d-section">

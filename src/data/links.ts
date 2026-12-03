@@ -29,3 +29,20 @@ export const BRAND_LINKS: Record<string, LinkItem[]> = {
     { label: 'Instagram', note: '@the_embassycatering', url: 'https://instagram.com/the_embassycatering' },
   ],
 }
+
+/** Exact outlet names the walk-in-leads app understands in ?outlet=. */
+const WALKIN_OUTLET: Record<string, string> = { kampai: 'Kampai', basque: 'Basque' }
+
+/** Software links, with the walk-in links opening the business's own outlet when it has exactly one. */
+export function systemsFor(bizKey?: string): LinkItem[] {
+  const outlet = bizKey ? WALKIN_OUTLET[bizKey] : undefined
+  if (!outlet) return SYSTEMS
+  const q = `?outlet=${encodeURIComponent(outlet)}`
+  return SYSTEMS.map((l) =>
+    l.label === 'Walk-in Leads'
+      ? { ...l, url: `${l.url}${q}`, note: `${outlet} guest ledger (login required)` }
+      : l.label === 'Guest Check-in'
+        ? { ...l, url: `${l.url}${q}`, note: `${outlet} guest form` }
+        : l,
+  )
+}
