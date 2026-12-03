@@ -73,12 +73,12 @@ export function RecentPosts({ companyId }: { companyId: CompanyId }) {
     <div className={CARD}>
       <h3 className="font-['Cormorant_Garamond'] text-2xl font-bold text-[var(--ink)]">Recent public posts</h3>
       <p className="mt-1 text-xs text-[var(--ink-soft)]">
-        From the public Instagram profile, newest first. Likes, comments and views show only where the public page exposes them; blank means not visible, not zero. Posts by other accounts that tag or collaborate with the brand are marked.
+        From the public Instagram profile. Until posting dates are recorded, the date shown is when our daily capture first saw the post, not when it was posted. Likes, comments and views show only where the public page exposes them; blank means not visible, not zero. Posts by other accounts that tag or collaborate with the brand are marked.
       </p>
       <div className="mt-4 overflow-x-auto">
         <table className="w-full text-left text-xs">
           <thead>
-            <tr>{['Date', 'Type', 'Posted by', 'Caption', 'Likes', 'Comments', 'Views', ''].map((h) => <th key={h} className="border-b border-[var(--line)] px-3 py-2 font-medium">{h}</th>)}</tr>
+            <tr>{[list.every((x) => x.datePosted) ? 'Posted' : 'First recorded', 'Type', 'Posted by', 'Caption', 'Likes', 'Comments', 'Views', ''].map((h) => <th key={h} className="border-b border-[var(--line)] px-3 py-2 font-medium">{h}</th>)}</tr>
           </thead>
           <tbody>
             {list.map((x) => (

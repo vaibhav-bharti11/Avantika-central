@@ -405,6 +405,7 @@ export interface PublicPost {
   url: string
   type: string
   date: string
+  datePosted: boolean
   caption: string
   likes?: number
   comments?: number
@@ -426,8 +427,9 @@ export function parsePosts(rows: SheetRow[]): PublicPost[] {
     out.push({
       company,
       url,
-      type: r.type || 'post',
+      type: (r.type || 'post').split(' (')[0],
       date,
+      datePosted: Boolean(r.posted_date_ist),
       caption: r.caption ?? '',
       likes: num(r.likes),
       comments: num(r.comments),
