@@ -1,0 +1,112 @@
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
+import type { ReactNode } from 'react'
+import type { CompanyId } from '../data/types'
+import { SHEET_POLL_MS, fetchTab, parseFinance, parseMarketing } from '../data/sheet'
+import type { FinanceDay, MarketingRow, SheetRow } from '../data/sheet'
+
+interface SheetState {
+  days: FinanceDay[]
+  outlets: SheetRow[]
+  refreshStatus: SheetRow[]
+  channels: SheetRow[]
+  tenders: SheetRow[]
+  fetchedAt: string | null
+  loading: boolean
+  error: string | null
+  refreshing: boolean
+  marketingData: Partial<Record<CompanyId, MarketingRow>>
+  marketingError: Error | null
+  marketingLoading: boolean
+}
+
+const initial: SheetState = {
+  days: [],
+  outlets: [],
+  refreshStatus: [],
+  channels: [],
+  tenders: [],
+  fetchedAt: null,
+  loading: true,
+  error: null,
+  refreshing: false,
+  marketingData: {},
+  marketingError: null,
+  marketingLoading: true,
+}
+
+const Ctx = createContext<SheetState & { refresh: () => void }>({ ...initial, refresh: () => {} })
+
+export function SheetProvider({ children }: { children: ReactNode }) {
+  const [state, setState] = useState<SheetState>(initial)
+  const busy = useRef(false)
+  const alive = useRef(false)
+
+  const load = useCallback(async () => {
+    if (busy.current) return
+    busy.current = true
+    setState((s) => ({ ...s, refreshing: true }))
+    try {
+      const [fin, mkt, chn, tnd] = await Promise.allSettled([
+        Promise.all([fetchTab('FinanceDaily'), fetchTab('Outlets'), fetchTab('RefreshStatus')]).then(
+          ([finance, outlets, refreshStatus]) => {
+            if (!finance.length || !outlets.length)
+              throw new Error('Sheet returned no finance data; keeping the previous snapshot')
+            return { days: parseFinance(finance), outlets, refreshStatus, fetchedAt: new Date().toISOString() }
+          },
+        ),
+        fetchTab('MarketingSnapshot').then(parseMarketing),
+        fetchTab('ChannelDaily'),
+        fetchTab('TenderDaily'),
+      ])
+      if (!alive.current) return
+      setState((s) => ({
+        ...s,
+        ...(fin.status === 'fulfilled'
+          ? { ...fin.value, error: null }
+          : { error: String(fin.reason instanceof Error ? fin.reason.message : fin.reason) }),
+        ...(mkt.status === 'fulfilled'
+          ? { marketingData: mkt.value, marketingError: null }
+          : { marketingError: mkt.reason instanceof Error ? mkt.reason : new Error('Marketing snapshot unavailable') }),
+        ...(chn.status === 'fulfilled' ? { channels: chn.value } : {}),
+        ...(tnd.status === 'fulfilled' ? { tenders: tnd.value } : {}),
+        loading: false,
+        refreshing: false,
+        marketingLoading: false,
+      }))
+    } catch (e) {
+      if (alive.current)
+        setState((s) => ({
+          ...s,
+          loading: false,
+          refreshing: false,
+          marketingLoading: false,
+          error: e instanceof Error ? e.message : 'Finance sheet could not be loaded',
+        }))
+    } finally {
+      busy.current = false
+    }
+  }, [])
+
+  useEffect(() => {
+    alive.current = true
+    void load()
+    const tick = () => {
+      if (!document.hidden) void load()
+    }
+    const timer = window.setInterval(tick, SHEET_POLL_MS)
+    window.addEventListener('focus', tick)
+    window.addEventListener('online', tick)
+    document.addEventListener('visibilitychange', tick)
+    return () => {
+      alive.current = false
+      window.clearInterval(timer)
+      window.removeEventListener('focus', tick)
+      window.removeEventListener('online', tick)
+      document.removeEventListener('visibilitychange', tick)
+    }
+  }, [load])
+
+  return <Ctx.Provider value={{ ...state, refresh: () => void load() }}>{children}</Ctx.Provider>
+}
+
+export const useSheet = () => useContext(Ctx)

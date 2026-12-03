@@ -4,8 +4,10 @@ import { AlertCard } from '../components/AlertCard'
 import { Sparkline } from '../components/Sparkline'
 import { fmtL } from '../data/seed'
 import type { Business } from '../data/seed'
+import { LinkList } from '../components/LinkList'
+import { BRAND_LINKS, SYSTEMS } from '../data/links'
 
-export function BizDrawer({ biz, onOpenWorkspace }: { biz: Business; onOpenWorkspace?: () => void }) {
+export function BizDrawer({ biz, bizKey, onOpenWorkspace }: { biz: Business; bizKey: string; onOpenWorkspace?: () => void }) {
   const pct = Math.round((biz.revMTD / biz.targetMTD) * 100)
   return (
     <>
@@ -23,6 +25,16 @@ export function BizDrawer({ biz, onOpenWorkspace }: { biz: Business; onOpenWorks
           <span>→</span>
         </button>
       )}
+
+      <div className="d-section">
+        <h3>{biz.name} pages</h3>
+        <LinkList items={BRAND_LINKS[bizKey] ?? []} />
+      </div>
+
+      <div className="d-section">
+        <h3>Group software</h3>
+        <LinkList items={SYSTEMS} />
+      </div>
 
       <div className="d-section">
         <h3>Revenue pulse</h3>

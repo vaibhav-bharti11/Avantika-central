@@ -1,0 +1,32 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { parseCsv, parseMarketing, parseFinance, summarize, periodFor } from '../src/data/sheet.ts'
+
+const mk = (ts: string) => [
+  { business: 'Kampai', instagram_handle: '@experiencekampai', instagram_followers: '9604', instagram_posts: '1812', google_rating: '4.2', google_review_count: '578', captured_at_ist: ts },
+]
+
+test('marketing timestamp accepts Asia/Kolkata and IST', () => {
+  for (const ts of ['2026-12-03 23:27 Asia/Kolkata', '2026-12-03 23:27:10 Asia/Kolkata', '2026-12-03 23:27 IST']) {
+    const out = parseMarketing(mk(ts))
+    assert.equal(out.kampai?.refreshedAt, '2026-12-03T17:57:' + (ts.includes(':10 ') ? '10' : '00') + '.000Z')
+  }
+  assert.throws(() => parseMarketing(mk('03/12/2026 11:27pm')))
+})
+
+test('csv parser handles quotes and rejects html', () => {
+  assert.deepEqual(parseCsv('\uFEFF"a","b"\n"x,1","y ""q"""\n'), [{ a: 'x,1', b: 'y "q"' }])
+  assert.throws(() => parseCsv('<html>'))
+})
+
+test('finance summary and periods', () => {
+  const row = (d: string, partial = 'FALSE') => ({ outlet_id: '1', business_date: d, currency: 'INR', orders: '2', net_sales: '100', total_sales: '118', total_tax: '10', discount: '0', recorded_expenses: '0', is_partial_day: partial })
+  const days = parseFinance([row('2026-12-02'), row('2026-12-03', 'TRUE')])
+  const s = summarize(days, '1', 'today', '2026-12-03')
+  assert.equal(s.totalSales, 118)
+  assert.equal(s.chargesAndRounding, 8)
+  assert.equal(s.complete, false)
+  assert.equal(s.growthPct, null)
+  assert.deepEqual(periodFor('this_month', '2026-12-03').start, '2026-12-01')
+  assert.throws(() => parseFinance([row('2026-12-02'), row('2026-12-02')]))
+})

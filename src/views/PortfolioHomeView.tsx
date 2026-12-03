@@ -1,18 +1,17 @@
 import { useState } from 'react'
 import type { CompanyId } from '../data/types'
 import type { GroupSummary } from '../data/seed'
-import { TopKpiCards } from '../components/TopKpiCards'
+import { FinancePanel } from '../components/FinancePanel'
 import { PortfolioCard } from '../components/PortfolioCard'
 import { ActiveLeakTicker } from '../components/ActiveLeakTicker'
 
 interface PortfolioHomeViewProps {
-  group: GroupSummary
+  group?: GroupSummary
   onSelectCompany: (id: CompanyId) => void
   onViewAlerts?: () => void
 }
 
 export function PortfolioHomeView({
-  group,
   onSelectCompany,
   onViewAlerts,
 }: PortfolioHomeViewProps) {
@@ -22,7 +21,9 @@ export function PortfolioHomeView({
   return (
     <div className="w-full pb-8">
       {/* ── Top Row of 5 KPI Cards ── */}
-      <TopKpiCards group={group} />
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-4 pb-2">
+        <FinancePanel compact />
+      </div>
 
       {/* ── Portfolio Header & Controls ── */}
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-6 pb-4">
@@ -33,7 +34,7 @@ export function PortfolioHomeView({
               Our Portfolio
             </h2>
             <p className="text-[12.5px] text-[var(--ink-soft)] mt-0.5 tracking-wide">
-              Real-time performance across all brands
+              Sheet-connected performance across all brands
             </p>
           </div>
 
@@ -61,7 +62,7 @@ export function PortfolioHomeView({
                     : 'text-[var(--ink-soft)] hover:text-[var(--ink)]'
                 }`}
               >
-                This Week
+                Last 7 days
               </button>
               <button
                 type="button"
@@ -132,18 +133,22 @@ export function PortfolioHomeView({
         {/* ── 4 Brand Cards Grid ── */}
         <div className="mt-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <PortfolioCard
+            timeRange={timeRange}
             companyId="kampai"
             onOpenWorkspace={onSelectCompany}
           />
           <PortfolioCard
+            timeRange={timeRange}
             companyId="basque"
             onOpenWorkspace={onSelectCompany}
           />
           <PortfolioCard
+            timeRange={timeRange}
             companyId="embassyC"
             onOpenWorkspace={onSelectCompany}
           />
           <PortfolioCard
+            timeRange={timeRange}
             companyId="embassyR"
             onOpenWorkspace={onSelectCompany}
           />

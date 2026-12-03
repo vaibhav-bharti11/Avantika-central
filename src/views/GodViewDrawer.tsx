@@ -1,6 +1,8 @@
 import { KpiCard } from '../components/KpiCard'
 import { BarRow } from '../components/BarRow'
 import { AlertCard } from '../components/AlertCard'
+import { LinkList } from '../components/LinkList'
+import { SYSTEMS, BRAND_LINKS } from '../data/links'
 import { fmtL } from '../data/seed'
 import type { BizAlert, GroupSummary, MixRow } from '../data/seed'
 
@@ -10,6 +12,8 @@ interface GodViewDrawerProps {
   contrib: MixRow[]
   onOpenGlobalDashboard?: () => void
 }
+
+const BRAND_NAMES: Record<string, string> = { basque: 'Basque', kampai: 'Kampai', embassyR: 'Embassy Restaurant', embassyC: 'Embassy Catering' }
 
 export function GodViewDrawer({ group, alerts, contrib, onOpenGlobalDashboard }: GodViewDrawerProps) {
   return (
@@ -28,6 +32,11 @@ export function GodViewDrawer({ group, alerts, contrib, onOpenGlobalDashboard }:
           <span>→</span>
         </button>
       )}
+
+      <div className="d-section">
+        <h3>Software &amp; brand pages</h3>
+        <LinkList items={[...SYSTEMS, ...Object.entries(BRAND_LINKS).flatMap(([k, ls]) => ls.filter((l) => l.label === 'Website').map((l) => ({ ...l, label: `${BRAND_NAMES[k] ?? k} website` })))]} />
+      </div>
 
       <div className="d-section">
         <h3>The number</h3>

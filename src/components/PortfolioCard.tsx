@@ -1,9 +1,12 @@
 import { useState } from 'react'
 import type { CompanyId } from '../data/types'
+import { useSheet } from '../context/SheetContext'
+import { formatINR, outletFor, summarize } from '../data/sheet'
 
 interface PortfolioCardProps {
   companyId: CompanyId
   onOpenWorkspace: (id: CompanyId) => void
+  timeRange?: 'today' | 'week' | 'month'
 }
 
 const BRAND_CARDS_CONFIG: Record<
@@ -90,8 +93,22 @@ const BRAND_CARDS_CONFIG: Record<
   },
 }
 
-export function PortfolioCard({ companyId, onOpenWorkspace }: PortfolioCardProps) {
+export function PortfolioCard({ companyId, onOpenWorkspace, timeRange = 'today' }: PortfolioCardProps) {
   const cfg = BRAND_CARDS_CONFIG[companyId]
+  const sheet = useSheet()
+  const outlet = outletFor(companyId)
+  const preset = timeRange === 'today' ? 'today' : timeRange === 'week' ? '7d' : 'this_month'
+  const fin = summarize(outlet ? sheet.days : [], outlet, preset)
+  const mk = sheet.marketingData[companyId]
+  const fmtK = (n?: number) => (n === undefined ? '—' : n >= 1000 ? `${(n / 1000).toFixed(1)}K` : String(n))
+  const live = {
+    rev: outlet ? formatINR(fin.totalSales) : '—',
+    revNote: outlet ? (fin.growthPct === null ? 'Growth n/a (incomplete or partial period)' : `${fin.growthPct >= 0 ? '▲' : '▼'} ${fin.growthPct.toFixed(1)}% net vs previous period`) : 'No verified finance outlet',
+    orders: outlet && fin.orders !== null ? fin.orders.toLocaleString('en-IN') : '—',
+    followers: mk ? mk.instagramFollowers.toLocaleString('en-IN') : '—',
+    posts: mk ? mk.instagramPosts.toLocaleString('en-IN') : '—',
+  }
+  void fmtK
   const [, setHovered] = useState(false)
 
   return (
@@ -180,14 +197,14 @@ export function PortfolioCard({ companyId, onOpenWorkspace }: PortfolioCardProps
               Revenue Today
             </span>
             <div className="font-['Cormorant_Garamond'] text-2xl font-bold text-[var(--ink)] mt-0.5">
-              {cfg.revToday}
+              {live.rev}
             </div>
             <div
               className={`text-[10.5px] font-semibold mt-0.5 ${
                 cfg.revDelta.isUp ? 'text-[var(--sage)]' : 'text-[var(--crimson)]'
               }`}
             >
-              {cfg.revDelta.text}
+              {live.revNote}
             </div>
           </div>
 
@@ -197,15 +214,15 @@ export function PortfolioCard({ companyId, onOpenWorkspace }: PortfolioCardProps
             </span>
             <div className="flex items-baseline gap-1 mt-0.5">
               <span className="font-['Cormorant_Garamond'] text-2xl font-bold text-[var(--ink)]">
-                {cfg.healthScore}
+                —
               </span>
-              <span className="text-xs text-[var(--ink-faint)]">/100</span>
+              <span className="text-xs text-[var(--ink-faint)]">unavailable</span>
             </div>
             <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-[var(--ring-track)]">
               <div
                 className="h-full rounded-full transition-all duration-500"
                 style={{
-                  width: `${cfg.healthScore}%`,
+                  width: '0%',
                   backgroundColor: cfg.healthColor,
                 }}
               />
@@ -231,13 +248,13 @@ export function PortfolioCard({ companyId, onOpenWorkspace }: PortfolioCardProps
                   <circle cx="12" cy="7" r="4" />
                 </svg>
               )}
-              <span>{cfg.metric1.label}</span>
+              <span>ORDERS</span>
             </div>
             <div className="font-bold text-[var(--ink)] mt-0.5 text-[13px]">
-              {cfg.metric1.value}
+              {live.orders}
             </div>
             <div className="text-[9.5px] text-[var(--sage)] font-semibold">
-              {cfg.metric1.delta}
+              {'\u00a0'}
             </div>
           </div>
 
@@ -249,13 +266,13 @@ export function PortfolioCard({ companyId, onOpenWorkspace }: PortfolioCardProps
                 <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
                 <line x1="17.5" y1="6.5" x2="17.51" y2="6.5" />
               </svg>
-              <span>{cfg.metric2.label}</span>
+              <span>IG POSTS</span>
             </div>
             <div className="font-bold text-[var(--ink)] mt-0.5 text-[13px]">
-              {cfg.metric2.value}
+              {live.posts}
             </div>
             <div className="text-[9.5px] text-[var(--sage)] font-semibold">
-              {cfg.metric2.delta}
+              {'\u00a0'}
             </div>
           </div>
 
@@ -265,13 +282,13 @@ export function PortfolioCard({ companyId, onOpenWorkspace }: PortfolioCardProps
               <svg className="w-3 h-3 text-[var(--ink-faint)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                 <path d="M18 20V10M12 20V4M6 20v-6" />
               </svg>
-              <span>{cfg.metric3.label}</span>
+              <span>FOLLOWERS</span>
             </div>
             <div className="font-bold text-[var(--ink)] mt-0.5 text-[13px]">
-              {cfg.metric3.value}
+              {live.followers}
             </div>
             <div className="text-[9.5px] text-[var(--sage)] font-semibold">
-              {cfg.metric3.delta}
+              {'\u00a0'}
             </div>
           </div>
         </div>
