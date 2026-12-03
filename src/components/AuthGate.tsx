@@ -15,6 +15,12 @@ export function AuthGate({ children }: { children: ReactNode }) {
       .catch(() => setState('out'))
   }, [])
 
+  useEffect(() => {
+    const out = () => setState('out')
+    window.addEventListener('ac-auth-required', out)
+    return () => window.removeEventListener('ac-auth-required', out)
+  }, [])
+
   async function submit(e: FormEvent) {
     e.preventDefault()
     setBusy(true)
