@@ -1,19 +1,14 @@
 import { useState } from 'react'
 import type { CompanyId } from '../data/types'
-import type { GroupSummary } from '../data/seed'
 import { FinancePanel } from '../components/FinancePanel'
 import { PortfolioCard } from '../components/PortfolioCard'
-import { ActiveLeakTicker } from '../components/ActiveLeakTicker'
 
 interface PortfolioHomeViewProps {
-  group?: GroupSummary
   onSelectCompany: (id: CompanyId) => void
-  onViewAlerts?: () => void
 }
 
 export function PortfolioHomeView({
   onSelectCompany,
-  onViewAlerts,
 }: PortfolioHomeViewProps) {
   const [timeRange, setTimeRange] = useState<'today' | 'week' | 'month'>('today')
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid')
@@ -156,7 +151,6 @@ export function PortfolioHomeView({
       </div>
 
       {/* ── Bottom Active Leak Ticker ── */}
-      <ActiveLeakTicker onViewAlerts={onViewAlerts} />
     </div>
   )
 }

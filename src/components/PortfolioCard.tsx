@@ -19,14 +19,6 @@ const BRAND_CARDS_CONFIG: Record<
       sub: string
       title: string
     }
-    badge?: string
-    revToday: string
-    revDelta: { text: string; isUp: boolean }
-    healthScore: number
-    healthColor: string
-    metric1: { icon: 'user' | 'calendar'; label: string; value: string; delta: string }
-    metric2: { icon: 'instagram'; label: string; value: string; delta: string }
-    metric3: { icon: 'chart'; label: string; value: string; delta: string }
   }
 > = {
   kampai: {
@@ -37,14 +29,6 @@ const BRAND_CARDS_CONFIG: Record<
       sub: 'IZAKAYA · SAKE',
       title: 'KAMPAI',
     },
-    badge: 'Needs Attention',
-    revToday: '₹74K',
-    revDelta: { text: '▼ -12% vs yesterday', isUp: false },
-    healthScore: 71,
-    healthColor: '#c84444',
-    metric1: { icon: 'user', label: 'FOOTFALL', value: '142', delta: '▲ 6%' },
-    metric2: { icon: 'instagram', label: 'IG REACH', value: '12.4K', delta: '▲ 18%' },
-    metric3: { icon: 'chart', label: 'FOLLOWERS', value: '8.7K', delta: '▲ 2.1%' },
   },
   basque: {
     image: 'https://images.unsplash.com/photo-1513694203232-719a280e022f?auto=format&fit=crop&w=800&q=80',
@@ -53,13 +37,6 @@ const BRAND_CARDS_CONFIG: Record<
       sub: 'WOODFIRE · 1928',
       title: 'BASQUE',
     },
-    revToday: '₹1.7L',
-    revDelta: { text: '▲ +9% vs yesterday', isUp: true },
-    healthScore: 84,
-    healthColor: '#4a825e',
-    metric1: { icon: 'user', label: 'FOOTFALL', value: '312', delta: '▲ 14%' },
-    metric2: { icon: 'instagram', label: 'IG REACH', value: '28.3K', delta: '▲ 22%' },
-    metric3: { icon: 'chart', label: 'FOLLOWERS', value: '18.6K', delta: '▲ 4.8%' },
   },
   embassyC: {
     image: 'https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=800&q=80',
@@ -68,28 +45,14 @@ const BRAND_CARDS_CONFIG: Record<
       sub: 'BANQUETS · GALA',
       title: 'EMBASSY CATERING',
     },
-    revToday: '₹74K',
-    revDelta: { text: '▲ +5% vs yesterday', isUp: true },
-    healthScore: 88,
-    healthColor: '#4a825e',
-    metric1: { icon: 'calendar', label: 'EVENTS', value: '4', delta: '▲ 33%' },
-    metric2: { icon: 'instagram', label: 'IG REACH', value: '16.1K', delta: '▲ 11%' },
-    metric3: { icon: 'chart', label: 'FOLLOWERS', value: '11.2K', delta: '▲ 3.9%' },
   },
   embassyR: {
     image: 'https://images.unsplash.com/photo-1550966871-3ed3cdb5ed0c?auto=format&fit=crop&w=800&q=80',
     emblem: {
       type: 'heritage',
-      sub: 'HERITAGE · CP',
+      sub: 'HERITAGE · DELHI NCR',
       title: 'EMBASSY RESTAURANT',
     },
-    revToday: '₹96K',
-    revDelta: { text: '▲ +11% vs yesterday', isUp: true },
-    healthScore: 77,
-    healthColor: '#ad8143',
-    metric1: { icon: 'user', label: 'FOOTFALL', value: '268', delta: '▲ 9%' },
-    metric2: { icon: 'instagram', label: 'IG REACH', value: '21.7K', delta: '▲ 16%' },
-    metric3: { icon: 'chart', label: 'FOLLOWERS', value: '14.5K', delta: '▲ 4.2%' },
   },
 }
 
@@ -131,14 +94,7 @@ export function PortfolioCard({ companyId, onOpenWorkspace, timeRange = 'today' 
 
         {/* Top Badges & Arrow Action */}
         <div className="absolute top-3.5 left-3.5 right-3.5 flex items-center justify-between z-10">
-          {cfg.badge ? (
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-black/60 px-2.5 py-1 text-[10px] font-medium text-white backdrop-blur-md border border-white/10 shadow">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#e05353] animate-pulse" />
-              {cfg.badge}
-            </span>
-          ) : (
-            <div />
-          )}
+          <div />
 
           <button
             type="button"
@@ -191,7 +147,7 @@ export function PortfolioCard({ companyId, onOpenWorkspace, timeRange = 'today' 
       {/* ── Card Content Body ── */}
       <div className="p-4 space-y-3.5">
         {/* Row 1: Revenue Today & Health Score */}
-        <div className="grid grid-cols-2 gap-2 pb-3 border-b border-[var(--line)]">
+        <div className="grid grid-cols-1 gap-2 pb-3 border-b border-[var(--line)]">
           <div>
             <span className="text-[9px] uppercase tracking-[0.18em] font-medium text-[var(--ink-faint)]">
               Revenue Today
@@ -201,33 +157,13 @@ export function PortfolioCard({ companyId, onOpenWorkspace, timeRange = 'today' 
             </div>
             <div
               className={`text-[10.5px] font-semibold mt-0.5 ${
-                cfg.revDelta.isUp ? 'text-[var(--sage)]' : 'text-[var(--crimson)]'
+                'text-[var(--ink-faint)]'
               }`}
             >
               {live.revNote}
             </div>
           </div>
 
-          <div>
-            <span className="text-[9px] uppercase tracking-[0.18em] font-medium text-[var(--ink-faint)]">
-              Health Score
-            </span>
-            <div className="flex items-baseline gap-1 mt-0.5">
-              <span className="font-['Cormorant_Garamond'] text-2xl font-bold text-[var(--ink)]">
-                —
-              </span>
-              <span className="text-xs text-[var(--ink-faint)]">unavailable</span>
-            </div>
-            <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-[var(--ring-track)]">
-              <div
-                className="h-full rounded-full transition-all duration-500"
-                style={{
-                  width: '0%',
-                  backgroundColor: cfg.healthColor,
-                }}
-              />
-            </div>
-          </div>
         </div>
 
         {/* Row 2: Three Mini Social/Operations KPIs */}
@@ -235,19 +171,10 @@ export function PortfolioCard({ companyId, onOpenWorkspace, timeRange = 'today' 
           {/* Metric 1 */}
           <div className="flex flex-col items-center">
             <div className="flex items-center gap-1 text-[8.5px] uppercase tracking-wider text-[var(--ink-faint)] font-medium">
-              {cfg.metric1.icon === 'calendar' ? (
-                <svg className="w-3 h-3 text-[var(--ink-faint)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
-                  <line x1="16" y1="2" x2="16" y2="6" />
-                  <line x1="8" y1="2" x2="8" y2="6" />
-                  <line x1="3" y1="10" x2="21" y2="10" />
-                </svg>
-              ) : (
-                <svg className="w-3 h-3 text-[var(--ink-faint)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
-                  <circle cx="12" cy="7" r="4" />
-                </svg>
-              )}
+              <svg className="w-3 h-3 text-[var(--ink-faint)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                <circle cx="12" cy="7" r="4" />
+              </svg>
               <span>ORDERS</span>
             </div>
             <div className="font-bold text-[var(--ink)] mt-0.5 text-[13px]">

@@ -19,15 +19,8 @@ export interface CompanyMeta {
   name: string
   type: string
   city: string
-  logoText: string
   instagramUsername: string
   instagramUrl: string
-  health: number
-  alerts: number
-  targetMonthlyRevenue: number
-  brandAccent: string
-  description: string
-  lastSyncTime: string
 }
 
 export interface DailyBusinessMetric {

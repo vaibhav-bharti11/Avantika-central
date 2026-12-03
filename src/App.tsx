@@ -1,10 +1,4 @@
-import { useCallback, useState } from 'react'
-import { GroupStrip } from './components/GroupStrip'
-import { Drawer } from './components/Drawer'
-import { Constellation } from './views/Constellation'
-import type { SphereKey } from './views/Constellation'
-import { BizDrawer } from './views/BizDrawer'
-import { GodViewDrawer } from './views/GodViewDrawer'
+import { useState } from 'react'
 import { CompanyWorkspace } from './views/CompanyWorkspace'
 import { GlobalAdminDashboard } from './views/GlobalAdminDashboard'
 import { CompanyComparisonView } from './views/CompanyComparisonView'
@@ -13,39 +7,13 @@ import { CompanySwitcher } from './components/CompanySwitcher'
 import type { ActiveView } from './components/CompanySwitcher'
 import type { CompanyId } from './data/types'
 import { SheetBanner } from './components/FinancePanel'
-import { useBusinessData } from './hooks/useBusinessData'
 
 export default function App() {
-  const { biz, groupAlerts, groupContrib } = useBusinessData()
   const [view, setView] = useState<ActiveView>('portfolio')
   const [selectedCompanyId, setSelectedCompanyId] = useState<CompanyId>('basque')
-  const [drawerActiveSphere, setDrawerActiveSphere] = useState<SphereKey | null>(null)
-  const [drawerOpen, setDrawerOpen] = useState(false)
-
-  const openDrawer = useCallback((key: SphereKey) => {
-    setDrawerActiveSphere(key)
-    setDrawerOpen(true)
-  }, [])
-
-  const closeDrawer = useCallback(() => setDrawerOpen(false), [])
-
   const handleSelectCompany = (id: CompanyId) => {
     setSelectedCompanyId(id)
     setView('company')
-    setDrawerOpen(false)
-  }
-
-  const handleOpenWorkspaceFromDrawer = () => {
-    if (drawerActiveSphere && drawerActiveSphere !== 'group') {
-      setSelectedCompanyId(drawerActiveSphere as CompanyId)
-      setView('company')
-      setDrawerOpen(false)
-    }
-  }
-
-  const handleOpenGlobalDashboardFromDrawer = () => {
-    setView('god_view')
-    setDrawerOpen(false)
   }
 
   const toggleTheme = () => {
@@ -137,39 +105,8 @@ export default function App() {
         {view === 'portfolio' && (
           <div className="animate-in fade-in duration-300">
             <PortfolioHomeView
-              group={biz.group}
               onSelectCompany={handleSelectCompany}
-              onViewAlerts={() => setView('god_view')}
             />
-          </div>
-        )}
-
-        {/* Constellation Visual Orbit View */}
-        {view === 'constellation' && (
-          <div className="animate-in fade-in duration-300">
-            <GroupStrip group={biz.group} />
-            <Constellation
-              biz={biz}
-              onOpen={openDrawer}
-              onDirectWorkspace={handleSelectCompany}
-            />
-
-            <Drawer open={drawerOpen} onClose={closeDrawer}>
-              {drawerActiveSphere === 'group' ? (
-                <GodViewDrawer
-                  group={biz.group}
-                  alerts={groupAlerts}
-                  contrib={groupContrib}
-                  onOpenGlobalDashboard={handleOpenGlobalDashboardFromDrawer}
-                />
-              ) : drawerActiveSphere ? (
-                <BizDrawer
-                  biz={biz[drawerActiveSphere]}
-                  bizKey={drawerActiveSphere}
-                  onOpenWorkspace={handleOpenWorkspaceFromDrawer}
-                />
-              ) : null}
-            </Drawer>
           </div>
         )}
 
