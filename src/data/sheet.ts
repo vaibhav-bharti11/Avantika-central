@@ -62,12 +62,19 @@ const KEY_COLUMN: Record<string, string> = {
   RefreshLog: 'run_local',
 }
 
+export class AuthRequiredError extends Error {
+  constructor() {
+    super('Sign in required')
+  }
+}
+
 export async function fetchTab(tab: string, fetcher: typeof fetch = fetch): Promise<SheetRow[]> {
-  const url = `https://docs.google.com/spreadsheets/d/${encodeURIComponent(SHEET_ID)}/gviz/tq?tqx=out:csv&headers=1&sheet=${encodeURIComponent(tab)}&_=${Date.now()}`
-  const res = await fetcher(url, { cache: 'no-store', signal: AbortSignal.timeout(30000) })
-  if (!res.ok) throw new Error(`${tab}: Google Sheets returned ${res.status}`)
+  const url = `/api/sheet?tab=${encodeURIComponent(tab)}&_=${Date.now()}`
+  const res = await fetcher(url, { cache: 'no-store', credentials: 'same-origin', signal: AbortSignal.timeout(30000) })
+  if (res.status === 401) throw new AuthRequiredError()
+  if (!res.ok) throw new Error(`${tab}: data service returned ${res.status}`)
   if (res.headers.get('content-type')?.includes('text/html'))
-    throw new Error(`${tab}: check sheet read access; expected CSV`)
+    throw new Error(`${tab}: expected CSV`)
   const rows = parseCsv(await res.text())
   const key = KEY_COLUMN[tab] ?? 'outlet_id'
   if (rows.length && !(key in rows[0])) throw new Error(`${tab}: unexpected CSV schema`)
