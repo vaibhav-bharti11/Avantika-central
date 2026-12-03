@@ -1,27 +1,27 @@
 import { useMemo } from 'react'
-import type { CompanyId, DateRangePreset } from '../data/types'
-import { formatINR, outletFor, pearson, periodFor } from '../data/sheet'
+import type { CompanyId } from '../data/types'
+import { formatINR, outletFor, pearson } from '../data/sheet'
 import { useSheet } from '../context/SheetContext'
 import { MultiLineCorrelationChart } from './charts/MultiLineCorrelationChart'
 
 const CARD = 'rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-5'
 
-export function RevenueVsSocial({ companyId, preset }: { companyId: CompanyId; preset: DateRangePreset }) {
+export function RevenueVsSocial({ companyId }: { companyId: CompanyId }) {
   const { days, profileDaily } = useSheet()
   const outlet = outletFor(companyId)
   const profile = profileDaily[companyId]
-  const p = periodFor(preset)
   const model = useMemo(() => {
     if (!outlet || !profile?.length) return null
     const rev = new Map<string, number>()
-    for (const d of days) if (d.outletId === outlet && !d.partial && d.date >= p.start && d.date <= p.end) rev.set(d.date, d.totalSales)
-    const pts = profile.filter((x) => x.date >= p.start && x.date <= p.end)
+    for (const d of days) if (d.outletId === outlet && !d.partial ) rev.set(d.date, d.totalSales)
+    const pts = profile
     const joined = pts.filter((x) => rev.has(x.date)).map((x) => ({ date: x.date, label: x.date.slice(5), revenue: rev.get(x.date)!, socialMetric: x.followers }))
-    const changes = pts.map((x, i) => (i ? x.followers - pts[i - 1].followers : NaN))
+    const dayBefore = (d: string) => new Date(Date.parse(d + 'T00:00:00Z') - 86400000).toISOString().slice(0, 10)
+    const changes = pts.map((x, i) => (i && pts[i - 1].date === dayBefore(x.date) ? x.followers - pts[i - 1].followers : NaN))
     const xs: number[] = []
     const ys: number[] = []
     pts.forEach((x, i) => {
-      if (i && rev.has(x.date)) {
+      if (Number.isFinite(changes[i]) && rev.has(x.date)) {
         xs.push(rev.get(x.date)!)
         ys.push(changes[i])
       }
@@ -29,16 +29,16 @@ export function RevenueVsSocial({ companyId, preset }: { companyId: CompanyId; p
     const first = pts[0]
     const last = pts[pts.length - 1]
     return { joined, r: pearson(xs, ys), net: first && last ? last.followers - first.followers : null, from: first?.date, to: last?.date, n: xs.length }
-  }, [days, profile, outlet, p.start, p.end])
+  }, [days, profile, outlet])
 
   if (!outlet) return <p className={`${CARD} text-sm`}>No verified finance outlet is linked to this business, so revenue vs social is unavailable.</p>
   if (!model || !model.joined.length)
-    return <p className={`${CARD} text-sm`}>No overlapping days of complete revenue and follower history in this range. Pick a longer range; follower history starts 21 Oct 2026.</p>
+    return <p className={`${CARD} text-sm`}>No overlapping days of complete revenue and follower history in this range. Follower history starts 21 Oct 2026.</p>
   return (
     <div className={CARD}>
       <h3 className="font-['Cormorant_Garamond'] text-2xl font-bold text-[var(--ink)]">Revenue vs follower growth</h3>
       <p className="text-xs text-[var(--ink-soft)]">
-        Daily Total Sales (Petpooja, complete days only) against Instagram followers (public profile counts, once a day). {model.from} to {model.to}.
+        Daily Total Sales (Petpooja, complete days only) against Instagram followers (public profile counts, once a day). Uses every day with both, {model.from} to {model.to}, regardless of the date picker. Days with no follower reading are skipped.
       </p>
       <div className="my-6">
         <MultiLineCorrelationChart data={model.joined} socialMetricLabel="Instagram followers" height={280} />
@@ -54,7 +54,7 @@ export function RevenueVsSocial({ companyId, preset }: { companyId: CompanyId; p
         </div>
         <div className="rounded-2xl bg-[var(--bg-soft)] px-4 py-3">
           <div className="font-['Cormorant_Garamond'] text-2xl font-bold text-[var(--ink)]">{model.r === null ? '—' : model.r.toFixed(2)}</div>
-          <div className="mt-1 uppercase tracking-[0.14em] text-[var(--ink-faint)]">Correlation, revenue vs daily follower change ({model.n} days)</div>
+          <div className="mt-1 uppercase tracking-[0.14em] text-[var(--ink-faint)]">Correlation, revenue vs daily follower change ({model.n} consecutive-day pairs)</div>
         </div>
       </div>
       <p className="mt-4 text-[11px] italic text-[var(--ink-faint)]">

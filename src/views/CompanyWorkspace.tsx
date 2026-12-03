@@ -708,7 +708,7 @@ export function CompanyWorkspace({ companyId, onBackToConstellation }: CompanyWo
       {/* ────────────────── TAB CONTENT: 8. CORRELATION ────────────────── */}
       {activeTab === 'correlation' && (
         <div className="animate-in fade-in duration-200">
-          <RevenueVsSocial companyId={companyId} preset={dateRange} />
+          <RevenueVsSocial companyId={companyId} />
         </div>
       )}
 
