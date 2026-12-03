@@ -50,6 +50,8 @@ export function parseCsv(text: string): SheetRow[] {
 
 const KEY_COLUMN: Record<string, string> = {
   MarketingSnapshot: 'business',
+  IGProfileDaily: 'date_ist',
+  IGPosts: 'post_url',
   RefreshStatus: 'module',
   ReadMe: 'topic',
   FinanceReadMe: 'topic',
