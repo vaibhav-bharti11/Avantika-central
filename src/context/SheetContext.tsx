@@ -12,6 +12,7 @@ interface SheetState {
   profileDaily: Partial<Record<CompanyId, ProfilePoint[]>>
   posts: PublicPost[]
   tenders: SheetRow[]
+  sys: Record<string, SheetRow[]>
   fetchedAt: string | null
   loading: boolean
   error: string | null
@@ -29,6 +30,7 @@ const initial: SheetState = {
   profileDaily: {},
   posts: [],
   tenders: [],
+  sys: {},
   fetchedAt: null,
   loading: true,
   error: null,
@@ -50,7 +52,16 @@ export function SheetProvider({ children }: { children: ReactNode }) {
     busy.current = true
     setState((s) => ({ ...s, refreshing: true }))
     try {
-      const [fin, mkt, chn, tnd, prof, pst] = await Promise.allSettled([
+      const SYS_TABS = ['SysWalkinDaily', 'SysFeedbackDaily', 'SysAttendanceDaily', 'SysServiceDaily', 'SysSnapshot']
+      const sysP = Promise.all(
+        SYS_TABS.map((t) =>
+          fetchTab(t).then(
+            (rows) => [t, rows] as const,
+            () => [t, null] as const,
+          ),
+        ),
+      )
+      const [fin, mkt, chn, tnd, prof, pst, sysR] = await Promise.allSettled([
         Promise.all([fetchTab('FinanceDaily'), fetchTab('Outlets'), fetchTab('RefreshStatus')]).then(
           ([finance, outlets, refreshStatus]) => {
             if (!finance.length || !outlets.length)
@@ -63,6 +74,7 @@ export function SheetProvider({ children }: { children: ReactNode }) {
         fetchTab('TenderDaily'),
         fetchTab('IGProfileDaily').then(parseProfileDaily),
         fetchTab('IGPosts').then(parsePosts),
+        sysP,
       ])
       if (!alive.current) return
       setState((s) => ({
@@ -77,6 +89,9 @@ export function SheetProvider({ children }: { children: ReactNode }) {
         ...(tnd.status === 'fulfilled' ? { tenders: tnd.value } : {}),
         ...(prof.status === 'fulfilled' ? { profileDaily: prof.value } : {}),
         ...(pst.status === 'fulfilled' ? { posts: pst.value } : {}),
+        ...(sysR.status === 'fulfilled'
+          ? { sys: Object.fromEntries(sysR.value.filter(([, r]) => r !== null).map(([t, r]) => [t, r as SheetRow[]])) }
+          : {}),
         loading: false,
         refreshing: false,
         marketingLoading: false,

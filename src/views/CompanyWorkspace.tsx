@@ -21,6 +21,7 @@ import { useSheet } from '../context/SheetContext'
 import { isMarketingFresh } from '../data/sheet'
 import { FinancePanel } from '../components/FinancePanel'
 import { RecentPosts, RevenueVsSocial } from '../components/SocialPanels'
+import { SystemsPanel } from '../components/SystemsPanel'
 
 export type WorkspaceTab =
   | 'overview'
@@ -31,6 +32,7 @@ export type WorkspaceTab =
   | 'content'
   | 'audience'
   | 'correlation'
+  | 'systems'
 
 interface CompanyWorkspaceProps {
   companyId: CompanyId
@@ -228,6 +230,7 @@ export function CompanyWorkspace({ companyId, onBackToConstellation }: CompanyWo
           { key: 'content', label: 'Content Leaderboard' },
           { key: 'audience', label: 'Audience & Heatmap' },
           { key: 'correlation', label: 'Revenue vs Social' },
+          { key: 'systems', label: 'Systems' },
         ].map((tab) => {
           const isActive = activeTab === tab.key
           return (
@@ -247,7 +250,7 @@ export function CompanyWorkspace({ companyId, onBackToConstellation }: CompanyWo
         })}
       </div>
 
-      {!['overview', 'revenue', 'correlation', 'content'].includes(activeTab) && (
+      {!['overview', 'revenue', 'correlation', 'content', 'systems'].includes(activeTab) && (
         <div className="rounded-2xl border border-[var(--gold)]/30 bg-[var(--gold-soft)]/20 px-4 py-3 text-xs text-[var(--ink-soft)]">
           <span className="font-semibold text-[var(--gold)]">Demo data, not connected.</span> Reach, impressions, visits, content performance, audience and correlation need Instagram Insights, which is not in the sheet yet. Profile counts above are real sheet values.
         </div>
@@ -709,6 +712,12 @@ export function CompanyWorkspace({ companyId, onBackToConstellation }: CompanyWo
       {activeTab === 'correlation' && (
         <div className="animate-in fade-in duration-200">
           <RevenueVsSocial companyId={companyId} />
+        </div>
+      )}
+
+      {activeTab === 'systems' && (
+        <div className="animate-in fade-in duration-200">
+          <SystemsPanel companyId={companyId} />
         </div>
       )}
 
