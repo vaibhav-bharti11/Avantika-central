@@ -71,7 +71,10 @@ export class AuthRequiredError extends Error {
 export async function fetchTab(tab: string, fetcher: typeof fetch = fetch): Promise<SheetRow[]> {
   const url = `/api/sheet?tab=${encodeURIComponent(tab)}&_=${Date.now()}`
   const res = await fetcher(url, { cache: 'no-store', credentials: 'same-origin', signal: AbortSignal.timeout(30000) })
-  if (res.status === 401) throw new AuthRequiredError()
+  if (res.status === 401) {
+    if (typeof window !== 'undefined') window.dispatchEvent(new Event('ac-auth-required'))
+    throw new AuthRequiredError()
+  }
   if (!res.ok) throw new Error(`${tab}: data service returned ${res.status}`)
   if (res.headers.get('content-type')?.includes('text/html'))
     throw new Error(`${tab}: expected CSV`)
