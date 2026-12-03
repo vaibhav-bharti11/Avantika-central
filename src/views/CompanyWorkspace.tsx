@@ -19,7 +19,6 @@ export type WorkspaceTab =
   | 'content'
   | 'audience'
   | 'correlation'
-  | 'systems'
 
 interface CompanyWorkspaceProps {
   companyId: CompanyId
@@ -163,7 +162,6 @@ export function CompanyWorkspace({ companyId, onBackToConstellation }: CompanyWo
           { key: 'content', label: 'Content Leaderboard' },
           { key: 'audience', label: 'Audience & Heatmap' },
           { key: 'correlation', label: 'Revenue vs Social' },
-          { key: 'systems', label: 'Systems' },
         ].map((tab) => {
           const isActive = activeTab === tab.key
           return (
@@ -209,12 +207,9 @@ export function CompanyWorkspace({ companyId, onBackToConstellation }: CompanyWo
       {activeTab === 'correlation' && (
         <div className="animate-in fade-in duration-200">
           <RevenueVsSocial companyId={companyId} />
-        </div>
-      )}
-
-      {activeTab === 'systems' && (
-        <div className="animate-in fade-in duration-200">
-          <SystemsPanel companyId={companyId} />
+          <div className="mt-8">
+            <SystemsPanel companyId={companyId} />
+          </div>
         </div>
       )}
 
