@@ -1,5 +1,5 @@
 import { useState, useMemo } from 'react'
-import { BRAND_LINKS, SYSTEMS } from '../data/links'
+import { BRAND_LINKS, systemsFor } from '../data/links'
 import type { CompanyId, DateRangePreset, InstagramStory, InstagramReel } from '../data/types'
 import {
   COMPANIES,
@@ -161,7 +161,7 @@ export function CompanyWorkspace({ companyId, onBackToConstellation }: CompanyWo
                 <span>{company.instagramUsername}</span>
                 <span className="text-[10px]">↗</span>
               </a>
-              {[...(BRAND_LINKS[company.id] ?? []).filter((l) => l.label !== 'Instagram'), ...SYSTEMS].map((l) => (
+              {[...(BRAND_LINKS[company.id] ?? []).filter((l) => l.label !== 'Instagram'), ...systemsFor(company.id)].map((l) => (
                 <a
                   key={l.url}
                   href={l.url}
