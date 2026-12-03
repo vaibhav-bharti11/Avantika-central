@@ -115,13 +115,18 @@ export default function App() {
             </span>
           </button>
 
-          {/* User Avatar Circle */}
-          <div
-            className="flex h-8 w-8 items-center justify-center rounded-full bg-[#ded9ce] text-[#4a4238] font-['Cormorant_Garamond'] font-bold text-base shadow-sm border border-[var(--line)] select-none cursor-pointer hover:ring-2 hover:ring-[#ad8143]/40 transition-all"
-            title="User Profile"
+          {/* Avatar: click to sign out */}
+          <button
+            type="button"
+            onClick={() => {
+              fetch('/api/session', { method: 'POST', credentials: 'same-origin' }).finally(() => window.location.reload())
+            }}
+            className="flex h-8 w-8 items-center justify-center rounded-full bg-[#ded9ce] text-[#4a4238] font-['Cormorant_Garamond'] font-bold text-base shadow-sm border border-[var(--line)] hover:ring-2 hover:ring-[#ad8143]/40 transition-all"
+            title="Sign out"
+            aria-label="Sign out"
           >
             V
-          </div>
+          </button>
         </div>
       </header>
 

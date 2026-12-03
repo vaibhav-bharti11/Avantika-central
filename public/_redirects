@@ -1,1 +1,5 @@
-/*    /index.html   200
+/api/login      /.netlify/functions/login    200
+/api/session    /.netlify/functions/session  200
+/api/sheet      /.netlify/functions/sheet    200
+/api/*          /404.html                    404
+/*              /index.html                  200
