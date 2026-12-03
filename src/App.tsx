@@ -12,6 +12,7 @@ import { PortfolioHomeView } from './views/PortfolioHomeView'
 import { CompanySwitcher } from './components/CompanySwitcher'
 import type { ActiveView } from './components/CompanySwitcher'
 import type { CompanyId } from './data/types'
+import { SheetBanner } from './components/FinancePanel'
 import { useBusinessData } from './hooks/useBusinessData'
 
 export default function App() {
@@ -126,6 +127,7 @@ export default function App() {
 
       {/* Main View Router */}
       <main className="flex-1">
+        <div className="px-4 sm:px-6"><SheetBanner /></div>
         {/* Exact Reference Image Portfolio View (Default) */}
         {view === 'portfolio' && (
           <div className="animate-in fade-in duration-300">
@@ -158,6 +160,7 @@ export default function App() {
               ) : drawerActiveSphere ? (
                 <BizDrawer
                   biz={biz[drawerActiveSphere]}
+                  bizKey={drawerActiveSphere}
                   onOpenWorkspace={handleOpenWorkspaceFromDrawer}
                 />
               ) : null}

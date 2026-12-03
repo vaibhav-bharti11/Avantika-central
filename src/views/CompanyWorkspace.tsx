@@ -1,8 +1,8 @@
 import { useState, useMemo } from 'react'
+import { BRAND_LINKS, SYSTEMS } from '../data/links'
 import type { CompanyId, DateRangePreset, InstagramStory, InstagramReel } from '../data/types'
 import {
   COMPANIES,
-  COMPANY_REVENUE_MIX,
   INSTAGRAM_STORIES,
   INSTAGRAM_REELS,
   INSTAGRAM_POSTS,
@@ -11,21 +11,17 @@ import {
 import {
   calculateCompanyMetrics,
   getDailyTrendPoints,
-  generateDataInsights,
-  formatRupee,
   formatShortNumber,
 } from '../data/analyticsService'
 import { DateRangePicker } from '../components/DateRangePicker'
 import { AreaTrendChart } from '../components/charts/AreaTrendChart'
 import { MultiLineCorrelationChart } from '../components/charts/MultiLineCorrelationChart'
-import { BarTrendChart } from '../components/charts/BarTrendChart'
 import { AudienceChart } from '../components/charts/AudienceChart'
 import { StoryDetailModal } from '../components/StoryDetailModal'
 import { ReelDetailModal } from '../components/ReelDetailModal'
-import { BarRow } from '../components/BarRow'
-import { BIZ } from '../data/seed'
-import { useMarketingData } from '../hooks/useMarketingData'
-import { isMarketingMetricFresh, selectFollowerCount } from '../services/marketingData'
+import { useSheet } from '../context/SheetContext'
+import { isMarketingFresh } from '../data/sheet'
+import { FinancePanel } from '../components/FinancePanel'
 
 export type WorkspaceTab =
   | 'overview'
@@ -44,23 +40,27 @@ interface CompanyWorkspaceProps {
 
 export function CompanyWorkspace({ companyId, onBackToConstellation }: CompanyWorkspaceProps) {
   const company = COMPANIES[companyId]
-  const { data: marketingData, loading: marketingLoading, error: marketingError } = useMarketingData()
+  const { marketingData, marketingLoading, marketingError } = useSheet()
   const liveMetric = marketingData[companyId]
-  const liveIsFresh = liveMetric ? isMarketingMetricFresh(liveMetric) : false
+  const liveIsFresh = liveMetric ? isMarketingFresh(liveMetric) : false
   const liveStatus = marketingLoading
     ? 'Loading public data…'
-    : marketingError || !liveMetric
-      ? 'Live data unavailable'
-      : liveIsFresh
-        ? 'Live public data'
-        : 'Stale'
+    : marketingError
+      ? liveMetric
+        ? 'Last successful sheet snapshot'
+        : 'Sheet data unavailable'
+      : liveMetric
+        ? liveIsFresh
+          ? 'Google Sheets snapshot'
+          : 'Stale'
+        : 'No marketing row in sheet'
   const syncLabel = liveMetric
     ? new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium', timeStyle: 'short' }).format(
         new Date(liveMetric.refreshedAt),
       )
     : null
   const [activeTab, setActiveTab] = useState<WorkspaceTab>('overview')
-  const [dateRange, setDateRange] = useState<DateRangePreset>('30d')
+  const [dateRange, setDateRange] = useState<DateRangePreset>('this_month')
 
   // Modals
   const [selectedStory, setSelectedStory] = useState<InstagramStory | null>(null)
@@ -81,17 +81,11 @@ export function CompanyWorkspace({ companyId, onBackToConstellation }: CompanyWo
     () => getDailyTrendPoints(companyId, dateRange),
     [companyId, dateRange]
   )
-  const insights = useMemo(
-    () => generateDataInsights(companyId, metrics, dateRange),
-    [companyId, metrics, dateRange]
-  )
 
-  const revenueMix = COMPANY_REVENUE_MIX[companyId] || []
   const storiesList = INSTAGRAM_STORIES[companyId] || []
   const reelsList = INSTAGRAM_REELS[companyId] || []
   const postsList = INSTAGRAM_POSTS[companyId] || []
   const audience = AUDIENCE_DATA[companyId]
-  const bizSeed = BIZ[companyId]
 
   // Filtered stories
   const filteredStories = useMemo(() => {
@@ -114,16 +108,6 @@ export function CompanyWorkspace({ companyId, onBackToConstellation }: CompanyWo
         return b.watchTimeSeconds - a.watchTimeSeconds
       })
   }, [reelsList, reelSearch, reelSortBy])
-
-  // Area trend chart data format
-  const revenueChartData = useMemo(() => {
-    return trendPoints.map((p) => ({
-      date: p.date,
-      label: p.label,
-      value: p.revenue,
-      prevValue: p.prevRevenue,
-    }))
-  }, [trendPoints])
 
   const reachChartData = useMemo(() => {
     return trendPoints.map((p) => ({
@@ -189,42 +173,30 @@ export function CompanyWorkspace({ companyId, onBackToConstellation }: CompanyWo
                 <span>{company.instagramUsername}</span>
                 <span className="text-[10px]">↗</span>
               </a>
+              {[...(BRAND_LINKS[company.id] ?? []).filter((l) => l.label !== 'Instagram'), ...SYSTEMS].map((l) => (
+                <a
+                  key={l.url}
+                  href={l.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title={l.note}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[var(--line)] bg-[var(--surface)] px-3 py-1 text-xs font-medium text-[var(--ink-soft)] hover:text-[var(--ink)] hover:border-[#ad8143] shadow-xs transition-colors"
+                >
+                  <span>{l.label}</span>
+                  <span className="text-[10px]">↗</span>
+                </a>
+              ))}
             </div>
           </div>
         </div>
 
         {/* Right: Health Score Badge & Date Range Filter in One Row */}
         <div className="flex flex-wrap items-center gap-3">
-          {/* Health Score Badge */}
+          {/* Health Score Badge: no health source in the sheet */}
           <div className="flex items-center gap-2.5 rounded-full border border-[var(--line)] bg-[var(--surface)] px-4 py-1.5 shadow-xs">
-            <span className="text-[10px] uppercase tracking-[0.2em] font-semibold text-[var(--ink-faint)]">
-              Health
-            </span>
-            <div className="flex items-baseline gap-0.5">
-              <span
-                className={`font-['Cormorant_Garamond'] text-xl font-bold ${
-                  company.health >= 82
-                    ? 'text-[var(--sage)]'
-                    : company.health < 72
-                    ? 'text-[var(--crimson)]'
-                    : 'text-[#ad8143]'
-                }`}
-              >
-                {company.health}
-              </span>
-              <span className="text-[11px] text-[var(--ink-faint)]">/100</span>
-            </div>
-            <span
-              className={`rounded-full px-2 py-0.5 text-[9.5px] font-bold uppercase tracking-wider ${
-                company.health >= 82
-                  ? 'bg-[var(--sage-soft)] text-[var(--sage)]'
-                  : company.health < 72
-                  ? 'bg-[var(--crimson-soft)] text-[var(--crimson)]'
-                  : 'bg-[var(--gold-soft)] text-[#ad8143]'
-              }`}
-            >
-              {company.health >= 82 ? 'Strong' : company.health < 72 ? 'Alert' : 'Stable'}
-            </span>
+            <span className="text-[10px] uppercase tracking-[0.2em] font-semibold text-[var(--ink-faint)]">Health</span>
+            <span className="font-['Cormorant_Garamond'] text-xl font-bold text-[var(--ink-faint)]">—</span>
+            <span className="rounded-full bg-[var(--gold-soft)] px-2 py-0.5 text-[9.5px] font-bold uppercase tracking-wider text-[#ad8143]">Unavailable</span>
           </div>
 
           {/* Clean Segmented Date Range Picker */}
@@ -236,7 +208,7 @@ export function CompanyWorkspace({ companyId, onBackToConstellation }: CompanyWo
       <section className="rounded-3xl border border-[var(--line)] bg-[var(--surface)] p-5 shadow-sm">
         <div className="flex items-center justify-between gap-3 mb-4">
           <h3 className="text-[10.5px] uppercase tracking-[0.24em] font-semibold text-[var(--ink-faint)]">
-            Public Marketing Snapshot
+            Instagram &amp; Google · Sheet Snapshot
           </h3>
           <span className={`text-[10px] font-semibold uppercase tracking-[0.16em] ${liveIsFresh ? 'text-[var(--sage)]' : 'text-[var(--gold)]'}`}>
             {liveStatus}
@@ -246,8 +218,8 @@ export function CompanyWorkspace({ companyId, onBackToConstellation }: CompanyWo
           {[
             ['Instagram followers', liveMetric ? formatShortNumber(liveMetric.instagramFollowers) : '—'],
             ['Instagram posts', liveMetric ? formatShortNumber(liveMetric.instagramPosts) : '—'],
-            ['Google rating', liveMetric ? `${liveMetric.googleRating.toFixed(1)} ★` : '—'],
-            ['Google reviews', liveMetric ? formatShortNumber(liveMetric.googleReviewCount) : '—'],
+            ['Google rating', liveMetric && liveMetric.googleRating !== undefined ? `${liveMetric.googleRating.toFixed(1)} ★` : '—'],
+            ['Google reviews', liveMetric?.googleReviewCount !== undefined ? formatShortNumber(liveMetric.googleReviewCount) : '—'],
           ].map(([label, value]) => (
             <div key={label} className="rounded-2xl bg-[var(--bg-soft)] px-4 py-3">
               <div className="font-['Cormorant_Garamond'] text-2xl font-bold text-[var(--ink)]">{value}</div>
@@ -289,329 +261,13 @@ export function CompanyWorkspace({ companyId, onBackToConstellation }: CompanyWo
 
       {!['overview', 'revenue'].includes(activeTab) && (
         <div className="rounded-2xl border border-[var(--gold)]/30 bg-[var(--gold-soft)]/20 px-4 py-3 text-xs text-[var(--ink-soft)]">
-          <span className="font-semibold text-[var(--gold)]">Demo data</span> — Meta access required for reach, impressions, visits, content performance, audience, and correlation metrics.
+          <span className="font-semibold text-[var(--gold)]">Demo data, not connected.</span> Reach, impressions, visits, content performance, audience and correlation need Instagram Insights, which is not in the sheet yet. Profile counts above are real sheet values.
         </div>
       )}
 
-      {/* ────────────────── TAB CONTENT: 1. OVERVIEW ────────────────── */}
-      {activeTab === 'overview' && (
-        <div className="space-y-8 animate-in fade-in duration-200">
-          {/* Top KPI Cards Grid */}
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            <div className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-5 shadow-sm">
-              <div className="font-['Cormorant_Garamond'] text-3xl font-bold text-[var(--ink)]">
-                {formatRupee(metrics.totalRevenue)}
-              </div>
-              <div className="text-[10px] uppercase tracking-[0.18em] text-[var(--ink-faint)] mt-1">
-                Total Revenue
-              </div>
-              <div
-                className={`text-xs mt-2 font-medium ${
-                  metrics.revenueGrowthPct >= 0 ? 'text-[var(--sage)]' : 'text-[var(--crimson)]'
-                }`}
-              >
-                {metrics.revenueGrowthPct >= 0 ? '▲ +' : '▼ '}
-                {metrics.revenueGrowthPct}% vs prev period
-              </div>
-            </div>
-
-            <div className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-5 shadow-sm">
-              <div className="font-['Cormorant_Garamond'] text-3xl font-bold text-[var(--ink)]">
-                {metrics.orders.toLocaleString()}
-              </div>
-              <div className="text-[10px] uppercase tracking-[0.18em] text-[var(--ink-faint)] mt-1">
-                Guest Orders
-              </div>
-              <div className="text-xs mt-2 text-[var(--ink-soft)]">
-                AOV: <strong className="text-[var(--ink)]">{formatRupee(metrics.avgOrderValue)}</strong>
-              </div>
-            </div>
-
-            <div className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-5 shadow-sm">
-              <div className="font-['Cormorant_Garamond'] text-3xl font-bold text-[var(--ink)]">
-                {formatShortNumber(metrics.totalReach)}
-              </div>
-              <div className="text-[10px] uppercase tracking-[0.18em] text-[var(--ink-faint)] mt-1">
-                Instagram Reach
-              </div>
-              <div
-                className={`text-xs mt-2 font-medium ${
-                  metrics.reachGrowthPct >= 0 ? 'text-[var(--sage)]' : 'text-[var(--crimson)]'
-                }`}
-              >
-                {metrics.reachGrowthPct >= 0 ? '▲ +' : '▼ '}
-                {metrics.reachGrowthPct}% reach growth
-              </div>
-            </div>
-
-            <div className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-5 shadow-sm">
-              <div className="font-['Cormorant_Garamond'] text-3xl font-bold text-[var(--gold)]">
-                {metrics.overallEngagementRate}%
-              </div>
-              <div className="text-[10px] uppercase tracking-[0.18em] text-[var(--ink-faint)] mt-1">
-                Avg Engagement Rate
-              </div>
-              <div className="text-xs mt-2 text-[var(--ink-soft)]">
-                {metrics.linkClicksTotal} total link clicks
-              </div>
-            </div>
-          </div>
-
-          {/* Calculated Insights Banner */}
-          <div className="rounded-3xl border border-[var(--line)] bg-[var(--surface)] p-6 shadow-sm">
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="text-[10.5px] uppercase tracking-[0.24em] font-semibold text-[var(--gold)]">
-                Autonomous Intelligence &amp; Anomaly Detection
-              </h3>
-              <span className="text-[10px] uppercase tracking-widest text-[var(--ink-faint)]">
-                Period: {dateRange}
-              </span>
-            </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {insights.map((ins) => (
-                <div
-                  key={ins.id}
-                  className={`rounded-2xl border p-4 transition-all ${
-                    ins.type === 'positive'
-                      ? 'border-[var(--sage)]/40 bg-[var(--sage-soft)]/20'
-                      : ins.type === 'warning'
-                      ? 'border-[var(--crimson)]/40 bg-[var(--crimson-soft)]/20'
-                      : 'border-[var(--line)] bg-[var(--bg-soft)]'
-                  }`}
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <h4 className="text-sm font-semibold text-[var(--ink)] leading-snug">
-                      {ins.title}
-                    </h4>
-                    {ins.metricImpact && (
-                      <span className="whitespace-nowrap rounded-full bg-[var(--surface)] px-2.5 py-0.5 text-[10px] font-bold text-[var(--ink)] border border-[var(--line)]">
-                        {ins.metricImpact}
-                      </span>
-                    )}
-                  </div>
-                  <p className="mt-1.5 text-xs text-[var(--ink-soft)] leading-relaxed">
-                    {ins.description}
-                  </p>
-                  {ins.suggestedAction && (
-                    <div className="mt-2.5 text-[11px] font-medium text-[var(--gold)] border-t border-[var(--line)]/60 pt-2">
-                      ✦ Action: {ins.suggestedAction}
-                    </div>
-                  )}
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* Revenue Chart Section */}
-          <div className="rounded-3xl border border-[var(--line)] bg-[var(--surface)] p-6 shadow-sm">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
-              <div>
-                <h3 className="font-['Cormorant_Garamond'] text-2xl font-bold text-[var(--ink)]">
-                  Revenue Trajectory
-                </h3>
-                <p className="text-xs text-[var(--ink-soft)]">
-                  Daily revenue curve compared against previous equivalent period
-                </p>
-              </div>
-              <div className="text-xs text-[var(--ink-soft)]">
-                Today: <strong className="text-[var(--ink)]">{formatRupee(metrics.todayRevenue)}</strong> · Yesterday: {formatRupee(metrics.yesterdayRevenue)}
-              </div>
-            </div>
-            <AreaTrendChart
-              data={revenueChartData}
-              valuePrefix="₹"
-              showComparison
-              comparisonLabel="Prev Period"
-              lineColor="var(--gold)"
-              fillColor="var(--gold)"
-              height={260}
-            />
-          </div>
-
-          {/* Operating Signals & Revenue Mix */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <div className="rounded-3xl border border-[var(--line)] bg-[var(--surface)] p-6 shadow-sm">
-              <h3 className="text-[10.5px] uppercase tracking-[0.24em] font-semibold text-[var(--ink-faint)] mb-4">
-                Operating Discipline Signals
-              </h3>
-              <div className="grid grid-cols-2 gap-3">
-                {bizSeed.kpis.map((k) => (
-                  <div
-                    key={k.l}
-                    className="rounded-2xl border border-[var(--line)] bg-[var(--bg-soft)] p-3.5"
-                  >
-                    <div className="font-['Cormorant_Garamond'] text-2xl font-bold text-[var(--ink)]">
-                      {k.v}
-                    </div>
-                    <div className="text-[9.5px] uppercase tracking-[0.16em] text-[var(--ink-faint)] mt-1">
-                      {k.l}
-                    </div>
-                    <div
-                      className={`text-xs mt-1.5 font-medium ${
-                        k.dir === 'up' ? 'text-[var(--sage)]' : 'text-[var(--crimson)]'
-                      }`}
-                    >
-                      {k.d}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            <div className="rounded-3xl border border-[var(--line)] bg-[var(--surface)] p-6 shadow-sm">
-              <h3 className="text-[10.5px] uppercase tracking-[0.24em] font-semibold text-[var(--ink-faint)] mb-4">
-                Channel Revenue Mix
-              </h3>
-              <div className="space-y-4">
-                {revenueMix.map((item) => (
-                  <div key={item.label} className="space-y-1.5">
-                    <div className="flex justify-between text-xs">
-                      <span className="font-medium text-[var(--ink-soft)]">{item.label}</span>
-                      <span className="font-semibold text-[var(--ink)]">
-                        {item.percentage}% ({formatRupee(item.amount)})
-                      </span>
-                    </div>
-                    <div className="h-2.5 w-full overflow-hidden rounded-full bg-[var(--ring-track)]">
-                      <div
-                        className={`h-full rounded-full ${
-                          item.color === 'crim'
-                            ? 'bg-[var(--crimson)]'
-                            : item.color === 'sage'
-                            ? 'bg-[var(--sage)]'
-                            : 'bg-[var(--gold)]'
-                        }`}
-                        style={{ width: `${item.percentage}%` }}
-                      />
-                    </div>
-                  </div>
-                ))}
-              </div>
-
-              {/* Aggregator Alert Note if present */}
-              {companyId === 'basque' && (
-                <div className="mt-6 rounded-2xl border border-[var(--crimson)]/30 bg-[var(--crimson-soft)]/20 p-4">
-                  <div className="flex items-center gap-2 text-xs font-semibold text-[var(--crimson)]">
-                    <span>⚠</span>
-                    <span>Commission Bleed Alert</span>
-                  </div>
-                  <p className="mt-1 text-[11px] text-[var(--ink-soft)]">
-                    Aggregator share is 34% (above 30% goal). Estimated bleed is ₹67K/mo. Promote direct dine-in loyalty QR tableside.
-                  </p>
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* ────────────────── TAB CONTENT: 2. REVENUE ────────────────── */}
-      {activeTab === 'revenue' && (
-        <div className="space-y-8 animate-in fade-in duration-200">
-          {/* Revenue Top Summary Row */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-            <div className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-5">
-              <div className="text-[10px] uppercase tracking-[0.18em] text-[var(--ink-faint)]">
-                Today's Revenue
-              </div>
-              <div className="font-['Cormorant_Garamond'] text-3xl font-bold text-[var(--ink)] mt-1">
-                {formatRupee(metrics.todayRevenue)}
-              </div>
-              <div className="text-xs text-[var(--sage)] mt-1">▲ Pace holding</div>
-            </div>
-
-            <div className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-5">
-              <div className="text-[10px] uppercase tracking-[0.18em] text-[var(--ink-faint)]">
-                Yesterday's Revenue
-              </div>
-              <div className="font-['Cormorant_Garamond'] text-3xl font-bold text-[var(--ink)] mt-1">
-                {formatRupee(metrics.yesterdayRevenue)}
-              </div>
-              <div className="text-xs text-[var(--ink-soft)] mt-1">Closed verified</div>
-            </div>
-
-            <div className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-5">
-              <div className="text-[10px] uppercase tracking-[0.18em] text-[var(--ink-faint)]">
-                7-Day Run Rate
-              </div>
-              <div className="font-['Cormorant_Garamond'] text-3xl font-bold text-[var(--ink)] mt-1">
-                {formatRupee(metrics.revenue7d)}
-              </div>
-              <div className="text-xs text-[var(--ink-soft)] mt-1">
-                Avg {formatRupee(Math.round(metrics.revenue7d / 7))}/day
-              </div>
-            </div>
-
-            <div className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-5">
-              <div className="text-[10px] uppercase tracking-[0.18em] text-[var(--ink-faint)]">
-                30-Day Total
-              </div>
-              <div className="font-['Cormorant_Garamond'] text-3xl font-bold text-[var(--gold)] mt-1">
-                {formatRupee(metrics.revenue30d)}
-              </div>
-              <div className="text-xs text-[var(--sage)] mt-1">
-                Target: {formatRupee(company.targetMonthlyRevenue)}
-              </div>
-            </div>
-          </div>
-
-          {/* Deep Revenue Chart */}
-          <div className="rounded-3xl border border-[var(--line)] bg-[var(--surface)] p-6 shadow-sm">
-            <div className="flex items-center justify-between mb-4">
-              <div>
-                <h3 className="font-['Cormorant_Garamond'] text-2xl font-bold text-[var(--ink)]">
-                  Revenue Over Time
-                </h3>
-                <p className="text-xs text-[var(--ink-soft)]">
-                  Hover to inspect daily orders, gross totals, and benchmark deltas
-                </p>
-              </div>
-              <span className="text-xs font-medium text-[var(--gold)]">
-                AOV: {formatRupee(metrics.avgOrderValue)}
-              </span>
-            </div>
-            <AreaTrendChart
-              data={revenueChartData}
-              valuePrefix="₹"
-              showComparison
-              lineColor="var(--gold)"
-              fillColor="var(--gold)"
-              height={300}
-            />
-          </div>
-
-          {/* Orders & AOV Breakdown */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <div className="rounded-3xl border border-[var(--line)] bg-[var(--surface)] p-6 shadow-sm">
-              <h3 className="text-[10.5px] uppercase tracking-[0.24em] font-semibold text-[var(--ink-faint)] mb-4">
-                Guest Orders Volume Distribution
-              </h3>
-              <BarTrendChart
-                data={trendPoints.slice(-14).map((p) => ({
-                  label: p.label,
-                  value: p.orders,
-                  sublabel: `${p.orders} orders`,
-                  color: 'gold',
-                }))}
-                height={200}
-                formatValue={(v) => `${v} orders`}
-              />
-            </div>
-
-            <div className="rounded-3xl border border-[var(--line)] bg-[var(--surface)] p-6 shadow-sm">
-              <h3 className="text-[10.5px] uppercase tracking-[0.24em] font-semibold text-[var(--ink-faint)] mb-4">
-                Revenue Mix &amp; Channel Bleed
-              </h3>
-              <div className="space-y-4">
-                {revenueMix.map((row) => (
-                  <BarRow key={row.label} row={[row.label, row.percentage, row.color]} />
-                ))}
-              </div>
-              <div className="mt-6 border-t border-[var(--line)] pt-4 text-xs text-[var(--ink-soft)] flex justify-between">
-                <span>Monthly Target: {formatRupee(company.targetMonthlyRevenue)}</span>
-                <span className="text-[var(--gold)] font-medium">90% pacing status</span>
-              </div>
-            </div>
-          </div>
+      {(activeTab === 'overview' || activeTab === 'revenue') && (
+        <div className="animate-in fade-in duration-200">
+          <FinancePanel companyId={companyId} preset={dateRange} />
         </div>
       )}
 
@@ -624,7 +280,7 @@ export function CompanyWorkspace({ companyId, onBackToConstellation }: CompanyWo
                 Current Followers
               </div>
               <div className="font-['Cormorant_Garamond'] text-3xl font-bold text-[var(--ink)] mt-1">
-                {formatShortNumber(selectFollowerCount(liveMetric, metrics.currentFollowers))}
+                {formatShortNumber(liveMetric?.instagramFollowers ?? metrics.currentFollowers)}
               </div>
               <div className="text-xs text-[var(--sage)] mt-1">
                 +{formatShortNumber(metrics.netFollowers)} net this period
