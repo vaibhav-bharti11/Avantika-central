@@ -115,7 +115,7 @@ export function SystemsPanel({ companyId }: { companyId: CompanyId }) {
           <p className="mt-3 text-[10px] text-[var(--ink-faint)]">Small sample: treat the average as a hint, not a trend.</p>
         </Card>
 
-        <Card title="Staff attendance" sub="Clock-ins from GeoAttend" empty={m.att.length ? undefined : 'No attendance data in the sheet yet.'}>
+        <Card title="Staff attendance" sub="Clock-ins from GeoAttend" empty={m.att.length ? undefined : outlet === 'Basque' ? 'Basque has no outlet in GeoAttend yet, so there is no attendance data.' : 'No attendance data in the sheet yet.'}>
           <div className="grid grid-cols-3 gap-3">
             <Stat v={a7.length ? String(n(a7[a7.length - 1].staff_total)) : '—'} l="Staff on roster" />
             <Stat v={a7.length ? String(n(a7[a7.length - 1].present)) : '—'} l={`Present ${a7.length ? a7[a7.length - 1].date_ist.slice(5) : ''}`} />
