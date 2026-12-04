@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { formatRupee, formatShortNumber } from '../../data/analyticsService'
+import { formatRupee, formatShortNumber } from '../../data/format'
 
 export interface CorrelationDataPoint {
   date: string

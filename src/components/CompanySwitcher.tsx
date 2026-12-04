@@ -1,8 +1,8 @@
 import { useState, useRef, useEffect } from 'react'
 import type { CompanyId } from '../data/types'
-import { COMPANIES } from '../data/analyticsData'
+import { COMPANIES } from '../data/brands'
 
-export type ActiveView = 'portfolio' | 'constellation' | 'company' | 'god_view' | 'comparison'
+export type ActiveView = 'portfolio' | 'company' | 'god_view' | 'comparison'
 
 interface CompanySwitcherProps {
   currentView: ActiveView
@@ -31,7 +31,7 @@ export function CompanySwitcher({
   }, [])
 
   const currentLabel =
-    currentView === 'portfolio' || currentView === 'constellation'
+    currentView === 'portfolio'
       ? 'Constellation Hub'
       : currentView === 'god_view'
       ? 'God View (Portfolio)'
@@ -91,25 +91,6 @@ export function CompanySwitcher({
           <button
             type="button"
             onClick={() => {
-              onSelectView('constellation')
-              setOpen(false)
-            }}
-            className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-xs transition-colors ${
-              currentView === 'constellation'
-                ? 'bg-[#ad8143]/15 text-[#ad8143] font-semibold'
-                : 'hover:bg-[var(--bg-soft)] text-[var(--ink)]'
-            }`}
-          >
-            <span className="flex items-center gap-2">
-              <span>✦</span>
-              <span>Constellation Orbit</span>
-            </span>
-            <span className="text-[9.5px] uppercase text-[var(--ink-faint)]">Visual</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
               onSelectView('god_view')
               setOpen(false)
             }}
@@ -153,13 +134,6 @@ export function CompanySwitcher({
           {(['basque', 'kampai', 'embassyR', 'embassyC'] as CompanyId[]).map((id) => {
             const comp = COMPANIES[id]
             const isSelected = currentView === 'company' && currentCompanyId === id
-            const healthColor =
-              comp.health >= 82
-                ? 'text-[var(--sage)]'
-                : comp.health < 72
-                ? 'text-[var(--crimson)]'
-                : 'text-[#ad8143]'
-
             return (
               <button
                 key={id}
@@ -179,14 +153,6 @@ export function CompanySwitcher({
                   <span className="font-['Cormorant_Garamond'] text-sm font-semibold uppercase">
                     {comp.name}
                   </span>
-                </div>
-                <div className="flex items-center gap-1.5">
-                  <span className={`text-[10.5px] font-semibold ${healthColor}`}>
-                    {comp.health}
-                  </span>
-                  {comp.alerts > 0 && (
-                    <span className="h-1.5 w-1.5 rounded-full bg-[var(--crimson)]" />
-                  )}
                 </div>
               </button>
             )
