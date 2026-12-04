@@ -258,7 +258,10 @@ export interface Pacing {
 
 export function pacing(targets: SheetRow[], days: FinanceDay[], outletId: string, today: string): Pacing | null {
   const month = today.slice(0, 7)
-  const t = targets.find((r) => r.outlet_id === outletId && r.month === month && num(r.target_net_sales) > 0)
+  // Rows are append-only, so the newest set_at for the month wins and older rows stay as history.
+  const t = targets
+    .filter((r) => r.outlet_id === outletId && r.month === month && num(r.target_net_sales) > 0)
+    .sort((a, b) => (b.set_at ?? '').localeCompare(a.set_at ?? ''))[0]
   if (!t) return null
   const d = days.filter((x) => x.outletId === outletId && x.date.startsWith(month) && x.date <= today)
   const target = num(t.target_net_sales)
