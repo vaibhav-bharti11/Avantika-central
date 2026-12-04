@@ -93,7 +93,7 @@ function TargetForm({ outlet, current, onSaved }: { outlet: string; current?: nu
         </form>
       )}
       {msg && <p className={`mt-2 text-xs ${msg.ok ? 'text-[var(--ink)]' : 'text-[#7a2c1c]'}`}>{msg.text}</p>}
-      {open && <p className="mt-2 text-[10px] text-[var(--ink-soft)]">Each save adds a dated row to the FounderTargets tab. The newest row for a month is used and older rows stay as history.</p>}
+      {open && <p className="mt-2 text-[10px] text-[var(--ink-soft)]">Each save adds a dated row to a separate private Avantika Targets workbook. The newest row for a month is used and older rows stay as history.</p>}
     </div>
   )
 }

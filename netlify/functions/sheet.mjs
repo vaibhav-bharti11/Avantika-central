@@ -1,6 +1,6 @@
 import { json, sessionValid } from './_auth.mjs'
 
-const SHEET_ID = process.env.DASH_SHEET_ID || '1ZRZZ149rOMP97IJeBgEXgcqGEHhUu1Y61zN5GSMw9oU'
+const MAIN_SHEET_ID = process.env.DASH_SHEET_ID || '1ZRZZ149rOMP97IJeBgEXgcqGEHhUu1Y61zN5GSMw9oU'
 
 function csvCell(v) {
   const s = v === null || v === undefined ? '' : String(v)
@@ -8,6 +8,8 @@ function csvCell(v) {
 }
 
 // Optional private mode: a Google service account that the sheet is shared with (view only).
+const TARGETS_SHEET_ID = process.env.DASH_TARGETS_SHEET_ID || '1jCStJ7x6ubiyJh9TnZvcXxWqxRu71x3pi0KCT7TkhhQ'
+
 async function serviceAccountToken(sa) {
   const { createSign } = await import('node:crypto')
   const b = (o) => Buffer.from(JSON.stringify(o)).toString('base64url')
@@ -29,8 +31,11 @@ export default async (req) => {
   const tab = new URL(req.url).searchParams.get('tab') || ''
   if (!/^[A-Za-z0-9_]{1,40}$/.test(tab)) return json({ error: 'bad_tab' }, 400)
   try {
-    if (process.env.DASH_GOOGLE_SA_JSON) {
-      const sa = JSON.parse(process.env.DASH_GOOGLE_SA_JSON)
+    // Monthly targets are read from the private targets workbook (view scope), not the main sheet.
+    const useTargets = tab === 'FounderTargets' && !!process.env.DASH_TARGETS_SA_JSON
+    if (useTargets || process.env.DASH_GOOGLE_SA_JSON) {
+      const sa = JSON.parse(useTargets ? process.env.DASH_TARGETS_SA_JSON : process.env.DASH_GOOGLE_SA_JSON)
+      const SHEET_ID = useTargets ? TARGETS_SHEET_ID : MAIN_SHEET_ID
       const token = await serviceAccountToken(sa)
       const r = await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${SHEET_ID}/values/${encodeURIComponent(tab)}?valueRenderOption=FORMATTED_VALUE`, {
         headers: { authorization: `Bearer ${token}` },
@@ -41,7 +46,7 @@ export default async (req) => {
       const csv = values.map((row) => Array.from({ length: width }, (_, i) => csvCell(row[i])).map((c) => (c === '' ? '""' : c)).join(',')).join('\n')
       return new Response(csv, { headers: { 'content-type': 'text/csv; charset=utf-8', 'cache-control': 'no-store' } })
     }
-    const url = `https://docs.google.com/spreadsheets/d/${encodeURIComponent(SHEET_ID)}/gviz/tq?tqx=out:csv&headers=1&sheet=${encodeURIComponent(tab)}`
+    const url = `https://docs.google.com/spreadsheets/d/${encodeURIComponent(MAIN_SHEET_ID)}/gviz/tq?tqx=out:csv&headers=1&sheet=${encodeURIComponent(tab)}`
     const r = await fetch(url, { headers: { accept: 'text/csv' } })
     const type = r.headers.get('content-type') || 'text/csv'
     if (!r.ok || type.includes('text/html')) return json({ error: 'upstream', status: r.status }, 502)

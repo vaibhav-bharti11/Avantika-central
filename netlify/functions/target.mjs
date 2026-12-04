@@ -1,7 +1,8 @@
 import { json, sessionValid } from './_auth.mjs'
 import { headerOk, sameOrigin, validateTarget } from './_targets.mjs'
 
-const SHEET_ID = process.env.DASH_SHEET_ID || '1ZRZZ149rOMP97IJeBgEXgcqGEHhUu1Y61zN5GSMw9oU'
+// Targets live in their own small private workbook. The service account has no access to the main finance sheet.
+const SHEET_ID = process.env.DASH_TARGETS_SHEET_ID || '1jCStJ7x6ubiyJh9TnZvcXxWqxRu71x3pi0KCT7TkhhQ'
 const TAB = 'FounderTargets' // the only tab this function can touch
 let lastWrite = 0
 
