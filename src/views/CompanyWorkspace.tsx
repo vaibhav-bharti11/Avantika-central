@@ -9,6 +9,7 @@ import { isMarketingFresh } from '../data/sheet'
 import { FinancePanel } from '../components/FinancePanel'
 import { RecentPosts, RevenueVsSocial } from '../components/SocialPanels'
 import { SystemsPanel } from '../components/SystemsPanel'
+import { FounderPanel } from '../components/FounderPanel'
 
 export type WorkspaceTab =
   | 'overview'
@@ -19,6 +20,7 @@ export type WorkspaceTab =
   | 'content'
   | 'audience'
   | 'correlation'
+  | 'founder'
 
 interface CompanyWorkspaceProps {
   companyId: CompanyId
@@ -162,6 +164,7 @@ export function CompanyWorkspace({ companyId, onBackToConstellation }: CompanyWo
           { key: 'content', label: 'Content Leaderboard' },
           { key: 'audience', label: 'Audience & Heatmap' },
           { key: 'correlation', label: 'Revenue vs Social' },
+          { key: 'founder', label: 'Founder Desk' },
         ].map((tab) => {
           const isActive = activeTab === tab.key
           return (
@@ -200,6 +203,12 @@ export function CompanyWorkspace({ companyId, onBackToConstellation }: CompanyWo
       {activeTab === 'content' && (
         <div className="animate-in fade-in duration-200">
           <RecentPosts companyId={companyId} />
+        </div>
+      )}
+
+      {activeTab === 'founder' && (
+        <div className="animate-in fade-in duration-200">
+          <FounderPanel companyId={companyId} />
         </div>
       )}
 
