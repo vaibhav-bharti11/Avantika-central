@@ -21,6 +21,7 @@ export type WorkspaceTab =
   | 'audience'
   | 'correlation'
   | 'founder'
+  | 'systems'
 
 interface CompanyWorkspaceProps {
   companyId: CompanyId
@@ -157,6 +158,8 @@ export function CompanyWorkspace({ companyId, onBackToConstellation }: CompanyWo
       <div className="flex items-center gap-1.5 overflow-x-auto pb-2 border-b border-[var(--line)]">
         {[
           { key: 'overview', label: 'Overview' },
+          { key: 'founder', label: 'Founder Desk' },
+          { key: 'systems', label: 'Systems' },
           { key: 'revenue', label: 'Revenue & Orders' },
           { key: 'instagram', label: 'Instagram Reach' },
           { key: 'stories', label: 'Stories Analytics' },
@@ -164,7 +167,6 @@ export function CompanyWorkspace({ companyId, onBackToConstellation }: CompanyWo
           { key: 'content', label: 'Content Leaderboard' },
           { key: 'audience', label: 'Audience & Heatmap' },
           { key: 'correlation', label: 'Revenue vs Social' },
-          { key: 'founder', label: 'Founder Desk' },
         ].map((tab) => {
           const isActive = activeTab === tab.key
           return (
@@ -212,13 +214,16 @@ export function CompanyWorkspace({ companyId, onBackToConstellation }: CompanyWo
         </div>
       )}
 
+      {activeTab === 'systems' && (
+        <div className="animate-in fade-in duration-200">
+          <SystemsPanel companyId={companyId} />
+        </div>
+      )}
+
       {/* ────────────────── TAB CONTENT: 8. CORRELATION ────────────────── */}
       {activeTab === 'correlation' && (
         <div className="animate-in fade-in duration-200">
           <RevenueVsSocial companyId={companyId} />
-          <div className="mt-8">
-            <SystemsPanel companyId={companyId} />
-          </div>
         </div>
       )}
 
