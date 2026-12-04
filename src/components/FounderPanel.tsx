@@ -1,9 +1,9 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import type { CompanyId } from '../data/types'
 import { channelSplit, formatINR, istToday, outletFor, periodFor, tenderSplit } from '../data/sheet'
 import type { SheetRow } from '../data/sheet'
 import { useSheet } from '../context/SheetContext'
-import { useFounderData } from '../hooks/useFounderData'
+import { saveTarget, useFounderData } from '../hooks/useFounderData'
 import {
   THRESHOLD_KEYS, bankWithdrawals, buildAlerts, categoryMix, dayEndGaps, expenseWindow, marginAfterPurchases,
   num, pacing, parseThresholds, payables, priceMovers, ratingViews, recordedExpenses, stockView, topSuppliers, REVIEW_BUSINESS,
@@ -46,6 +46,58 @@ function Rows({ rows }: { rows: [string, string][] }) {
 const pct = (v: number | null | undefined, d = 0) => (v == null || !Number.isFinite(v) ? '—' : `${v.toFixed(d)}%`)
 const last = <T,>(a: T[], k: number) => a.slice(Math.max(0, a.length - k))
 
+function TargetForm({ outlet, current, onSaved }: { outlet: string; current?: number; onSaved: (r: SheetRow) => void }) {
+  const thisMonth = istToday().slice(0, 7)
+  const [open, setOpen] = useState(false)
+  const [month, setMonth] = useState(thisMonth)
+  const [amount, setAmount] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
+  const months = Array.from({ length: 8 }, (_, i) => {
+    const [y, m] = thisMonth.split('-').map(Number)
+    return new Date(Date.UTC(y, m - 2 + i, 1)).toISOString().slice(0, 7)
+  })
+  const digits = amount.replace(/[,\s]/g, '')
+  const valid = /^\d{5,9}$/.test(digits) && Number(digits) >= 10000
+  const submit = async () => {
+    setBusy(true)
+    setMsg(null)
+    const r = await saveTarget({ outlet_id: outlet, month, target_net_sales: Number(digits) })
+    setBusy(false)
+    if (r.ok) {
+      onSaved(r.row)
+      setMsg({ ok: true, text: `Saved: ${formatINR(Number(r.row.target_net_sales))} for ${r.row.month}.` })
+      setAmount('')
+    } else setMsg({ ok: false, text: r.message })
+  }
+  return (
+    <div className="mt-4">
+      {!open ? (
+        <button type="button" onClick={() => setOpen(true)} className="rounded-xl bg-[var(--ink)] px-4 py-2 text-xs font-semibold uppercase tracking-[0.14em] text-[var(--bg)]">
+          {current ? 'Change target' : 'Set target'}
+        </button>
+      ) : (
+        <form className="flex flex-wrap items-end gap-3" onSubmit={(e) => { e.preventDefault(); if (valid && !busy) void submit() }}>
+          <label className="text-[10px] uppercase tracking-[0.14em] text-[var(--ink-faint)]">
+            Month
+            <select value={month} onChange={(e) => setMonth(e.target.value)} className="mt-1 block rounded-xl border border-[var(--line)] bg-[var(--bg)] px-3 py-2 text-sm text-[var(--ink)]">
+              {months.map((x) => <option key={x} value={x}>{x}</option>)}
+            </select>
+          </label>
+          <label className="text-[10px] uppercase tracking-[0.14em] text-[var(--ink-faint)]">
+            Target net sales (₹)
+            <input inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="e.g. 2500000" className="mt-1 block w-44 rounded-xl border border-[var(--line)] bg-[var(--bg)] px-3 py-2 text-sm text-[var(--ink)]" />
+          </label>
+          <button type="submit" disabled={!valid || busy} className="rounded-xl bg-[var(--ink)] px-4 py-2 text-xs font-semibold uppercase tracking-[0.14em] text-[var(--bg)] disabled:opacity-40">{busy ? 'Saving…' : 'Save target'}</button>
+          <button type="button" onClick={() => { setOpen(false); setMsg(null) }} className="px-2 py-2 text-xs text-[var(--ink-soft)]">Close</button>
+        </form>
+      )}
+      {msg && <p className={`mt-2 text-xs ${msg.ok ? 'text-[var(--ink)]' : 'text-[#7a2c1c]'}`}>{msg.text}</p>}
+      {open && <p className="mt-2 text-[10px] text-[var(--ink-soft)]">Each save adds a dated row to the FounderTargets tab. The newest row for a month is used and older rows stay as history.</p>}
+    </div>
+  )
+}
+
 function Spark({ v }: { v: number[] }) {
   if (v.length < 2) return null
   const min = Math.min(...v)
@@ -56,7 +108,7 @@ function Spark({ v }: { v: number[] }) {
 
 export function FounderPanel({ companyId }: { companyId: CompanyId }) {
   const { days, channels, tenders, sys } = useSheet()
-  const { data: f, loading, failed } = useFounderData()
+  const { data: f, loading, failed, addTarget } = useFounderData()
   const outlet = outletFor(companyId)
   const outletName = OUTLET_NAME[companyId]
   const today = istToday()
@@ -122,17 +174,20 @@ export function FounderPanel({ companyId }: { companyId: CompanyId }) {
       <Card
         title="Target & pacing"
         sub="Monthly net sales target against month to date and run-rate."
-        empty={noFin ? 'No finance outlet for this business, so there is nothing to pace.' : m.pace ? undefined : `No target set for ${today.slice(0, 7)}. Tell us the monthly net sales target for this business and it will show here.`}
+        empty={noFin ? 'No finance outlet for this business, so there is nothing to pace.' : undefined}
         flag={m.pace ? `${m.pace.daysObserved} of ${Math.min(Number(today.slice(8, 10)), m.pace.daysInMonth)} days observed${m.pace.partialDays ? `, ${m.pace.partialDays} flagged partial, so month to date is understated` : ''}.` : undefined}
       >
-        {m.pace && (
+        {m.pace ? (
           <div className="grid gap-3 sm:grid-cols-4">
             <Stat v={formatINR(m.pace.target)} l="Target" />
             <Stat v={formatINR(m.pace.mtd)} l="Month to date" note={`Pace to date ${formatINR(m.pace.paceTargetToDate)}`} />
             <Stat v={pct(m.pace.vsPacePct)} l="Vs pace" />
             <Stat v={formatINR(m.pace.runRate)} l="Run-rate for month" />
           </div>
+        ) : (
+          <p className="rounded-xl bg-[var(--bg-soft)] px-4 py-3 text-xs text-[var(--ink-soft)]">No target set for {today.slice(0, 7)}. Set one below and pacing will show here.</p>
         )}
+        {outlet && <TargetForm outlet={outlet} current={m.pace?.target} onSaved={addTarget} />}
       </Card>
 
       <Card

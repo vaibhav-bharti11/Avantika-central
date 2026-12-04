@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { fetchTab } from '../data/sheet'
+import type { SheetRow } from '../data/sheet'
 import { EMPTY_FOUNDER } from '../data/founder'
 import type { FounderTabs } from '../data/founder'
 
@@ -41,5 +42,41 @@ export function useFounderData() {
     })
     return () => { alive = false }
   }, [])
-  return state
+  const addTarget = (row: SheetRow) => {
+    const data = { ...state.data, targets: [...state.data.targets, row] }
+    if (cache) cache = { ...cache, data }
+    setState({ ...state, data })
+  }
+  return { ...state, addTarget }
+}
+
+export type SaveResult = { ok: true; row: SheetRow } | { ok: false; message: string }
+
+/** Posts a monthly target to the server function. The browser never holds a Google credential. */
+export async function saveTarget(input: { outlet_id: string; month: string; target_net_sales: number }): Promise<SaveResult> {
+  try {
+    const res = await fetch('/api/target', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      credentials: 'same-origin',
+      body: JSON.stringify(input),
+    })
+    if (res.status === 401) {
+      window.dispatchEvent(new Event('ac-auth-required'))
+      return { ok: false, message: 'Your session ended. Sign in again.' }
+    }
+    const body = (await res.json().catch(() => ({}))) as { ok?: boolean; row?: SheetRow; error?: string }
+    if (res.ok && body.ok && body.row) return { ok: true, row: body.row }
+    const msg: Record<string, string> = {
+      not_configured: 'Saving targets is not switched on yet. Setup is still needed.',
+      amount_out_of_range: 'Enter a whole number between 10,000 and 100,000,000.',
+      bad_amount: 'Enter a whole number, digits only.',
+      month_out_of_range: 'Pick last month, this month, or up to 6 months ahead.',
+      slow_down: 'Wait a few seconds and try again.',
+      unexpected_layout: 'The FounderTargets tab does not have the expected columns, so nothing was saved.',
+    }
+    return { ok: false, message: msg[body.error ?? ''] ?? 'Could not save. Nothing was changed.' }
+  } catch {
+    return { ok: false, message: 'Could not reach the server. Nothing was changed.' }
+  }
 }

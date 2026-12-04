@@ -53,3 +53,12 @@ test('day-end gaps skip blank totals and partial days', () => {
   assert.equal(g.blank, 1)
   assert.equal(g.gaps.length, 1)
 })
+
+test('newest target row for a month wins', () => {
+  const d = [day('2026-12-01', 100)]
+  const t = [
+    { outlet_id: '1', month: '2026-12', target_net_sales: '1000', set_at: '2026-12-01T10:00:00+05:30' },
+    { outlet_id: '1', month: '2026-12', target_net_sales: '2000', set_at: '2026-12-02T10:00:00+05:30' },
+  ]
+  assert.equal(pacing(t, d, '1', '2026-12-02')!.target, 2000)
+})
