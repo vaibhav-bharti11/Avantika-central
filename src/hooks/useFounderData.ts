@@ -73,7 +73,7 @@ export async function saveTarget(input: { outlet_id: string; month: string; targ
       bad_amount: 'Enter a whole number, digits only.',
       month_out_of_range: 'Pick last month, this month, or up to 6 months ahead.',
       slow_down: 'Wait a few seconds and try again.',
-      unexpected_layout: 'The FounderTargets tab does not have the expected columns, so nothing was saved.',
+      unexpected_layout: 'The targets workbook does not have the expected columns, so nothing was saved.',
     }
     return { ok: false, message: msg[body.error ?? ''] ?? 'Could not save. Nothing was changed.' }
   } catch {
