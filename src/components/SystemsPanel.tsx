@@ -42,11 +42,12 @@ function Bars({ points, max, label }: { points: { d: string; v: number }[]; max:
   )
 }
 
-function Card({ title, sub, children, empty }: { title: string; sub: string; children?: React.ReactNode; empty?: string }) {
+function Card({ title, sub, children, empty, asOf }: { title: string; sub: string; children?: React.ReactNode; empty?: string; asOf?: string }) {
   return (
     <section className={CARD}>
       <h3 className="font-['Cormorant_Garamond'] text-2xl font-bold text-[var(--ink)]">{title}</h3>
       <p className="text-xs text-[var(--ink-soft)]">{sub}</p>
+      {asOf && <p className="text-[10px] text-[var(--ink-faint)]">as of {asOf}</p>}
       {empty ? <p className="mt-4 rounded-xl bg-[var(--bg-soft)] px-4 py-3 text-xs text-[var(--ink-soft)]">{empty}</p> : <div className="mt-4">{children}</div>}
     </section>
   )
@@ -86,6 +87,8 @@ export function SystemsPanel({ companyId }: { companyId: CompanyId }) {
   const s14 = last(svcDone, 14)
   const done7 = pct(sum(s7, 'submitted'), sum(s7, 'reports_scheduled'))
   const snap = (sysName: string) => m.snap.filter((r) => r.system === sysName)
+  // When each card's figures were last fetched from their own app, so an old number says so.
+  const asOf = (rows: SheetRow[]) => rows.map((r) => r.captured_at_ist).filter(Boolean).sort().pop()
 
   return (
     <div className="space-y-6">
@@ -95,7 +98,7 @@ export function SystemsPanel({ companyId }: { companyId: CompanyId }) {
       </p>
       {isEmbassyRestaurant(companyId) && !m.att.length && !m.svc.length && !m.walk.length && <p className="text-xs text-[var(--crimson)]">{splitNote('Each group app')}</p>}
       <div className="grid gap-6 lg:grid-cols-2">
-        <Card title="Walk-in guests" sub="Guest check-ins from the walk-in leads app" empty={m.walk.length ? undefined : 'No walk-in data in the sheet yet.'}>
+        <Card title="Walk-in guests" sub="Guest check-ins from the walk-in leads app" asOf={asOf(m.walk)} empty={m.walk.length ? undefined : 'No walk-in data in the sheet yet.'}>
           <div className="grid grid-cols-3 gap-3">
             <Stat v={String(walkTotal)} l="Guests recorded" />
             <Stat v={String(sum(w14, 'guests'))} l="Last 14 active days" />
@@ -109,7 +112,7 @@ export function SystemsPanel({ companyId }: { companyId: CompanyId }) {
           </ul>
         </Card>
 
-        <Card title="Guest feedback" sub="Ratings from the feedback form" empty={m.fb.length ? undefined : 'No feedback responses recorded for this outlet yet.'}>
+        <Card title="Guest feedback" sub="Ratings from the feedback form" asOf={asOf(m.fb)} empty={m.fb.length ? undefined : 'No feedback responses recorded for this outlet yet.'}>
           <div className="grid grid-cols-2 gap-3">
             <Stat v={String(fbN)} l="Responses" />
             <Stat v={`${fbAvg.toFixed(1)} / 5`} l="Average rating" />
@@ -117,7 +120,7 @@ export function SystemsPanel({ companyId }: { companyId: CompanyId }) {
           <p className="mt-3 text-[10px] text-[var(--ink-faint)]">Small sample: treat the average as a hint, not a trend.</p>
         </Card>
 
-        <Card title="Staff attendance" sub="Clock-ins from GeoAttend" empty={m.att.length ? undefined : outlet === 'Basque' ? 'Basque has no outlet in GeoAttend yet, so there is no attendance data.' : 'No attendance data in the sheet yet.'}>
+        <Card title="Staff attendance" sub="Clock-ins from GeoAttend" asOf={asOf(m.att)} empty={m.att.length ? undefined : outlet === 'Basque' ? 'Basque has no outlet in GeoAttend yet, so there is no attendance data.' : 'No attendance data in the sheet yet.'}>
           <div className="grid grid-cols-3 gap-3">
             <Stat v={a7.length ? String(n(a7[a7.length - 1].staff_total)) : '—'} l="Staff on roster" />
             <Stat v={a7.length ? String(n(a7[a7.length - 1].present)) : '—'} l={`Present ${a7.length ? a7[a7.length - 1].date_ist.slice(5) : ''}`} />
@@ -132,7 +135,7 @@ export function SystemsPanel({ companyId }: { companyId: CompanyId }) {
           </ul>
         </Card>
 
-        <Card title="Service reports" sub="Manager reports from the service app" empty={m.svc.length ? undefined : 'No service-report data in the sheet yet.'}>
+        <Card title="Service reports" sub="Manager reports from the service app" asOf={asOf(m.svc)} empty={m.svc.length ? undefined : 'No service-report data in the sheet yet.'}>
           <div className="grid grid-cols-3 gap-3">
             <Stat v={done7 === null ? '—' : `${done7}%`} l="Completed, last 7 days" />
             <Stat v={String(sum(s7, 'submitted'))} l="Submitted" />

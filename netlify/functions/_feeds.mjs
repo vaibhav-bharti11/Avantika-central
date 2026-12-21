@@ -47,11 +47,15 @@ async function accessToken(sa) {
   return (await r.json()).access_token
 }
 
+// Petpooja finance only: these feeds have no workbook home once the sheet is finance-only.
+const SHEET_ONLY_FINANCE = (process.env.DASH_SHEET_ONLY_FINANCE || 'off') === 'on'
+
 export function feedHandler(tab) {
   const feed = FEEDS[tab]
   return async (req) => {
     if (req.method !== 'GET') return json({ error: 'method_not_allowed' }, 405)
     if (!sessionValid(req)) return json({ error: 'unauthorized' }, 401)
+    if (SHEET_ONLY_FINANCE) return json({ error: 'not_configured' }, 503)
     try {
       const saJson = process.env.DASH_GOOGLE_SA_JSON
       const peopleSheet = process.env.DASH_PEOPLE_SHEET_ID

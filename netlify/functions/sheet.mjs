@@ -1,7 +1,27 @@
 import { json, sessionValid } from './_auth.mjs'
 import { FEEDS } from './_feeds.mjs'
+import { liveTab } from './_central.mjs'
 
 const MAIN_SHEET_ID = process.env.DASH_SHEET_ID || '1ZRZZ149rOMP97IJeBgEXgcqGEHhUu1Y61zN5GSMw9oU'
+
+/**
+ * The workbook is Petpooja finance from here on. DASH_SHEET_ONLY_FINANCE=on stops it serving anything
+ * else, so a tab that no longer exists cannot quietly feed a card. Off by default in this working
+ * copy so the current preview keeps working until he says flip it.
+ */
+const SHEET_ONLY_FINANCE = (process.env.DASH_SHEET_ONLY_FINANCE || 'off') === 'on'
+const FINANCE_TABS = new Set([
+  'FinanceDaily', 'TaxDaily', 'ChannelDaily', 'TenderDaily', 'Purchases', 'PurchaseLines', 'PurchaseInvoiceTotals',
+  'ExpenseEntries', 'ExpenseCategories', 'CashMovements', 'CashCategorySummary', 'SupplierBalances', 'CurrentStock',
+  'MaterialPurchases', 'MenuPrices', 'MenuStatus', 'DayEndSummary', 'Orders', 'OrderItems', 'DailyRevenue',
+  'MonthlyRevenue', 'PaymentSummary', 'ItemDaily', 'ItemCatalog', 'Outlets', 'Coverage', 'FinanceCoverage',
+  'PurchaseCoverage', 'FinanceQA', 'QA', 'RefreshStatus', 'RefreshLog', 'ReadMe', 'FinanceReadMe',
+  'DataDictionary', 'FinanceDictionary', 'SourceManifest',
+  // Founder targets live in their own workbook, not the Petpooja one.
+  'FounderTargets', 'KpiTargets', 'FounderThresholds',
+  // Marketing has its own source (the marketing-data function); the sheet is its cache, not a fallback.
+  'MarketingSnapshot', 'IGProfileDaily', 'IGPosts', 'GoogleRatingsDaily', 'GoogleReviews',
+])
 
 function csvCell(v) {
   const s = v === null || v === undefined ? '' : String(v)
@@ -31,6 +51,15 @@ export default async (req) => {
   if (!sessionValid(req)) return json({ error: 'unauthorized' }, 401)
   const tab = new URL(req.url).searchParams.get('tab') || ''
   if (!/^[A-Za-z0-9_]{1,40}$/.test(tab)) return json({ error: 'bad_tab' }, 400)
+  if (SHEET_ONLY_FINANCE && !FINANCE_TABS.has(tab)) return json({ error: 'no_source' }, 404)
+  // The four system tabs come from the central table the collector fills, when it is configured and
+  // holds rows for this window. Otherwise the workbook read below serves them exactly as before.
+  try {
+    const live = await liveTab(tab, req)
+    if (live) return live
+  } catch {
+    /* fall through to the workbook */
+  }
   // Founder-tab feeds have their own routes; personal ones must never be reachable through the public-link fallback.
   if (Object.keys(FEEDS).some((t) => t.toLowerCase() === tab.toLowerCase() && FEEDS[t].personal)) return json({ error: 'bad_tab' }, 400)
   try {

@@ -9,6 +9,7 @@ import { outletAlerts } from '../data/outletAlerts'
 import { IDS_UNCONFIRMED, OUTLET_LIST, businessDate, dayCount, inr, isEmbassyRestaurant, lastDays, numbersCollected, personDays, shortDate, splitNote } from '../data/feeds'
 import type { OutletKey } from '../data/feeds'
 import { Delta, Kpi, PANEL } from './Tiles'
+import { useCentralNumbers } from '../hooks/useCentralNumbers'
 import { AreaChart, Ring } from './visuals'
 import { LABEL, SERIF } from './ui'
 
@@ -39,7 +40,8 @@ export function BrandOpening({ companyId, dates, when }: { companyId: CompanyId;
   const due = pace?.paceTargetToDate ?? 0
 
   const mine = rating(ratingViews(founder.ratings, companyId))
-  const numbers = numbersCollected(feeds.leads.rows, start, end, key)
+  const centralNumbers = useCentralNumbers(start, end)
+  const numbers = centralNumbers[key] ?? numbersCollected(feeds.leads.rows, start, end, key)
   const people = personDays(feeds.attendance.rows, feeds.roster.rows, biz)
   const latest = (k: OutletKey) => [...lastDays(biz, 7)].reverse().map((d) => dayCount(k, d, people, sys.SysAttendanceDaily ?? [])).find(Boolean)
   const staff = latest(key)

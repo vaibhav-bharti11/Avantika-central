@@ -12,6 +12,7 @@ import { pacing, ratingViews } from '../data/founder'
 import { outletAlerts } from '../data/outletAlerts'
 import { OUTLET_LIST, RESTAURANTS, businessDate, dayCount, forOutlet, inr, isEmbassyRestaurant, lastDays, numbersCollected, personDays, shortDate, stages } from '../data/feeds'
 import { Delta, Kpi, LIFT, PANEL, Photo } from '../components/Tiles'
+import { useCentralNumbers } from '../hooks/useCentralNumbers'
 import { AreaChart, Ring } from '../components/visuals'
 import { LABEL, SERIF } from '../components/ui'
 
@@ -58,8 +59,10 @@ export function PortfolioHomeView({ onSelectCompany, onOpenTopic }: { onSelectCo
       .map((a) => ({ ...a, o })),
   )
 
+  // Numbers collected in the range, from the walk-in app through the central table.
+  const centralNumbers = useCentralNumbers(start, end)
   // Restaurants only, so it can be read against their bills.
-  const guestInfo = RESTAURANTS.map((o) => numbersCollected(leads, start, end, o.key))
+  const guestInfo = RESTAURANTS.map((o) => centralNumbers[o.key] ?? numbersCollected(leads, start, end, o.key))
   const collected = guestInfo.some((v) => v !== null) ? guestInfo.reduce<number>((t, v) => t + (v ?? 0), 0) : null
 
   if (loading) return <p className="mx-auto max-w-7xl px-6 py-16 text-sm text-[var(--ink-soft)]">Reading the sheet…</p>
@@ -132,7 +135,7 @@ export function PortfolioHomeView({ onSelectCompany, onOpenTopic }: { onSelectCo
           const p = pacing(founder.targets, days, o.financeId, today)
           const ratings = ratingViews(founder.ratings, o.key)
           const n = ratings.reduce((t, r) => t + r.count, 0)
-          const nums = numbersCollected(leads, start, end, o.key)
+          const nums = centralNumbers[o.key] ?? numbersCollected(leads, start, end, o.key)
           return (
             <button key={o.key} type="button" onClick={() => onSelectCompany(o.key as CompanyId)} className={`${PANEL} ${LIFT} group flex flex-col items-stretch overflow-hidden text-left`}>
               <Photo brand={o.key} name={o.label.replace('Embassy ', '')}>
