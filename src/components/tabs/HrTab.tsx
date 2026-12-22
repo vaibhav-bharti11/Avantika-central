@@ -1,13 +1,9 @@
 import { useSheet } from '../../context/SheetContext'
 import { OUTLET_LIST, RESTAURANTS, addDays, amount, consecutiveAbsences, countBy, forOutlet, inr, isDate, onApprovedLeave, outletKey, outletLabel, personDays, shiftFilled, shortDate } from '../../data/feeds'
-import { Card, Empty, LABEL, Stat, Table, feedGap } from '../ui'
+import { Card, LABEL, Phase2Lock, Stat, Table, feedGap } from '../ui'
 import { Bars } from '../visuals'
 import type { TabProps } from './GroupTab'
 
-const SEND_ATT = 'an HRAttendance tab (date, outlet_id, staff_name, role, clock_in, clock_out, status)'
-const SEND_ROSTER = 'an HRRoster tab (date, outlet_id, role, shift_start, shift_end, staff_name, status)'
-const SEND_LEAVE = 'an HRLeaves tab (applied_on, staff_name, outlet_id, from_date, to_date, type, status)'
-const SEND_PAY = 'a monthly salary sheet per outlet as a PayrollMonthly tab (month, outlet_id, gross_pay_inr)'
 const nameOf = (k: string | undefined) => OUTLET_LIST.find((o) => o.key === k)?.label ?? 'Unrecognised outlet'
 
 export function HrTab({ feeds, outlet, today }: TabProps) {
@@ -62,11 +58,11 @@ export function HrTab({ feeds, outlet, today }: TabProps) {
         </div>
         <Table head={['Outlet', 'Staff total', 'As of']} rows={headcount} />
         <p className={`mt-4 mb-1 ${LABEL}`}>By role, people with attendance in the last 30 days</p>
-        {seen.size ? <Table head={['Role', 'People']} rows={countBy([...seen.values()].map((v) => ({ role: v.role })), (r) => r.role).map((r) => [r.label, r.count])} /> : <Empty>No roles yet: send {SEND_ATT}.</Empty>}
-        <div className="mt-3"><Empty>Joiners and exits: send a staff list with name, outlet, role, joined_on and left_on.</Empty></div>
+        {seen.size ? <Table head={['Role', 'People']} rows={countBy([...seen.values()].map((v) => ({ role: v.role })), (r) => r.role).map((r) => [r.label, r.count])} /> : <Phase2Lock />}
+        <div className="mt-3"><Phase2Lock /></div>
       </Card>
 
-      <Card title="Roster coverage" sub="Next 7 days. A gap is a shift with no name, or marked absent." empty={feedGap(feeds.roster, SEND_ROSTER) ?? (roster.some((r) => next.includes(r.date)) ? undefined : 'No shifts in the next 7 days: send next week’s shifts in the HRRoster tab.')}>
+      <Card title="Roster coverage" sub="Next 7 days. A gap is a shift with no name, or marked absent." empty={feedGap(feeds.roster) ?? (roster.some((r) => next.includes(r.date)) ? undefined : 'No shifts in the next 7 days: send next week’s shifts in the HRRoster tab.')}>
         <Table
           head={['Day · outlet', 'Scheduled', 'Filled', 'Gaps', 'On approved leave']}
           rows={next.flatMap((d) =>
@@ -81,7 +77,7 @@ export function HrTab({ feeds, outlet, today }: TabProps) {
         />
       </Card>
 
-      <Card title="Leaves" sub="All rows applied, approved and pending, then approved leave in the next 7 days." empty={feedGap(feeds.leaves, SEND_LEAVE)}>
+      <Card title="Leaves" sub="All rows applied, approved and pending, then approved leave in the next 7 days." empty={feedGap(feeds.leaves)}>
         <Table
           head={['Outlet', 'Applied', 'Approved', 'Pending']}
           rows={outlets.map((o) => {
@@ -95,18 +91,18 @@ export function HrTab({ feeds, outlet, today }: TabProps) {
         </div>
       </Card>
 
-      <Card title="Repeat patterns" sub="Late 3 or more times this month, or absent 2 or more rostered days in a row." empty={feedGap(feeds.attendance, SEND_ATT) ?? (lateBy.length || absences.length ? undefined : 'No repeat late-comers or consecutive absences in the rows so far.')}>
+      <Card title="Repeat patterns" sub="Late 3 or more times this month, or absent 2 or more rostered days in a row." empty={feedGap(feeds.attendance) ?? (lateBy.length || absences.length ? undefined : 'No repeat late-comers or consecutive absences in the rows so far.')}>
         <div className="grid gap-6 md:grid-cols-2">
           <Table head={['Late this month', 'Times']} rows={lateBy.map((r) => { const [n, k] = r.label.split('|'); return [`${n} · ${nameOf(k)}`, r.count] })} />
           <Table head={['Absent in a row', 'Days']} rows={absences.map((a) => [`${a.name} · ${nameOf(a.outlet)}`, a.days])} />
         </div>
       </Card>
 
-      <Card title="Payroll against sales" sub="Latest salary month as a percentage of that month's net sales." empty={feedGap(feeds.payroll, SEND_PAY)}>
+      <Card title="Payroll against sales" sub="Latest salary month as a percentage of that month's net sales." empty={feedGap(feeds.payroll)}>
         <Table head={['Outlet', 'Month', 'Gross pay', '% of net sales', 'Note']} rows={payRows} />
       </Card>
 
-      <Card title="Staff documents" sub="Contract and ID expiry in the next 60 days." empty="No feed yet: send a register with staff name, outlet, document type and expiry date." />
+      <Card title="Staff documents" sub="Contract and ID expiry in the next 60 days." empty="Not connected" />
     </>
   )
 }

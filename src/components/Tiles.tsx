@@ -25,7 +25,7 @@ export function Kpi({ label, value, note, onClick }: { label: string; value: str
     <Tag {...(onClick ? { type: 'button' as const, onClick } : {})} className={`${PANEL} ${onClick ? LIFT : ''} px-5 py-4 text-left last:col-span-2 lg:last:col-span-1`}>
       <span className={`block ${LABEL}`}>{label}</span>
       <span className={`${SERIF} block text-3xl font-bold tabular-nums leading-tight ${value === null ? 'text-[var(--ink-faint)]' : 'text-[var(--ink)]'}`}>{value ?? '—'}</span>
-      <span className="block text-[11px] text-[var(--ink-soft)]">{value === null ? 'Not connected' : note}</span>
+      <span className="block text-[11px] text-[var(--ink-soft)]">{value === null ? '—' : note}</span>
     </Tag>
   )
 }

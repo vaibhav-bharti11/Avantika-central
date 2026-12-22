@@ -1,9 +1,8 @@
-import { businessDate, channelOf, costPerLead, countBy, forOutlet, inr, isDate, pipeline, shortDate, spendTotal, stages , numbersCollected } from '../../data/feeds'
+import { businessDate, channelOf, costPerLead, countBy, forOutlet, inr, isDate, pipeline, shortDate, stages , numbersCollected } from '../../data/feeds'
 import { useFeeds } from '../../hooks/useFeeds'
 import { Card, Empty, Stat, Stats, Table, feedGap } from '../ui'
 import { Bars, Donut } from '../visuals'
 
-const SEND_LEADS = 'a Leads tab (date, outlet_id, source, name, phone, nature, event_date, stage, stage_updated_on, notes) with outlet_id "Embassy Catering"'
 const OPEN = /^(new|contacted|followup|future follow up)?$/i
 
 /** The catering wing's desk: enquiries from first call to booking. */
@@ -12,7 +11,7 @@ export function CateringTab() {
   const today = businessDate()
   const month = today.slice(0, 7)
   const leads = forOutlet(feeds.leads.rows, 'embassyC')
-  const gap = feedGap(feeds.leads, SEND_LEADS) ?? (leads.length ? undefined : 'No catering enquiries in the leads sheet yet.')
+  const gap = feedGap(feeds.leads) ?? (leads.length ? undefined : 'No catering enquiries in the leads sheet yet.')
   const booked = leads.filter((r) => /^booked$/i.test((r.stage ?? '').trim())).length
   const open = leads.filter((r) => OPEN.test((r.stage ?? '').trim()))
   const age = (r: Record<string, string>) => (isDate(r.stage_updated_on) ? Math.round((Date.parse(today) - Date.parse(r.stage_updated_on)) / 864e5) : null)
@@ -26,7 +25,7 @@ export function CateringTab() {
         <Stat v={gap ? '—' : String(numbersCollected(feeds.leads.rows, `${month}-01`, today, 'embassyC'))} l="Customer numbers collected this month" />
         <Stat v={gap ? '—' : String(open.length)} l="Open enquiries" />
         <Stat v={gap ? '—' : `${Math.round((100 * booked) / leads.length)}%`} l="Booked, of all enquiries" />
-        <Stat v={inr(costPerLead(feeds.spend.rows, feeds.leads.rows, month, 'embassyC'))} l="Cost per lead" note={spendTotal(feeds.spend.rows, month, 'embassyC') === null ? 'Spend not connected' : undefined} />
+        <Stat v={inr(costPerLead(feeds.spend.rows, feeds.leads.rows, month, 'embassyC'))} l="Cost per lead" />
       </Stats>
       <div className="grid gap-6 lg:grid-cols-2">
         <Card title="Enquiry pipeline" sub="By stage, with average days in that stage." empty={gap}>

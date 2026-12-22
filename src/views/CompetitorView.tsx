@@ -10,8 +10,6 @@ import type { Row } from '../data/feeds'
 import { Card, Empty, LABEL, SERIF, Table, feedGap } from '../components/ui'
 import { BrandMark } from '../components/Logos'
 
-const SEND_PLACES = 'a Competitors tab (as_of, outlet_id, name, distance_km, google_rating, google_reviews, zomato_rating)'
-const SEND_OFFERS = 'an Offers tab (outlet_id, brand, platform, offer, start_date, end_date), with brand “Us” for your own offers'
 // A missing rating is "not rated", never a dash that reads as zero: a competitor with no Zomato
 // listing has no Zomato rating, and 0.0 would be a different claim.
 const NOT_RATED = <span className="text-[var(--ink-faint)]" title="No rating recorded on this platform">not rated</span>
@@ -54,9 +52,9 @@ export function CompetitorView() {
   }
   const rivals = [...near, ...far]
   const board = [us, ...rivals].sort((a, b) => (b.google ?? -1) - (a.google ?? -1) || (b.reviews ?? -1) - (a.reviews ?? -1))
-  const placesGap = feedGap(feeds.competitors, SEND_PLACES) ?? (rivals.length ? undefined : `No competitors listed for ${outlet.label}: send ${SEND_PLACES}.`)
+  const placesGap = feedGap(feeds.competitors) ?? (rivals.length ? undefined : 'No competitors listed for this outlet yet.')
   const offers = recentOffers(forOutlet(feeds.offers.rows, key), businessDate())
-  const offersGap = feedGap(feeds.offers, SEND_OFFERS)
+  const offersGap = feedGap(feeds.offers)
 
   return (
     <div className="mx-auto max-w-7xl space-y-5 px-4 py-4 sm:px-6 lg:px-8">

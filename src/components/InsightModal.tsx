@@ -113,7 +113,8 @@ export function useTopics(scope: OutletFilter, choice: RangeChoice = { preset: '
     const found = rangeDays.map((d) => dayCount(key, d, people, counts)).filter((d) => d !== null)
     if (!found.length) return null
     const sum = (k: 'present' | 'absent' | 'total') => found.reduce((t, d) => t + (d[k] ?? 0), 0)
-    return { days: found.length, present: sum('present'), absent: found.reduce((t, d) => t + (d.absent ?? 0), 0), late: total(found.map((d) => d.late)), total: sum('total'), first: found[0].date, last: found[found.length - 1].date }
+    const halves = found.map((d) => d.halfDay).filter((v): v is number => v !== null)
+    return { days: found.length, present: sum('present'), absent: found.reduce((t, d) => t + (d.absent ?? 0), 0), halfDay: halves.length ? halves.reduce((a, b) => a + b, 0) : null, late: total(found.map((d) => d.late)), total: sum('total'), first: found[0].date, last: found[found.length - 1].date }
   }
   const att = floor.map((o) => ({ o, d: overRange(o.key) }))
   // Rows naming only "Embassy" count in company totals, never in one restaurant.
@@ -175,7 +176,7 @@ export function useTopics(scope: OutletFilter, choice: RangeChoice = { preset: '
           <Card title="Net sales" sub={`Before tax, ${when}.`} empty={sold === null ? 'No sales rows for these dates.' : undefined}>
             <Stat v={inr(sold)} l="Net sales" note={vsBefore === null ? undefined : `${vsBefore >= 0 ? '▲' : '▼'} ${Math.abs(vsBefore)}% against the days just before`} />
           </Card>
-          <CollectedCard rows={collected} when={when} empty={feedGap(feeds.leads, 'a Leads tab') ?? (sold === null ? 'No sales rows for these dates.' : undefined)} />
+          <CollectedCard rows={collected} when={when} empty={feedGap(feeds.leads) ?? (sold === null ? 'No sales rows for these dates.' : undefined)} />
           <Card title="By channel" sub={`Including tax, ${when}.`} empty={channelRows.length ? undefined : 'No channel rows for these dates.'}>
             <Donut label="₹ lakh" slices={channelRows.map(([label, v]) => ({ label, value: Math.round(v / 1000) / 100 }))} />
           </Card>
@@ -188,7 +189,7 @@ export function useTopics(scope: OutletFilter, choice: RangeChoice = { preset: '
               <Stat v={inr(apc)} l="APC" note="Average cost per customer: net sales divided by bills" />
             </div>
           </Card>
-          <div className="md:col-span-2"><IncidentsCard rows={feeds.reports.rows} outlets={floor} scope={scope} start={start} end={end} when={when} empty={feedGap(feeds.reports, 'a ServiceReports tab (date, outlet_id, report, status)')} /></div>
+          <div className="md:col-span-2"><IncidentsCard rows={feeds.reports.rows} outlets={floor} scope={scope} start={start} end={end} when={when} empty={feedGap(feeds.reports)} /></div>
         </Quad>
       )
       case 'finance': return (
@@ -204,10 +205,10 @@ export function useTopics(scope: OutletFilter, choice: RangeChoice = { preset: '
         </Quad>
       )
       case 'marketing': {
-        const gap = feedGap(feeds.leads, 'a Leads tab') ?? (leads.length ? undefined : 'No leads for these dates.')
+        const gap = feedGap(feeds.leads) ?? (leads.length ? undefined : 'No leads for these dates.')
         return (
           <Quad>
-            <Card title="Spend" sub={`${monthName}. Spend is recorded by month.`} empty={feedGap(feeds.spend, 'a MarketingSpend tab') ?? (spend === null ? 'No spend rows for this selection.' : undefined)}>
+            <Card title="Spend" sub={`${monthName}. Spend is recorded by month.`} empty={feedGap(feeds.spend) ?? (spend === null ? 'No spend rows for this selection.' : undefined)}>
               <div className="mb-3"><Stat v={inr(spend)} l="Total" /></div>
               <Bars rows={spendByCategory(feeds.spend.rows, endMonth, scope)} format={inr} />
             </Card>
@@ -235,11 +236,20 @@ export function useTopics(scope: OutletFilter, choice: RangeChoice = { preset: '
                   <div className="flex flex-col gap-5 md:flex-row md:items-center">
                     <div className="flex items-center gap-4 md:w-72 md:shrink-0">
                       <Ring value={d.total ? (100 * d.present) / d.total : null} label={`${o.label} attendance`} size={96} />
-                      <p className="text-xs text-[var(--ink-soft)]">{d.days > 1 ? `${d.present} shifts attended, ${d.absent} missed` : `${d.present} present, ${d.absent} absent`}{d.late === null ? '' : `, ${d.late} late`}.</p>
+                      {/* Four separate figures, each from the source. Absent stays blank while the day is open
+                          rather than being computed as total minus present. */}
+                      <p className="text-xs text-[var(--ink-soft)]">
+                        {[
+                          `${d.present} present`,
+                          d.late === null ? null : `${d.late} late`,
+                          d.halfDay === null ? null : `${d.halfDay} half day`,
+                          d.absent === null ? null : `${d.absent} absent`,
+                        ].filter(Boolean).join(', ')}.
+                      </p>
                     </div>
                     <div className="min-w-0 flex-1">
                       <StaffAreas people={people.filter((p) => p.outlet === o.key && inRange(p.date) && p.date <= today)} />
-                      {d.days > 1 && <p className="mt-1 text-[10px] text-[var(--ink-faint)]">Total staff is the headcount. Present, late and absent count shifts over these dates.</p>}
+                      {d.days > 1 && <p className="mt-1 text-[10px] text-[var(--ink-faint)]">Total staff is the headcount. Present, late, half day and absent count shifts over these dates.</p>}
                     </div>
                   </div>
                 )}
@@ -262,10 +272,10 @@ export function useTopics(scope: OutletFilter, choice: RangeChoice = { preset: '
             <Card title="Attendance" sub={`Average across ${when}.`} empty={present === null ? (isEmbassyRestaurant(scope) && unsplit ? splitNote('GeoAttend') : 'No attendance rows.') : undefined}>
               <div className="flex items-center gap-4"><Ring value={onRoll ? (100 * present!) / onRoll : null} label="Staff present" size={112} /><p className="text-xs text-[var(--ink-soft)]">Share of staff days attended.</p></div>
             </Card>
-            <Card title="Roles" sub={`People with attendance, ${when}.`} empty={roles.length ? undefined : 'Not connected: needs the HRAttendance tab.'}>
+            <Card title="Roles" sub={`People with attendance, ${when}.`} empty={roles.length ? undefined : 'locked'}>
               <Bars rows={roles.map((r) => ({ label: r.label, value: r.count }))} />
             </Card>
-            <Card title="Approved leave" sub={`Leave falling in ${when}.`} empty={feedGap(feeds.leaves, 'an HRLeaves tab')}>
+            <Card title="Approved leave" sub={`Leave falling in ${when}.`} empty={feedGap(feeds.leaves)}>
               {leave.length ? <Table head={['Name', 'From', 'Type']} rows={leave.map((l) => [l.staff_name, shortDate(l.from_date), l.type || '—'])} /> : <Empty>No approved leave in these dates.</Empty>}
             </Card>
           </Quad>

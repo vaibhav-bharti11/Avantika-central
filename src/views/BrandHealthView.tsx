@@ -4,11 +4,10 @@ import { reviewsAbout } from '../data/kpis'
 import { Dialog } from '../components/Dialog'
 import { OUTLET_LIST, isDate, isEmbassyRestaurant, shortDate, splitNote } from '../data/feeds'
 import type { OutletFilter } from '../data/feeds'
-import { Card, Empty, LABEL, SERIF, feedGap } from '../components/ui'
+import { Card, Empty, LABEL, SERIF, feedGap, Phase2Lock } from '../components/ui'
 import { Bars, Donut } from '../components/visuals'
 import { BrandMark, ChannelLogo } from '../components/Logos'
 
-const SEND = 'a BrandHealth tab from your review tool (as_of, outlet_id, group, name, rating, count, positive, neutral, negative)'
 const TONE = { Positive: 'var(--sage)', Neutral: 'var(--gold)', Negative: 'var(--crimson)' }
 const n = (v: number) => v.toLocaleString('en-IN')
 const share = (part: number, whole: number) => (whole ? (100 * part) / whole : 0)
@@ -59,7 +58,7 @@ export function BrandHealthView({ scope, onScope }: { scope: OutletFilter; onSco
   const h = useBrandHealth(scope)
   const [open, setOpen] = useState<{ term: string; count: number } | null>(null)
   const found = open ? reviewsAbout(h.texts, open.term) : []
-  const gap = (rows: unknown[]) => feedGap(h.feed, SEND) ?? (rows.length ? undefined : 'No rows for this selection in the BrandHealth tab.')
+  const gap = (rows: unknown[]) => feedGap(h.feed) ?? (rows.length ? undefined : 'No rows for this selection in the BrandHealth tab.')
   const channels = groupHealth(h.rows, 'channel')
   const categories = groupHealth(h.rows, 'category')
   const keywords = groupHealth(h.rows, 'keyword')
@@ -230,7 +229,7 @@ export function BrandHealthView({ scope, onScope }: { scope: OutletFilter; onSco
               ))}
             </ul>
           ) : (
-            <Empty>No review text for this yet. The BrandHealth export gives counts only: send a BrandReviews tab (date, outlet_id, source, rating, categories, keywords, text), without guest names.</Empty>
+            <Phase2Lock />
           )}
         </Dialog>
       )}

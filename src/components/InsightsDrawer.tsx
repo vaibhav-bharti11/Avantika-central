@@ -14,7 +14,7 @@ function Cards({ onOpen }: { onOpen: (t: Topic) => void }) {
         return (
           <button key={t.key} type="button" onClick={() => onOpen(t.key)} className="flex min-h-[112px] flex-col items-start justify-between rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-3 text-left hover:border-[var(--gold)]">
             <span className="text-[10px] uppercase tracking-[0.16em] text-[var(--ink-faint)]">{t.label}</span>
-            <span className={`font-['Cormorant_Garamond'] font-bold tabular-nums leading-tight ${h.value === null ? 'text-base text-[var(--ink-faint)]' : `text-2xl ${h.bad ? 'text-[var(--crimson)]' : 'text-[var(--ink)]'}`}`}>{h.value ?? 'Not connected'}</span>
+            <span className={`font-['Cormorant_Garamond'] font-bold tabular-nums leading-tight ${h.value === null ? 'text-base text-[var(--ink-faint)]' : `text-2xl ${h.bad ? 'text-[var(--crimson)]' : 'text-[var(--ink)]'}`}`}>{h.value ?? '—'}</span>
             <span className="text-[11px] text-[var(--ink-soft)]">{h.note}</span>
           </button>
         )

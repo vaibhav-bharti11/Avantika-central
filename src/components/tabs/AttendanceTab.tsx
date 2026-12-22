@@ -9,7 +9,6 @@ import { ViewToggle } from '../ViewToggle'
 import type { ViewMode } from '../ViewToggle'
 import type { TabProps } from './GroupTab'
 
-const SEND_ATT = 'an HRAttendance tab (date, outlet_id, staff_name, role, clock_in, clock_out, status)'
 
 export function AttendanceTab({ feeds, outlet, today, range }: TabProps) {
   const { sys } = useSheet()
@@ -21,7 +20,7 @@ export function AttendanceTab({ feeds, outlet, today, range }: TabProps) {
   const oneDay = dates.length === 1
   const inRange = people.filter((p) => p.date >= range.start && p.date <= range.end)
   const mine = inRange.filter((p) => outlet === 'all' || p.outlet === outlet)
-  const attGap = feedGap(feeds.attendance, SEND_ATT)
+  const attGap = feedGap(feeds.attendance)
   const absent = mine.filter((p) => p.absent)
 
   const rows = outlets.map((o) => {
@@ -64,7 +63,7 @@ export function AttendanceTab({ feeds, outlet, today, range }: TabProps) {
         )}
       </Card>
 
-      <Card title={`Absent ${range.when}`} sub="Marked absent, or on the roster with no clock-in." empty={attGap ?? (absent.length ? undefined : mine.length ? 'Nobody is absent in these rows.' : `No named rows for these dates: send ${SEND_ATT}.`)}>
+      <Card title={`Absent ${range.when}`} sub="Marked absent, or on the roster with no clock-in." empty={attGap ?? (absent.length ? undefined : mine.length ? 'Nobody is absent in these rows.' : undefined)}>
         <div className="grid gap-3 md:grid-cols-2">
           {outlets.filter((o) => absent.some((p) => p.outlet === o.key)).map((o) => (
             <div key={o.key} className="rounded-2xl bg-[var(--bg-soft)] px-4 py-3 text-xs text-[var(--ink-soft)]">

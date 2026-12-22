@@ -3,8 +3,6 @@ import { Card, Empty, Stat, Table, feedGap } from '../ui'
 import { Bars, Donut } from '../visuals'
 import type { TabProps } from './GroupTab'
 
-const SEND_SPEND = 'a MarketingSpend tab (month as YYYY-MM, outlet_id, channel, spend_inr, category, notes)'
-const SEND_LEADS = 'a Leads tab (date, outlet_id, source, name, phone, nature, event_date, stage, stage_updated_on, notes)'
 
 export function MarketingTab({ feeds, outlet, today, range }: TabProps) {
   // Spend is recorded by month, so it follows the month the chosen dates end in.
@@ -14,8 +12,8 @@ export function MarketingTab({ feeds, outlet, today, range }: TabProps) {
   const last = prevMonth(month)
   const spend = feeds.spend.rows
   const leads = forOutlet(feeds.leads.rows, outlet)
-  const spendGap = feedGap(feeds.spend, SEND_SPEND)
-  const leadsGap = feedGap(feeds.leads, SEND_LEADS) ?? (leads.length ? undefined : 'No leads in the sheet for this outlet.')
+  const spendGap = feedGap(feeds.spend)
+  const leadsGap = feedGap(feeds.leads) ?? (leads.length ? undefined : 'No leads in the sheet for this outlet.')
   const weeks = pipeline(leads, today)
 
   return (
@@ -32,7 +30,7 @@ export function MarketingTab({ feeds, outlet, today, range }: TabProps) {
           </p>
         </Card>
 
-        <Card title="Cost per lead" sub="Spend over leads, by channel. This month is to date." empty={spendGap ?? feedGap(feeds.leads, SEND_LEADS)}>
+        <Card title="Cost per lead" sub="Spend over leads, by channel. This month is to date." empty={spendGap ?? feedGap(feeds.leads)}>
           <div className="mb-4 grid grid-cols-2 gap-3">
             <Stat v={inr(costPerLead(spend, feeds.leads.rows, month, outlet))} l={current ? 'This month' : monthName} />
             <Stat v={inr(costPerLead(spend, feeds.leads.rows, last, outlet))} l="Month before" />

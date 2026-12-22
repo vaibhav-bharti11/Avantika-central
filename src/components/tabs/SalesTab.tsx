@@ -5,8 +5,6 @@ import { CHANNELS, OUTLET_LIST, addDays, amount, channelOf, firstSeen, forOutlet
 import { Card, Empty, LABEL, Lines, Stat, Stats, Table, feedGap } from '../ui'
 import type { TabProps } from './GroupTab'
 
-const SEND_LEADS = 'a Leads tab (date, outlet_id, source, name, phone, nature, event_date, stage, stage_updated_on, notes)'
-const SEND_EVENTS = 'an Events tab (date, outlet_id, event_name, covers, start_time, value_inr, status)'
 const color = (v: string) => OUTLET_LIST.find((o) => o.key === outletKey(v))?.color ?? 'var(--ink-faint)'
 
 function monthGrid(month: string): (string | null)[] {
@@ -26,7 +24,7 @@ export function SalesTab({ feeds, outlet, today, range }: TabProps) {
   const collected = numbers.filter((r) => r.date >= range.start && r.date <= range.end)
   const trend = lastDays(today, 14)
   const events = forOutlet(feeds.events.rows, outlet)
-  const eventsGap = feedGap(feeds.events, SEND_EVENTS)
+  const eventsGap = feedGap(feeds.events)
   const open = night ? events.filter((e) => e.date === night) : []
   const till = OUTLET_LIST.find((o) => o.key === outlet)?.financeId
   const noFinance = outlet !== 'all' && !till
@@ -36,7 +34,7 @@ export function SalesTab({ feeds, outlet, today, range }: TabProps) {
 
   return (
     <>
-      <Card title="Customer numbers collected" sub={`Distinct phone numbers first seen, ${range.when}.`} empty={feedGap(feeds.leads, SEND_LEADS)}>
+      <Card title="Customer numbers collected" sub={`Distinct phone numbers first seen, ${range.when}.`} empty={feedGap(feeds.leads)}>
         <div className="sm:max-w-xs"><Stat v={collected.length.toLocaleString('en-IN')} l={`Customer numbers collected ${range.when}`} note={noFinance ? undefined : `for ${(summarize(days, till, { start: range.start, end: range.end, prevStart: range.start, prevEnd: range.end }, today).orders ?? 0).toLocaleString('en-IN')} bills`} /></div>
         <div className="mt-4 grid gap-6 md:grid-cols-2">
           <Table head={['Outlet', 'Numbers']} rows={OUTLET_LIST.filter((o) => outlet === 'all' || o.key === outlet).map((o) => [o.label, collected.filter((r) => outletKey(r.outlet_id) === o.key).length])} />

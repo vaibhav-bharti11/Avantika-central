@@ -8,8 +8,6 @@ import type { ReportState } from '../../data/feeds'
 import { Card, Empty, LABEL, Lines, Stat, Table, feedGap, Phase2Lock } from '../ui'
 import type { TabProps } from './GroupTab'
 
-const SEND_ATT = 'an HRAttendance tab (date, outlet_id, staff_name, role, clock_in, clock_out, status)'
-const SEND_REPORTS = 'a ServiceReports tab (date, outlet_id, report as Opening, Closing, Briefing or Incident, status as filled or missed)'
 const CELL: Record<ReportState, { mark: string; cls: string }> = {
   submitted: { mark: '✓', cls: 'bg-[var(--sage-soft)] text-[var(--ink)]' },
   missed: { mark: '✕', cls: 'bg-[var(--crimson)] text-[var(--surface)]' },
@@ -29,13 +27,13 @@ export function OperationsTab({ feeds, outlet, today, range, onOpenFounderDesk }
   const when = oneDay ? shortDate(range.end) : `${shortDate(range.start)} to ${shortDate(range.end)}`
   const trend = dates.length > 1 ? dates : lastDays(range.end, 14)
   const grid = dates.slice(-14)
-  const attGap = feedGap(feeds.attendance, SEND_ATT)
+  const attGap = feedGap(feeds.attendance)
   const scheduled = (key: string) => feeds.roster.rows.filter((r) => r.date >= range.start && r.date <= range.end && outletKey(r.outlet_id) === key).length
   const inRange = people.filter((p) => p.date >= range.start && p.date <= range.end)
   const filed = service.filter((r) => r.date_ist >= range.start && r.date_ist <= range.end && outlets.some((o) => o.key === outletKey(r.outlet)))
   const totalOf = (k: 'submitted' | 'missed') => (filed.length ? filed.reduce((t, r) => t + (amount(r[k]) ?? 0), 0) : null)
   const types = reportsByType(feeds.reports.rows, outlet, range.start, range.end)
-  const typeGap = feedGap(feeds.reports, SEND_REPORTS)
+  const typeGap = feedGap(feeds.reports)
   const managers = forOutlet(feeds.attendance.rows, outlet).filter((r) => /manager/i.test(r.role ?? '') && r.staff_name)
   const managerKeys = [...new Set(managers.map((r) => `${outletKey(r.outlet_id)}|${r.staff_name.trim()}`))]
   const alerts = outlets.flatMap((o) =>
@@ -131,7 +129,7 @@ export function OperationsTab({ feeds, outlet, today, range, onOpenFounderDesk }
             </div>
           ))}
         </div>
-        {(typeGap || types.every((t) => t.filled === null)) && <div className="mt-3"><Empty>{typeGap ?? `No report-wise rows for these dates: send ${SEND_REPORTS}.`}</Empty></div>}
+        {(typeGap || types.every((t) => t.filled === null)) && <div className="mt-3"><Phase2Lock /></div>}
 
         <p className={`mt-4 ${LABEL}`}>Day by day{dates.length > grid.length ? ', last 14 days of the range' : ''}. ✓ submitted, ✕ missed, … awaiting, · no record.</p>
         <div className="mt-2 space-y-2">
@@ -147,7 +145,7 @@ export function OperationsTab({ feeds, outlet, today, range, onOpenFounderDesk }
             </div>
           ))}
         </div>
-        {!service.length && <div className="mt-3"><Empty>No service-report data: send daily service-report counts per outlet.</Empty></div>}
+        {!service.length && <div className="mt-3"><Phase2Lock /></div>}
       </Card>
 
       <Card title="Over Set Limits" sub="The same alerts Founder Desk raises.">

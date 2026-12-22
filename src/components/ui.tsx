@@ -54,13 +54,12 @@ export function Card({ title, sub, empty, children, right }: { title: string; su
   )
 }
 
-/** One sentence for a feed with nothing to show, naming exactly what to send. */
-export function feedGap(feed: { state: FeedState; rows: unknown[] }, send: string): string | undefined {
-  if (feed.state === 'loading') return 'Loading from the sheet…'
-  if (feed.state === 'ok' && feed.rows.length) return undefined
-  if (feed.state === 'error') return 'This feed could not be read just now; it will retry at the next refresh.'
-  if (feed.state === 'not_configured') return `Not connected: send ${send}, in a private workbook shared only with the dashboard's service account.`
-  return `No data yet: send ${send}.`
+/**
+ * Whether a feed is still loading. Nothing here ever asks the reader for a tab or reports missing
+ * plumbing: a block either shows its figures or takes the phase 2 lock.
+ */
+export function feedGap(feed: { state: FeedState; rows: unknown[] }): string | undefined {
+  return feed.state === 'loading' ? 'Loading…' : undefined
 }
 
 export function Stat({ v, l, note }: { v: string; l: string; note?: string }) {

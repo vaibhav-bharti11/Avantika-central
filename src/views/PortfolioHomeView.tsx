@@ -170,7 +170,7 @@ export function PortfolioHomeView({ onSelectCompany, onOpenTopic }: { onSelectCo
                 <div key={x.label} title={`${x.label}: ${x.count}`} style={{ flex: x.count, background: x.label === 'Booked' ? 'var(--sage)' : x.label === 'Not Interested' ? 'var(--ink-faint)' : 'var(--gold)' }} />
               ))}
             </div>
-            <p className="text-[11px] text-[var(--ink-soft)]">{enquiries.length ? `${enquiries.filter((r) => /^booked$/i.test((r.stage ?? '').trim())).length} booked of ${enquiries.length}` : 'Leads sheet not connected'}</p>
+            <p className="text-[11px] text-[var(--ink-soft)]">{enquiries.length ? `${enquiries.filter((r) => /^booked$/i.test((r.stage ?? '').trim())).length} booked of ${enquiries.length}` : '—'}</p>
           </div>
         </button>
       </div>

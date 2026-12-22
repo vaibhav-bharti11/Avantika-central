@@ -199,7 +199,7 @@ export function FounderPanel({ companyId, outletId }: { companyId: CompanyId; ou
                 <span className="text-xs text-[var(--ink-soft)]">{name}</span>
                 <span className="font-['Cormorant_Garamond'] text-2xl font-bold text-[var(--ink)]">{z ? `${z.rating.toFixed(1)} ★` : '—'}</span>
               </div>
-              <div className="text-[10px] text-[var(--ink-soft)]">{z ? `${z.count.toLocaleString('en-IN')} ratings, latest export` : `No data yet: send a BrandHealth tab with a "${name.replace('dine-in', 'Dining').replace('delivery', 'Delivery')}" channel row.`}</div>
+              <div className="text-[10px] text-[var(--ink-soft)]">{z ? `${z.count.toLocaleString('en-IN')} ratings, latest export` : 'Not rated yet'}</div>
             </div>
           ))}
         </div>
