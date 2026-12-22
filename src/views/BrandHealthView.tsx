@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import { groupHealth, useBrandHealth } from '../hooks/useBrandHealth'
+import { useFeeds } from '../hooks/useFeeds'
 import { reviewsAbout } from '../data/kpis'
 import { Dialog } from '../components/Dialog'
-import { OUTLET_LIST, isDate, isEmbassyRestaurant, shortDate, splitNote } from '../data/feeds'
+import { OUTLET_LIST, amount, isDate, isEmbassyRestaurant, outletKey, shortDate, splitNote } from '../data/feeds'
 import type { OutletFilter } from '../data/feeds'
 import { Card, Empty, LABEL, SERIF, feedGap, Phase2Lock } from '../components/ui'
 import { Bars, Donut } from '../components/visuals'
@@ -56,6 +57,21 @@ function Pie({ parts }: { parts: number[] }) {
 
 export function BrandHealthView({ scope, onScope }: { scope: OutletFilter; onScope: (s: OutletFilter) => void }) {
   const h = useBrandHealth(scope)
+  const feeds = useFeeds()
+  /* The public profile figures, from the marketing capture: one row per business, latest capture wins. */
+  const profiles = (feeds.snapshot.rows ?? [])
+    .map((r) => ({
+      key: outletKey(r.business),
+      business: (r.business ?? '').trim(),
+      handle: (r.instagram_handle ?? '').trim(),
+      followers: amount(r.instagram_followers),
+      posts: amount(r.instagram_posts),
+      rating: amount(r.google_rating),
+      reviews: amount(r.google_review_count),
+      captured: (r.captured_at_ist ?? '').trim(),
+    }))
+    .filter((p) => p.key && (scope === 'all' || p.key === scope))
+  const capturedAt = profiles.reduce((a, p) => (p.captured > a ? p.captured : a), '')
   const [open, setOpen] = useState<{ term: string; count: number } | null>(null)
   const found = open ? reviewsAbout(h.texts, open.term) : []
   const gap = (rows: unknown[]) => feedGap(h.feed) ?? (rows.length ? undefined : 'No rows for this selection in the BrandHealth tab.')
@@ -103,6 +119,31 @@ export function BrandHealthView({ scope, onScope }: { scope: OutletFilter; onSco
           ))}
         </div>
       </div>
+
+      <Card
+        title="Public profile"
+        sub={capturedAt ? `Google listing and Instagram account, captured ${shortDate(capturedAt.slice(0, 10))} ${capturedAt.slice(11, 16)}.` : 'Google listing and Instagram account.'}
+        empty={profiles.length ? undefined : 'locked'}
+      >
+        <div className="space-y-3">
+          {profiles.map((p) => (
+            <div key={p.business} className="grid grid-cols-2 gap-3 rounded-2xl bg-[var(--bg-soft)] p-4 sm:grid-cols-5">
+              <div>
+                <p className="text-sm font-semibold text-[var(--ink)]">{OUTLET_LIST.find((o) => o.key === p.key)?.label ?? p.business}</p>
+                <p className="text-[11px] text-[var(--ink-soft)]">{p.handle || '—'}</p>
+              </div>
+              <div><p className={`${SERIF} text-2xl font-bold tabular-nums text-[var(--ink)]`}>{p.rating === null ? '—' : p.rating.toFixed(1)}</p><p className={LABEL}>Google rating</p></div>
+              <div><p className={`${SERIF} text-2xl font-bold tabular-nums text-[var(--ink)]`}>{p.reviews === null ? '—' : n(p.reviews)}</p><p className={LABEL}>Google reviews</p></div>
+              <div><p className={`${SERIF} text-2xl font-bold tabular-nums text-[var(--ink)]`}>{p.followers === null ? '—' : n(p.followers)}</p><p className={LABEL}>Instagram followers</p></div>
+              <div><p className={`${SERIF} text-2xl font-bold tabular-nums text-[var(--ink)]`}>{p.posts === null ? '—' : n(p.posts)}</p><p className={LABEL}>Posts</p></div>
+            </div>
+          ))}
+        </div>
+      </Card>
+
+      <Card title="Reach and impressions" sub="Needs Meta Insights access, which the group has not set up." empty="locked">
+        <p className="text-xs text-[var(--ink-soft)]">Reach and impressions are only available from Meta's Insights API.</p>
+      </Card>
 
       {h.loading ? <Empty>Reading the sheet…</Empty> : (
         <>

@@ -17,6 +17,12 @@ export const FEEDS = {
   BrandHealth: { columns: ['as_of', 'outlet_id', 'group', 'name', 'rating', 'count', 'positive', 'neutral', 'negative'] },
   /* Review text behind the Brand Health insights. No guest names. categories and keywords are ; separated. */
   BrandReviews: { columns: ['date', 'outlet_id', 'source', 'rating', 'categories', 'keywords', 'text'] },
+  /* Marketing capture of the public profile figures, one row per business, latest capture first. */
+  MarketingSnapshot: { columns: ['business', 'instagram_handle', 'instagram_followers', 'instagram_posts', 'google_rating', 'google_review_count', 'captured_at_ist'] },
+  /* Daily Google listing readings, one row per business per day. */
+  GoogleRatingsDaily: { columns: ['date_ist', 'business', 'listing_url', 'avg_rating', 'total_review_count'] },
+  /* Daily Instagram profile readings, one row per account per day. */
+  IGProfileDaily: { columns: ['date_ist', 'account', 'posts_count', 'followers', 'following', 'captured_local'] },
   Competitors: { columns: ['as_of', 'outlet_id', 'name', 'distance_km', 'google_rating', 'google_reviews', 'zomato_rating'] },
   /* brand is "Us" for your own offers, otherwise the competitor's name. */
   Offers: { columns: ['outlet_id', 'brand', 'platform', 'offer', 'start_date', 'end_date'] },
