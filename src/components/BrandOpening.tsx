@@ -100,7 +100,7 @@ export function BrandOpening({ companyId, dates, when }: { companyId: CompanyId;
         <Kpi label="Orders" value={sum.orders === null ? null : sum.orders.toLocaleString('en-IN')} note={when} />
         <Kpi label="Average order" value={sum.avgOrderValue === null ? null : inr(sum.avgOrderValue)} note="Net, per order" />
         <Kpi label="Guest rating" value={mine ? `${mine.value.toFixed(1)} ★` : null} note={mine ? `${mine.count.toLocaleString('en-IN')} Google reviews` : ''} />
-        <Kpi label="Staff present" value={staff ? `${staff.present}/${staff.total}` : null} note="Latest day" />
+        <Kpi label="Staff present" value={staff ? (staff.total == null ? `${staff.present} present` : `${staff.present}/${staff.total}`) : null} note="Latest day" />
       </div>
     </div>
   )

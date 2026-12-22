@@ -128,7 +128,7 @@ test('KPI target writes accept only plain in-range numbers for known outlets and
   ]) assert.equal(validateKpiTarget(bad as never, now).ok, false, JSON.stringify(bad))
 })
 
-import { rangeCounts, namesWith, spendByCategory, reportsByType, datesBetween, WALLET } from '../src/data/feeds.ts'
+import { attendancePct, rangeCounts, namesWith, spendByCategory, reportsByType, datesBetween, WALLET } from '../src/data/feeds.ts'
 import { zomatoSplit } from '../src/data/kpis.ts'
 import { isRemovedRow } from '../src/data/founder.ts'
 
@@ -136,9 +136,25 @@ test('attendance over a range counts shifts and lists names with their count', (
   const day = (date: string, name: string, clock: string) => ({ date, outlet_id: '457511', staff_name: name, role: 'Server', clock_in: clock, status: clock ? 'present' : 'absent' })
   const people = personDays([day('2026-12-01', 'Asha', '18:00'), day('2026-12-02', 'Asha', '18:00'), day('2026-12-02', 'Ravi', '')], [], '2026-12-05')
   const r = rangeCounts('elan', datesBetween('2026-12-01', '2026-12-02'), people, [])!
-  assert.deepEqual([r.days, r.present, r.absent, r.staff], [2, 2, 1, 2])
+  // QA-010: a named list is the people who clocked in. It is not a staff total, so absent, the
+  // denominator and the rate stay blank rather than being inferred by subtraction.
+  assert.deepEqual([r.days, r.present, r.absent, r.staff, r.pct], [2, 2, null, null, null])
   assert.deepEqual(namesWith(people, 'present'), ['Asha ×2'])
   assert.deepEqual(namesWith(people, 'absent'), ['Ravi'])
+})
+
+test('an open day never reports absent or a rate from the named rows alone', () => {
+  const row = (date: string, name: string, clock: string, status: string) => ({ date, outlet_id: '457511', staff_name: name, role: 'Server', clock_in: clock, status })
+  const people = personDays([
+    row('2026-12-22', 'Asha', '10:02', 'present'),
+    row('2026-12-22', 'Ravi', '10:05', 'present'),
+  ], [], '2026-12-22')
+  const one = dayCount('elan', '2026-12-22', people, [])
+  assert.equal(one?.present, 2)
+  assert.equal(one?.absent, null)
+  assert.equal(one?.halfDay, null)
+  assert.equal(one?.total, null)
+  assert.equal(attendancePct(one), null)
 })
 
 test('spend by category: blank Meta and Google rows are wallet top-ups, others keep their own name', () => {

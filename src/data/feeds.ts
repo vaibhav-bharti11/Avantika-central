@@ -209,7 +209,8 @@ export interface DayCount {
   /** The source's own half-day figure: people who clocked enough hours for a half day, counted apart from present and absent. */
   halfDay: number | null
   late: number | null
-  total: number
+  /** The head count the rate is measured against: the roster's, or the portal's own staff_total. Null when neither exists. */
+  total: number | null
   source: 'names' | 'counts'
 }
 
@@ -218,10 +219,11 @@ export function dayCount(outlet: OutletKey, date: string, people: PersonDay[], c
   const mine = people.filter((p) => p.outlet === outlet && p.date === date)
   if (mine.length && mine.some((p) => p.present || p.absent)) {
     const present = mine.filter((p) => p.present).length
-    // A day still running has no absent figure: every row for today carries null, so the count stays
-    // null instead of reading zero and dragging a range's percentage down with it.
-    const absent = mine.some((p) => p.absent === null) ? null : mine.filter((p) => p.absent).length
-    return { date, present, absent, halfDay: null, late: mine.filter((p) => p.late).length, total: present + (absent ?? 0), source: 'names' }
+    // QA-010: a named list is only the people who clocked in. Absent is never total minus present,
+    // half day is not in this source, and the denominator is the roster's head count or nothing at
+    // all - never the number of rows that came back. An open day therefore shows present and late
+    // and no absent, no half day and no rate.
+    return { date, present, absent: null, halfDay: null, late: mine.filter((p) => p.late).length, total: null, source: 'names' }
   }
   const c = counts.find((r) => r.date_ist === date && outletKey(r.outlet) === outlet)
   if (!c) return null
@@ -234,7 +236,7 @@ export function dayCount(outlet: OutletKey, date: string, people: PersonDay[], c
   return { date, present, absent: amount(c.absent), halfDay: amount(c.half_day), late: amount(c.late), total, source: 'counts' }
 }
 
-export const attendancePct = (d: DayCount | null) => (d && d.total > 0 ? (100 * d.present) / d.total : null)
+export const attendancePct = (d: DayCount | null) => (d && d.total != null && d.total > 0 ? (100 * d.present) / d.total : null)
 
 /** Longest run of absences ending at each person's latest rostered day. */
 export function consecutiveAbsences(people: PersonDay[], min = 2) {
@@ -315,7 +317,6 @@ export function rangeCounts(outlet: OutletKey, dates: string[], people: PersonDa
   const found = dates.map((d) => dayCount(outlet, d, people, counts)).filter((d): d is DayCount => d !== null)
   if (!found.length) return null
   const head = counts.filter((r) => outletKey(r.outlet) === outlet && dates.includes(r.date_ist)).sort((a, b) => a.date_ist.localeCompare(b.date_ist)).pop()
-  const named = new Set(people.filter((p) => p.outlet === outlet && dates.includes(p.date)).map((p) => p.name)).size
   const late = found.map((d) => d.late).filter((v): v is number => v !== null)
   const present = found.reduce((t, d) => t + d.present, 0)
   const absents = found.map((d) => d.absent).filter((v): v is number => v !== null)
@@ -324,7 +325,9 @@ export function rangeCounts(outlet: OutletKey, dates: string[], people: PersonDa
   const halfDay = halves.length ? halves.reduce((a, b) => a + b, 0) : null
   return {
     days: found.length, present, absent, halfDay, late: late.length ? late.reduce((a, b) => a + b, 0) : null,
-    staff: amount(head?.staff_total) ?? (named || found[found.length - 1].total),
+    // QA-010: the denominator is the roster's or the portal's head count. Counting the named rows
+    // that came back made a partial list of clock-ins look like a staff total.
+    staff: amount(head?.staff_total) ?? found[found.length - 1].total ?? null,
     // A rate needs both halves: with absent unknown (an open day) there is no percentage to show.
     pct: absent !== null && present + absent > 0 ? (100 * present) / (present + absent) : null,
     fromNames: found.some((d) => d.source === 'names'),

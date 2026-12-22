@@ -32,12 +32,14 @@ export function GroupTab({ companyId, tab, range, onOpenFounderDesk }: { company
   return (
     <div className="space-y-6">
       {shared > 0 && <p className="text-xs text-[var(--crimson)]">{shared} sheet rows say only “Embassy”. They count in company totals but in neither restaurant.</p>}
-      {unknown > 0 && <p className="text-xs text-[var(--crimson)]">{unknown} sheet rows have an outlet_id that is not recognised; they count only in the company-wide view.</p>}
       {tab === 'marketing' && <MarketingTab {...props} />}
       {tab === 'sales' && <SalesTab {...props} />}
       {tab === 'operations' && <OperationsTab {...props} onOpenFounderDesk={onOpenFounderDesk} />}
       {tab === 'attendance' && <AttendanceTab {...props} />}
       {tab === 'hr' && <HrTab {...props} />}
+      {/* A data-quality footnote, at the foot of the tab: a red line across the top of every screen is
+          something the reader has to get past before any figure. */}
+      {unknown > 0 && <p className="text-[10px] text-[var(--ink-faint)]">{unknown} sheet rows have an outlet_id this dashboard does not map, so they count only in the company-wide view.</p>}
     </div>
   )
 }
