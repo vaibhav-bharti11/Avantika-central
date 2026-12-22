@@ -56,7 +56,11 @@ export function GlobalAdminDashboard({ onSelectCompany, onBackToConstellation }:
   })
 
   const selling = brands.filter((b) => b.sales && b.sales.totalSales !== null)
-  const total = selling.reduce((t, b) => t + b.sales!.totalSales!, 0)
+  // Section 14 says both figures exclude tax, so the secondary line is total sales net of tax, not the
+  // tax-inclusive figure. The bars divide the same measure they label.
+  const grossExTax = (b: { sales: { totalSales: number | null; tax: number | null } | null }) =>
+    b.sales && b.sales.totalSales !== null ? b.sales.totalSales - (b.sales.tax ?? 0) : 0
+  const total = selling.reduce((t, b) => t + grossExTax(b as never), 0)
   const netTotal = selling.length ? selling.reduce((t, b) => t + (b.sales!.netSales ?? 0), 0) : null
   const partial = selling.some((b) => b.sales!.partialDays > 0)
   const events = forOutlet(feeds.leads.rows, 'embassyC').filter((r) => r.date >= range.start && r.date <= range.end)
@@ -83,18 +87,18 @@ export function GlobalAdminDashboard({ onSelectCompany, onBackToConstellation }:
           <p className={`${LABEL} text-center`}>Net sales excluding tax, {when}</p>
           <p className={`${SERIF} ac-gilt mt-1 text-center text-4xl font-semibold sm:text-6xl`}>{netTotal === null ? '—' : inr(netTotal)}</p>
           <p className="mt-2 text-center text-xs text-[var(--ink-soft)]">
-            Total sales including tax <b className="text-[var(--ink)]">{selling.length ? inr(total) : '—'}</b>
+            Total sales excluding tax <b className="text-[var(--ink)]">{selling.length ? inr(total) : '—'}</b>
           </p>
           {total > 0 && (
             <>
               <div className="mt-4 flex h-2.5 gap-0.5 overflow-hidden rounded-full">
-                {selling.map((b) => <div key={b.id} title={`${b.name}: ${inr(b.sales!.totalSales)}`} style={{ flex: b.sales!.totalSales!, background: b.accent }} />)}
+                {selling.map((b) => <div key={b.id} title={`${b.name}: ${inr(grossExTax(b as never))}`} style={{ flex: grossExTax(b as never), background: b.accent }} />)}
               </div>
               <div className="mt-3 flex flex-wrap justify-center gap-x-5 gap-y-1 text-xs text-[var(--ink-soft)]">
                 {selling.map((b) => (
                   <span key={b.id} className="inline-flex items-center gap-1.5">
                     <i className="h-2.5 w-2.5 rounded-full" style={{ background: b.accent }} />
-                    {b.name} <b className="text-[var(--ink)]">{Math.round((100 * b.sales!.totalSales!) / total)}%</b>
+                    {b.name} <b className="text-[var(--ink)]">{Math.round((100 * grossExTax(b as never)) / total)}%</b>
                   </span>
                 ))}
               </div>

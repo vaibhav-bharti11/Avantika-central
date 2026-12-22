@@ -111,22 +111,40 @@ function Customers({ companyId, from, to }: { companyId: CompanyId; from: string
   const feeds = useFeeds()
   const { snapshot, state } = useLeadsCentral(from, to)
   const row = leadRowFor(snapshot, outlet)
-  const visited = leadValue(row, 'customer_numbers_collected')
+  const held = forOutlet(feeds.leads.rows, outlet).filter((r) => (r.date ?? '') >= from && (r.date ?? '') <= to)
+  const appVisited = leadValue(row, 'customer_numbers_collected')
+  // A check-in the dashboard holds is a guest it counted, so the sheet's row count stands in when the
+  // app reports no figure for the window. It is never a zero and never a guess.
+  const visited = appVisited ?? (held.length ? held.length : null)
   const repeat = leadValue(row, 'repeat_customers')
   const loyalty = leadValue(row, 'loyalty_members_complete')
   const loyaltyAll = leadValue(row, 'loyalty_members_total')
   const named = leadValue(row, 'customers_named')
   const onFile = leadValue(row, 'customer_numbers_collected_running')
-  const sources = sourceSplit(row)
+  // One rule on every surface: the leads app answers first, and where it does not report a key the
+  // dashboard's own copy of the leads sheet answers for the same window. Two screens cannot disagree
+  // about the same guest because one of them asked a different endpoint.
+  const appSources = sourceSplit(row)
+  const appKnown = appSources.filter((s) => s.count !== null)
+  const sheetSources = (() => {
+    if (appKnown.length || !held.length) return []
+    const by = new Map<string, number>()
+    for (const r of held) {
+      const k = String(r.source ?? '').trim() || 'Not recorded'
+      by.set(k, (by.get(k) ?? 0) + 1)
+    }
+    return [...by].sort((a, b) => b[1] - a[1]).map(([label, count]) => ({ label, count }))
+  })()
+  const sources = appKnown.length ? appSources : sheetSources
   const known = sources.filter((s) => s.count !== null)
   const bucketTotal = known.length ? known.reduce((t, s) => t + (s.count ?? 0), 0) : null
+  const fromSheet = !appKnown.length && sheetSources.length > 0
   const where = OUTLET_LIST.find((o) => o.key === outlet)?.label ?? 'the group'
 
   // The same source answers on Operations and Brand Health through the sheet copy. This section must
   // not call it dead on its own: when the app does not answer, it counts what the dashboard holds and
   // says so, and leaves the two figures that live only in the app blank rather than zero.
   if (state === 'not_configured' || state === 'error') {
-    const held = forOutlet(feeds.leads.rows, outlet).filter((r) => (r.date ?? '') >= from && (r.date ?? '') <= to)
     if (!held.length) {
       return (
         <Card title="Customers" sub={`${where}, ${from} to ${to}.`} source="leads">
@@ -169,7 +187,7 @@ function Customers({ companyId, from, to }: { companyId: CompanyId; from: string
         <Figure
           label={`Customers visited, ${from} to ${to}`}
           value={visited === null ? null : n(visited)}
-          note={named === null || visited === null ? 'Distinct guests checked in, from the walk-in leads app.' : `${n(named)} of them named, ${n(visited)} distinct in the window.`}
+          note={visited === null ? 'Distinct guests checked in.' : fromSheet ? `${n(visited)} check-ins in the dashboard's copy of the leads sheet, ${n(named ?? 0)} of them named. The app reports no customer figure for this window.` : named === null ? 'Distinct guests checked in, from the walk-in leads app.' : `${n(named)} of them named, ${n(visited)} distinct in the window.`}
           missing="The leads app is not reporting customers for this window yet."
         />
         <Figure
@@ -196,7 +214,7 @@ function Customers({ companyId, from, to }: { companyId: CompanyId; from: string
         title="Where customers come from"
         sub="Every check-in in the window, by the source it was captured with."
         source="leads"
-        empty={known.length ? undefined : 'The leads app is not reporting sources for this window yet.'}
+        empty={known.length ? undefined : 'Neither the leads app nor the dashboard copy of the leads sheet holds a source for this window.'}
       >
         <ul className="space-y-2">
           {sources.map((s) => {
