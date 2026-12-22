@@ -16,6 +16,7 @@ import { TargetKpis } from '../components/TargetKpis'
 import { KnowYourCustomer } from '../components/KnowYourCustomer'
 import { SystemsPanel } from '../components/SystemsPanel'
 import { FounderPanel } from '../components/FounderPanel'
+import { LeadsPipeline } from '../components/LeadsPipeline'
 import { BrandOpening } from '../components/BrandOpening'
 import { CateringTab } from '../components/tabs/CateringTab'
 import { GroupTab, GROUP_TABS } from '../components/tabs/GroupTab'
@@ -25,6 +26,7 @@ export type WorkspaceTab =
   | 'overview'
   | 'revenue'
   | 'instagram'
+  | 'leads'
   | 'audience'
   | 'founder'
   | 'systems'
@@ -159,6 +161,7 @@ export function CompanyWorkspace({ companyId, onBackToConstellation, onSelectCom
           { key: 'systems', label: 'Systems' },
           { key: 'revenue', label: 'Sales' },
           { key: 'instagram', label: 'Instagram Reach' },
+          { key: 'leads', label: 'Leads Pipeline' },
           { key: 'audience', label: 'Know Your Customer' },
         ]).map((tab) => {
           const isActive = activeTab === tab.key
@@ -190,6 +193,8 @@ export function CompanyWorkspace({ companyId, onBackToConstellation, onSelectCom
           <FinancePanel key={companyId} companyId={companyId} preset={dates} />
         </div>
       )}
+
+      {activeTab === 'leads' && <LeadsPipeline companyId={companyId} preset={dateRange.preset === 'custom' ? 'this_month' : dateRange.preset} />}
 
       {activeTab === 'audience' && (
         <div className="animate-in fade-in duration-200">

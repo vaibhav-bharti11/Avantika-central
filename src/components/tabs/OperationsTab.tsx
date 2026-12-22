@@ -9,7 +9,6 @@ import { Card, Empty, LABEL, Lines, Stat, Table, feedGap, Phase2Lock } from '../
 import type { TabProps } from './GroupTab'
 
 const SEND_ATT = 'an HRAttendance tab (date, outlet_id, staff_name, role, clock_in, clock_out, status)'
-const SEND_ROSTER = 'an HRRoster tab (date, outlet_id, role, shift_start, shift_end, staff_name, status)'
 const SEND_REPORTS = 'a ServiceReports tab (date, outlet_id, report as Opening, Closing, Briefing or Incident, status as filled or missed)'
 const CELL: Record<ReportState, { mark: string; cls: string }> = {
   submitted: { mark: '✓', cls: 'bg-[var(--sage-soft)] text-[var(--ink)]' },
