@@ -194,7 +194,7 @@ export function CompanyWorkspace({ companyId, onBackToConstellation, onSelectCom
         </div>
       )}
 
-      {activeTab === 'leads' && <LeadsPipeline companyId={companyId} preset={dateRange.preset === 'custom' ? 'this_month' : dateRange.preset} />}
+      {activeTab === 'leads' && <LeadsPipeline companyId={companyId} preset={dateRange.preset === 'custom' ? 'this_month' : dateRange.preset} start={dates.start} end={dates.end} />}
 
       {activeTab === 'audience' && (
         <div className="animate-in fade-in duration-200">

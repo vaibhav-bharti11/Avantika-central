@@ -1,6 +1,7 @@
 import type { CompanyId, DateRangePreset } from '../data/types'
 import { periodFor } from '../data/sheet'
 import { useLeadsPipeline } from '../hooks/useLeadsPipeline'
+import { Phase2Lock } from './ui'
 
 const CARD = 'rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-5'
 
@@ -20,16 +21,18 @@ function Tile({ value, label, note }: { value: string; label: string; note?: str
  * Lead pipeline for the outlet whose leads live in the "boss matrix" workbook.
  * Every figure is a count from the sheet, read live through /api/leads.
  */
-export function LeadsPipeline({ companyId, preset }: { companyId: CompanyId; preset: DateRangePreset }) {
-  const { start, end } = periodFor(preset)
+export function LeadsPipeline({ companyId, preset, start: startProp, end: endProp }: { companyId: CompanyId; preset: DateRangePreset; start?: string; end?: string }) {
+  // The workspace's own boundaries win: a custom range must not be silently replaced by This Month.
+  const period = periodFor(preset)
+  const start = startProp ?? period.start
+  const end = endProp ?? period.end
   const { data, loading, error } = useLeadsPipeline(start, end)
 
   if (companyId !== 'basque')
     return (
-      <p className={`${CARD} text-sm text-[var(--ink-soft)]`}>
-        The lead workbook covers Basque only. Kampai, Embassy Restaurant and Embassy Catering do not keep their enquiries in it, so
-        there is nothing to show here for this business until they do.
-      </p>
+      <section className={CARD}>
+        <div className="min-h-[150px]"><Phase2Lock /></div>
+      </section>
     )
 
   if (loading && !data) return <p className={`${CARD} text-sm text-[var(--ink-soft)]`}>Reading the lead workbook…</p>
