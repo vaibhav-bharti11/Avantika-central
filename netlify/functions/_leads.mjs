@@ -464,7 +464,10 @@ async function serviceAccountToken(sa) {
 
 /** Raw rows for one tab, as CSV text, through the service account. Null when the read is not configured. */
 async function readTabCsv(tab, fetcher = fetch) {
-  const saJson = process.env.DASH_GOOGLE_SA_JSON
+  // This site has one service account, the targets writer. It reads any workbook shared with its
+  // address, so it serves the leads workbook too; DASH_GOOGLE_SA_JSON wins if a dedicated reader is
+  // ever added.
+  const saJson = process.env.DASH_GOOGLE_SA_JSON || process.env.DASH_TARGETS_SA_JSON
   if (!saJson) return null
   const token = await serviceAccountToken(JSON.parse(saJson))
   const url = `https://sheets.googleapis.com/v4/spreadsheets/${LEADS_SHEET_ID}/values/${encodeURIComponent(tab)}?valueRenderOption=FORMATTED_VALUE`
