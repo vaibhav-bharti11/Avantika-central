@@ -54,3 +54,20 @@ up broken:
    what was live, not a fix.
 3. If it is publicly wrong rather than broken, delete the application in the dashboard. That takes the
    address down at once, and the passcode gate means nothing was readable before that.
+
+## Two things to know before setting the environment
+
+`CENTRAL_LEADS_URL` is the **origin only**: `https://walk-in-leads.antideploy.com`, with no path. The
+handler appends `/central/snapshot` itself, so a value carrying the path calls it twice, the app answers
+404, and Know Your Customer reports the source as not answering. That cost an hour of false alarm once.
+
+`netlify/functions/_live.mjs` maps the attendance snapshot's outlet id `Embassy2` to Vasant Kunj. That
+mapping is an inference from the snapshot naming three outlets (Embassy Elan, Embassy Vasant Kunj,
+Kampai) while its rows carry ids kampai, embassy-elan and embassy2. It is not confirmed by anyone. If it
+is wrong, Vasant Kunj's attendance is overstated by those rows and another outlet's is understated, so
+it needs one word of confirmation from him.
+
+## Updates
+
+The app is a PWA built with `registerType: 'autoUpdate'`, so a browser picks up a new build on its next
+load instead of holding a precached older bundle behind an update prompt.

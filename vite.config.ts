@@ -6,7 +6,9 @@ export default defineConfig({
   plugins: [
     react(),
     VitePWA({
-      registerType: 'prompt',
+      // autoUpdate, not prompt: this is an operations dashboard, and a precached bundle serving last
+      // hour's figures under a current timestamp is worse than a reload.
+      registerType: 'autoUpdate',
       injectRegister: null,
       manifest: {
         name: 'Avantika Central Intelligence',
