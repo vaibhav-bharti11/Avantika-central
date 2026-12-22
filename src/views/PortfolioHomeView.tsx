@@ -112,7 +112,7 @@ export function PortfolioHomeView({ onSelectCompany, onOpenTopic }: { onSelectCo
     <div className="mx-auto max-w-7xl space-y-4 px-4 pb-4 sm:px-6 lg:px-8">
       <div className="grid gap-4 lg:grid-cols-3">
         {/* The one number that matters, with its shape. */}
-        <section className={`${PANEL} ac-hero p-6 lg:col-span-2`}>
+        <section className={`${PANEL} ac-hero min-w-0 p-6 lg:col-span-2`}>
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
               <p className={LABEL}>Net sales {when}</p>

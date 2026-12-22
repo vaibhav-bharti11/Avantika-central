@@ -20,7 +20,7 @@ export function RangePicker({ value, onChange, options = ['today', 'yesterday', 
   const pick = (preset: RangeChoice['preset']) => onChange(preset === 'custom' ? { preset, from: r.start, to: r.end } : { preset })
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <div className="ac-glass flex rounded-full p-1" role="group" aria-label="Date range">
+      <div className="ac-glass flex max-w-full overflow-x-auto rounded-full p-1" role="group" aria-label="Date range">
         {options.map((o) => (
           <button key={o} type="button" aria-pressed={value.preset === o} onClick={() => pick(o)} className={`min-h-[40px] rounded-full px-4 text-xs font-semibold ${value.preset === o ? 'bg-[var(--ink)] text-[var(--bg)]' : 'text-[var(--ink-soft)]'}`}>
             {NAMES[o]}
