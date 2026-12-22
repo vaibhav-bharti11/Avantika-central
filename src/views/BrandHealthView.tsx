@@ -59,6 +59,7 @@ export function BrandHealthView({ scope, onScope }: { scope: OutletFilter; onSco
   const h = useBrandHealth(scope)
   const feeds = useFeeds()
   /* The public profile figures, from the marketing capture: one row per business, latest capture wins. */
+  interface Profile { key: string | undefined; business: string; handle: string; followers: number | null; posts: number | null; rating: number | null; reviews: number | null; captured: string }
   const profiles = (feeds.snapshot.rows ?? [])
     .map((r) => ({
       key: outletKey(r.business),
@@ -71,6 +72,13 @@ export function BrandHealthView({ scope, onScope }: { scope: OutletFilter; onSco
       captured: (r.captured_at_ist ?? '').trim(),
     }))
     .filter((p) => p.key && (scope === 'all' || p.key === scope))
+    // One card per outlet: the newest capture wins when the tab carries history.
+    .reduce<Profile[]>((acc, p) => {
+      const seen = acc.findIndex((x) => x.business === p.business)
+      if (seen === -1) acc.push(p)
+      else if (p.captured > acc[seen].captured) acc[seen] = p
+      return acc
+    }, [])
   const capturedAt = profiles.reduce((a, p) => (p.captured > a ? p.captured : a), '')
   const [open, setOpen] = useState<{ term: string; count: number } | null>(null)
   const found = open ? reviewsAbout(h.texts, open.term) : []
