@@ -7,7 +7,7 @@ const ROUTES = {
   spend: 'marketing-spend', leads: 'leads', events: 'events',
   attendance: 'hr-attendance', roster: 'hr-roster', leaves: 'hr-leaves', payroll: 'payroll', health: 'brand-health',
   reviews: 'brand-reviews', competitors: 'competitors', offers: 'offers', reports: 'service-reports',
-  snapshot: 'marketing-snapshot', googleDaily: 'google-ratings', igDaily: 'ig-profile',
+  snapshot: 'marketing-snapshot',
 } as const
 
 export type FeedName = keyof typeof ROUTES

@@ -46,7 +46,6 @@ export function IncidentsCard({ rows, outlets, scope, start, end, when, empty }:
   const [open, setOpen] = useState(false)
   const list = incidentRows(rows, scope, start, end)
   const per = outlets.map((o) => ({ label: o.label, n: incidentRows(rows, o.key, start, end).length }))
-  const hasDetails = list.some((r) => (r.details ?? '').trim())
   const label = (id: string) => outlets.find((o) => o.key === outletKey(id))?.label ?? id
   return (
     <>
@@ -71,7 +70,6 @@ export function IncidentsCard({ rows, outlets, scope, start, end, when, empty }:
                   ? <Table head={['Date', 'Restaurant', 'Detail']} rows={list.map((r) => [shortDate(r.date), label(r.outlet_id), (r.details ?? '').trim() || '—'])} />
                   : <Empty>No incident was reported in these dates.</Empty>}
               </div>
-              {list.length > 0 && !hasDetails && <p className="mt-2 text-[10px] text-[var(--ink-faint)]">The feed has no description of each incident yet. Add a details column to the ServiceReports tab and it will show here.</p>}
             </div>
           </div>
         </Dialog>

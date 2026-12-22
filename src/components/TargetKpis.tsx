@@ -86,12 +86,12 @@ export function TargetKpis({ companyId, dates }: { companyId: CompanyId; dates: 
         <p className="text-xs text-[var(--ink-soft)]">{shortDate(start)} to {shortDate(end)}. Ratings are the latest reading.</p>
       </div>
       <div className="grid gap-4 lg:grid-cols-3">
-        <Share title="Customer numbers collected" pct={targets.customer_info_pct} got={info} bills={bills} gap="Send a Leads tab (date, outlet_id, source, name, phone, nature, event_date, stage, stage_updated_on, notes)." />
+        <Share title="Customer numbers collected" pct={targets.customer_info_pct} got={info} bills={bills} gap="" />
         <Share title="Feedbacks" pct={targets.feedbacks_pct} got={feedbacks} bills={bills} gap={isEmbassyRestaurant(key) ? splitNote('The feedback form') : 'No feedback form rows for this outlet yet.'} />
         <section className={`${PANEL} p-5`}>
           <h4 className={`${SERIF} text-2xl font-bold text-[var(--ink)]`}>Rating</h4>
           <p className="text-xs text-[var(--ink-soft)]">Target: above {targets.google_rating_bar ?? '—'} on Google, above {targets.zomato_rating_bar ?? '—'} on Zomato.</p>
-          {([['Google', google, targets.google_rating_bar, 'No Google rating rows for this outlet.'], ['Zomato', zomato, targets.zomato_rating_bar, 'Send a BrandHealth tab with a Zomato channel rating for this outlet.']] as const).map(([name, value, bar, gap]) => (
+          {([['Google', google, targets.google_rating_bar, 'No Google rating rows for this outlet.'], ['Zomato', zomato, targets.zomato_rating_bar, '']] as const).map(([name, value, bar, gap]) => (
             <div key={name} className="mt-3 rounded-2xl bg-[var(--bg-soft)] px-4 py-3">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-sm font-semibold text-[var(--ink)]">{name}</span>

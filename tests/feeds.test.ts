@@ -35,7 +35,7 @@ test('stages keep the sheet labels and age from stage_updated_on', () => {
   assert.deepEqual([f.count, f.avgDays], [1, 4])
 })
 
-test('late is over 10 minutes after shift start, across midnight; rostered with no clock-in is absent', () => {
+test('late is over 10 minutes after shift start, across midnight; an open day never invents an absence', () => {
   const roster = ['A', 'B', 'C'].map((n) => ({ date: '2026-12-10', outlet_id: '457505', staff_name: n, shift_start: n === 'B' ? '23:55' : '18:00', shift_end: '02:00' }))
   const att = [
     { date: '2026-12-10', outlet_id: 'Kampai', staff_name: 'A', clock_in: '6:10 PM', clock_out: '01:00', status: 'present' },
@@ -45,16 +45,21 @@ test('late is over 10 minutes after shift start, across midnight; rostered with 
   const by = (n: string) => p.find((x) => x.name === n)!
   assert.deepEqual([by('A').late, by('A').earlyOut], [false, true])
   assert.equal(by('B').late, true)
-  assert.equal(by('C').absent, true)
+  // Today: a rostered person with no clock-in yet is not absent, and the day's absent stays unknown.
+  assert.equal(by('C').absent, null)
+  assert.equal(dayCount('kampai', '2026-12-10', p, [])?.absent, null)
+  // A past day with an explicit absent row is an absence.
+  const past = personDays([{ date: '2026-12-09', outlet_id: 'Kampai', staff_name: 'D', status: 'absent' }], [], '2026-12-10')
+  assert.equal(past[0].absent, true)
   assert.equal(dayCount('kampai', '2026-12-10', p, [])?.present, 2)
 })
 
-test('future shifts and a roster without attendance are not absences', () => {
+test('future shifts and a roster without attendance are unknown, never an absence', () => {
   const shift = (date: string) => ({ date, outlet_id: '457505', staff_name: 'A', shift_start: '12:00' })
   const mark = { date: '2026-12-10', outlet_id: '457505', staff_name: 'B', clock_in: '11:00' }
-  assert.equal(personDays([], [shift('2026-12-10')], '2026-12-10')[0].absent, false)
+  assert.equal(personDays([], [shift('2026-12-10')], '2026-12-10')[0].absent, null)
   const p = personDays([mark], [shift('2026-12-11')], '2026-12-10')
-  assert.equal(p.find((x) => x.name === 'A')!.absent, false)
+  assert.equal(p.find((x) => x.name === 'A')!.absent, null)
 })
 
 test('personal feeds need a session and a private workbook', async () => {
@@ -128,8 +133,8 @@ import { zomatoSplit } from '../src/data/kpis.ts'
 import { isRemovedRow } from '../src/data/founder.ts'
 
 test('attendance over a range counts shifts and lists names with their count', () => {
-  const day = (date: string, name: string, clock: string) => ({ date, outlet_id: '80706', staff_name: name, role: 'Server', clock_in: clock, status: clock ? 'present' : 'absent' })
-  const people = personDays([day('2026-12-01', 'Asha', '18:00'), day('2026-12-02', 'Asha', '18:00'), day('2026-12-02', 'Ravi', '')], [], '2026-12-02')
+  const day = (date: string, name: string, clock: string) => ({ date, outlet_id: '457511', staff_name: name, role: 'Server', clock_in: clock, status: clock ? 'present' : 'absent' })
+  const people = personDays([day('2026-12-01', 'Asha', '18:00'), day('2026-12-02', 'Asha', '18:00'), day('2026-12-02', 'Ravi', '')], [], '2026-12-05')
   const r = rangeCounts('elan', datesBetween('2026-12-01', '2026-12-02'), people, [])!
   assert.deepEqual([r.days, r.present, r.absent, r.staff], [2, 2, 1, 2])
   assert.deepEqual(namesWith(people, 'present'), ['Asha ×2'])
@@ -137,13 +142,13 @@ test('attendance over a range counts shifts and lists names with their count', (
 })
 
 test('spend by category: blank Meta and Google rows are wallet top-ups, others keep their own name', () => {
-  const s = (channel: string, category: string, spend_inr: string) => ({ month: '2026-12', outlet_id: '80706', channel, category, spend_inr })
+  const s = (channel: string, category: string, spend_inr: string) => ({ month: '2026-12', outlet_id: '457511', channel, category, spend_inr })
   const out = spendByCategory([s('meta', '', '100'), s('google', 'Wallet top up', '50'), s('other', 'decoration', '30'), s('other', 'Flyers', '5'), s('other', '', '7')], '2026-12')
   assert.deepEqual(out.map((r) => [r.label, r.value]), [[WALLET, 150], ['Decoration', 30], ['Media shoot', null], ['Flyers', 5], ['Not categorised', 7]])
 })
 
 test('report types, Zomato dine-in against delivery, and the removed location', () => {
-  const rows = [{ date: '2026-12-02', outlet_id: '80706', report: 'Opening', status: 'filled' }, { date: '2026-12-02', outlet_id: '80706', report: 'Opening', status: 'missed' }]
+  const rows = [{ date: '2026-12-02', outlet_id: '457511', report: 'Opening', status: 'filled' }, { date: '2026-12-02', outlet_id: '457511', report: 'Opening', status: 'missed' }]
   const [opening, closing] = reportsByType(rows, 'elan', '2026-12-01', '2026-12-03')
   assert.deepEqual([opening.filled, opening.missed, closing.filled], [1, 1, null])
   const z = zomatoSplit([{ name: 'Zomato Delivery', rating: 3.5, count: 10 }, { name: 'Zomato Dining', rating: 4.4, count: 5 }])
@@ -154,7 +159,7 @@ test('report types, Zomato dine-in against delivery, and the removed location', 
 
 test('incidents are the filled Incident reports in the dates, newest first', async () => {
   const { incidentRows } = await import('../src/data/feeds.ts')
-  const r = (date: string, report: string, status: string) => ({ date, outlet_id: '80706', report, status })
+  const r = (date: string, report: string, status: string) => ({ date, outlet_id: '457511', report, status })
   const out = incidentRows([r('2026-12-02', 'Incident', 'filled'), r('2026-12-05', 'Incident', 'filled'), r('2026-12-03', 'Incident', 'missed'), r('2026-12-04', 'Opening', 'filled'), r('2026-11-30', 'Incident', 'filled')], 'elan', '2026-12-01', '2026-12-31')
   assert.deepEqual(out.map((x) => x.date), ['2026-12-05', '2026-12-02'])
 })

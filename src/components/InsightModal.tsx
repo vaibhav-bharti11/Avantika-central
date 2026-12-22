@@ -114,7 +114,11 @@ export function useTopics(scope: OutletFilter, choice: RangeChoice = { preset: '
     if (!found.length) return null
     const sum = (k: 'present' | 'absent' | 'total') => found.reduce((t, d) => t + (d[k] ?? 0), 0)
     const halves = found.map((d) => d.halfDay).filter((v): v is number => v !== null)
-    return { days: found.length, present: sum('present'), absent: found.reduce((t, d) => t + (d.absent ?? 0), 0), halfDay: halves.length ? halves.reduce((a, b) => a + b, 0) : null, late: total(found.map((d) => d.late)), total: sum('total'), first: found[0].date, last: found[found.length - 1].date }
+    // An open day inside the range has no absent figure. Counting it as zero would understate the
+    // range, so the sum stays null unless every day in it has one.
+    const absents = found.map((d) => d.absent)
+    const absent = absents.every((v): v is number => v !== null) ? absents.reduce((a, b) => a + b, 0) : null
+    return { days: found.length, present: sum('present'), absent, halfDay: halves.length ? halves.reduce((a, b) => a + b, 0) : null, late: total(found.map((d) => d.late)), total: sum('total'), first: found[0].date, last: found[found.length - 1].date }
   }
   const att = floor.map((o) => ({ o, d: overRange(o.key) }))
   // Rows naming only "Embassy" count in company totals, never in one restaurant.

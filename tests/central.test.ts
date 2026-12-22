@@ -56,8 +56,8 @@ test('the attendance tab is built from the central rows with the fetch time on e
     assert.ok(response)
     assert.equal(response!.headers.get('x-source'), 'central:geo-attendance')
     const [header, line] = (await response!.text()).split('\n')
-    assert.equal(header, 'date_ist,outlet,staff_total,present,absent,late,half_day,captured_at_ist')
-    assert.match(line, new RegExp(`^2026-12-20,Kampai,19,11,8,,,${istDay(source.fetched_at)} \\d\\d:\\d\\d IST$`))
+    assert.equal(header, 'date_ist,outlet,staff_total,present,absent,late,half_day,suspicious_pending,on_leave,managers_present,captured_at_ist')
+    assert.match(line, new RegExp(`^2026-12-20,Kampai,19,11,8,,,,,,${istDay(source.fetched_at)} \\d\\d:\\d\\d IST$`))
   } finally {
     restore()
   }
@@ -77,7 +77,8 @@ test('a stale row says how old it is instead of turning into a zero', async () =
   try {
     const response = await liveTab('SysAttendanceDaily', tab('SysAttendanceDaily'))
     const line = (await response!.text()).split('\n')[1]
-    assert.match(line, /,9,7,2,,,.*\(5h old\)$/)
+    // Absent is the portal's figure or blank: a row without it must not be filled in by subtraction.
+    assert.match(line, /,9,7,,,,,,.*\(5h old\)$/)
   } finally {
     restore()
   }

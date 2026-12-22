@@ -438,7 +438,43 @@ export function buildPayload(tabsRows, { from, to, today } = {}) {
   }
 }
 
-/** The five CSV fetches, in parallel, with a short in-memory cache so a refresh loop is cheap. */
+/**
+ * The workbook this module reads is link-shared, and a link share is not a permission: it makes every
+ * guest name, phone number and email in it readable by anyone holding the URL, and the URL is derived
+ * from the id in this file, which is public. So the read goes through the same service account the
+ * other feeds use, with the workbook shared to that account's email and nothing else.
+ */
+const LEADS_SHEET_ID = process.env.DASH_LEADS_SHEET_ID || SHEET_ID
+
+async function serviceAccountToken(sa) {
+  const { createSign } = await import('node:crypto')
+  const b = (o) => Buffer.from(JSON.stringify(o)).toString('base64url')
+  const now = Math.floor(Date.now() / 1000)
+  const head = b({ alg: 'RS256', typ: 'JWT' })
+  const claim = b({ iss: sa.client_email, scope: 'https://www.googleapis.com/auth/spreadsheets.readonly', aud: 'https://oauth2.googleapis.com/token', iat: now, exp: now + 3000 })
+  const sig = createSign('RSA-SHA256').update(`${head}.${claim}`).sign(sa.private_key).toString('base64url')
+  const r = await fetch('https://oauth2.googleapis.com/token', {
+    method: 'POST',
+    headers: { 'content-type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer', assertion: `${head}.${claim}.${sig}` }),
+  })
+  if (!r.ok) throw new Error(`token ${r.status}`)
+  return (await r.json()).access_token
+}
+
+/** Raw rows for one tab, as CSV text, through the service account. Null when the read is not configured. */
+async function readTabCsv(tab, fetcher = fetch) {
+  const saJson = process.env.DASH_GOOGLE_SA_JSON
+  if (!saJson) return null
+  const token = await serviceAccountToken(JSON.parse(saJson))
+  const url = `https://sheets.googleapis.com/v4/spreadsheets/${LEADS_SHEET_ID}/values/${encodeURIComponent(tab)}?valueRenderOption=FORMATTED_VALUE`
+  const res = await fetcher(url, { headers: { authorization: `Bearer ${token}`, accept: 'application/json' } })
+  if (!res.ok) return null
+  const { values = [] } = await res.json()
+  return values.map((row) => row.map((c) => `"${String(c ?? '').replace(/"/g, '""')}"`).join(',')).join('\n')
+}
+
+/** The five tab reads, in parallel, with a short in-memory cache so a refresh loop is cheap. */
 const CACHE_MS = 10 * 60 * 1000
 let cache = { at: 0, rows: null }
 
@@ -446,12 +482,10 @@ export async function loadTabs(fetcher = fetch, { force = false } = {}) {
   if (!force && cache.rows && Date.now() - cache.at < CACHE_MS) return cache.rows
   const entries = await Promise.all(
     LEAD_TABS.map(async (t) => {
-      const url = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&headers=0&sheet=${encodeURIComponent(t.tab)}`
-      const res = await fetcher(url, { headers: { accept: 'text/csv' } })
-      const type = res.headers.get('content-type') || ''
-      if (!res.ok || type.includes('text/html')) return [t.tab, null]
       try {
-        return [t.tab, parseCsvRows(await res.text())]
+        const csv = await readTabCsv(t.tab, fetcher)
+        if (!csv) return [t.tab, null]
+        return [t.tab, parseCsvRows(csv)]
       } catch {
         return [t.tab, null]
       }

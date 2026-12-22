@@ -203,11 +203,8 @@ export function CompanyWorkspace({ companyId, onBackToConstellation, onSelectCom
       )}
 
       {activeTab === 'instagram' && (
-        <div className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-6 text-sm text-[var(--ink-soft)]">
-          <div className="font-['Cormorant_Garamond'] text-2xl font-bold text-[var(--ink)]">No data source yet</div>
-          <p className="mt-2">
-            <Phase2Lock />
-          </p>
+        <div className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-6">
+          <Phase2Lock />
         </div>
       )}
 

@@ -1,9 +1,8 @@
 # GeoAttend: GET /central/snapshot
 
-GeoAttend is the one app whose repository is not reachable from here (`jojinkey/geo-attendance` is
-private; `git ls-remote` asks for credentials and the GitHub API answers 404). Everything below is
-derived from its deployed admin portal, not from its source, so the route has to be added by whoever
-holds the repo. The contract itself is in `docs/central-snapshot-contract.md`.
+GeoAttend's repository is `jojinkey/geo-attendance` (private; it is reachable with the account in the
+vault). The route is implemented there in `server/src/services/central.service.js` and live on the
+Railway service; the contract itself is in `docs/central-snapshot-contract.md`.
 
 ## What its portal already proves
 
@@ -26,7 +25,10 @@ Per outlet per business date, in Asia/Kolkata, from the seven-number contract:
 | `staff_present` | distinct people with a clock-in that day |
 | `staff_total` | people expected that day (roster for that weekday, else active staff on the books) |
 | `attendance_pct` | `staff_present / staff_total * 100`, one decimal |
-| `staff_absent` | `staff_total - staff_present`, minus people on approved leave |
+| `staff_absent` | the portal's own absent figure, and only once the day has closed: `null` while the day is open, because a working day with no clock-in yet is not an absence |
+| `staff_suspicious_pending` | the portal's own "suspicious pending" card: every unreviewed flagged punch for the outlet, no date window |
+| `staff_on_leave` | people on approved leave that day |
+| `staff_managers_present` | people with a manager role and a clock-in that day |
 | `staff_late`, `staff_half_day` | counts by the record's own `status` |
 | everything else | `null` |
 
@@ -89,7 +91,13 @@ router.get('/central/snapshot', async (req, res) => {
         staff_present: r.present,
         walkins: null, reservations: null, sales: null, rating: null, service_report_completion: null,
         walkin_guests: null, repeat_guests: null, feedback_responses: null,
-        staff_total: r.staff_total, staff_absent: Math.max(0, r.staff_total - r.present),
+        staff_total: r.staff_total,
+        // The portal's own absent, and null while the day is open. Never staff_total - staff_present:
+        // that counted half days and people still on shift as absent.
+        staff_absent: r.absent,
+        staff_suspicious_pending: r.suspicious_pending,
+        staff_on_leave: r.on_leave,
+        staff_managers_present: r.managers_present,
         staff_late: r.late, staff_half_day: r.half_day,
         reports_scheduled: null, reports_submitted: null, reports_missed: null, reports_awaiting: null,
       },

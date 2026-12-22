@@ -26,7 +26,6 @@ export const OUTLET_ALIASES = Object.freeze({
   'geo-attendance': Object.freeze({
     KAMPAI: 'Kampai',
     EMBASSYELAN: 'Embassy Elan',
-    EMBASSY2: 'Embassy Vasant Kunj',
   }),
 })
 

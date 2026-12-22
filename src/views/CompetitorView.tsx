@@ -102,7 +102,7 @@ export function CompetitorView() {
             <p className="mt-2 text-[11px] text-[var(--ink-soft)]">“Not rated” means the competitor has no rating recorded on that platform. It is not a zero.</p>
           </Card>
 
-          <Card title="Offers in the last month" sub="Yours against competitors’, platform by platform." empty={offersGap}>
+          <Card title="Offers in the last month" sub="Yours against competitors’, platform by platform." empty={offersGap ?? (offers.length ? undefined : 'offers')}>
             <div className="grid gap-4 lg:grid-cols-3">
               {PLATFORMS.filter((p) => offers.some((r) => platformOf(r.platform) === p)).map((p) => {
                 const here = offers.filter((r) => platformOf(r.platform) === p)

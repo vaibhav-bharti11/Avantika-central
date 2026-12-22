@@ -107,6 +107,32 @@ Deno.serve(async (req) => {
     totals.push(t)
   }
 
+  // The same figures in the central contract's own keys, so the collector can ingest this endpoint and
+  // SysServiceDaily stops being a workbook read. One slot per type per day; a day is only missed once
+  // it has closed, and today's shortfall is awaiting rather than missed.
+  const today = istToday()
+  const contractDays = [...days.values()]
+    .sort((a, b) => (a.date === b.date ? a.outlet.localeCompare(b.outlet) : a.date.localeCompare(b.date)))
+    .map((d) => {
+      const scheduled = TYPES.length
+      const closed = d.date < today
+      const submitted = d.filed
+      const missed = closed ? Math.max(0, scheduled - submitted) : null
+      const awaiting = closed ? 0 : Math.max(0, scheduled - submitted)
+      return {
+        date: d.date,
+        outlet: d.outlet,
+        metrics: {
+          reports_scheduled: scheduled,
+          reports_submitted: submitted,
+          reports_missed: missed,
+          reports_awaiting: awaiting,
+          service_report_completion: scheduled ? Math.round((1000 * submitted) / scheduled) / 10 : null,
+        },
+        by_type: d.by_type,
+      }
+    })
+
   return reply({
     system: 'manager-dashboard',
     contract: 1,
@@ -114,7 +140,7 @@ Deno.serve(async (req) => {
     to,
     generated_at: new Date().toISOString(),
     types: TYPES,
-    days: [...days.values()].sort((a, b) => (a.date === b.date ? a.outlet.localeCompare(b.outlet) : a.date.localeCompare(b.date))),
+    days: contractDays,
     totals,
     untyped,
     unmapped: [...unmapped],

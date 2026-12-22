@@ -77,17 +77,84 @@ function merge(rows) {
   const merged = new Map()
   for (const row of rows) {
     const id = `${row.date}|${row.outlet}`
-    const current = merged.get(id) ?? { date: row.date, outlet: row.outlet, metrics: {}, fetchedAt: row.fetched_at }
+    const current = merged.get(id) ?? { date: row.date, outlet: row.outlet, metrics: {}, sources: {}, fetchedAt: row.fetched_at }
     // A row that has nothing for a key carries null, and the apps overlap: the manager snapshot
     // publishes every contract key, so assigning blindly let its nulls overwrite walk-in's real
     // walkins for the same outlet and day. Only a real value may win, whatever order the rows come in.
     for (const [k, v] of Object.entries(row.metrics || {})) {
-      if (v !== null && v !== undefined) current.metrics[k] = v
+      if (v !== null && v !== undefined) {
+        current.metrics[k] = v
+        // Which fetch supplied each number: a merged row can carry several apps' figures, and its
+        // stamp must be the age of the fetch behind the numbers it actually shows, not the newest one.
+        current.sources[k] = row.fetched_at
+      }
     }
     if (Date.parse(row.fetched_at) > Date.parse(current.fetchedAt)) current.fetchedAt = row.fetched_at
     merged.set(id, current)
   }
   return [...merged.values()]
+}
+
+/**
+ * The workbook's own rows for a tab, as objects keyed by header. Used to keep the history a live tab
+ * would otherwise replace: the central table only starts when the collector first ran.
+ */
+async function workbookRows(tab) {
+  const saJson = process.env.DASH_GOOGLE_SA_JSON
+  const sheetId = process.env.DASH_SHEET_ID || '1ZRZZ149rOMP97IJeBgEXgcqGEHhUu1Y61zN5GSMw9oU'
+  let text = ''
+  if (saJson) {
+    const { createSign } = await import('node:crypto')
+    const sa = JSON.parse(saJson)
+    const b = (o) => Buffer.from(JSON.stringify(o)).toString('base64url')
+    const now = Math.floor(Date.now() / 1000)
+    const head = b({ alg: 'RS256', typ: 'JWT' })
+    const claim = b({ iss: sa.client_email, scope: 'https://www.googleapis.com/auth/spreadsheets.readonly', aud: 'https://oauth2.googleapis.com/token', iat: now, exp: now + 3000 })
+    const sig = createSign('RSA-SHA256').update(`${head}.${claim}`).sign(sa.private_key).toString('base64url')
+    const token = await fetch('https://oauth2.googleapis.com/token', {
+      method: 'POST',
+      headers: { 'content-type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({ grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer', assertion: `${head}.${claim}.${sig}` }),
+    })
+    if (!token.ok) return []
+    const access = (await token.json()).access_token
+    const response = await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${sheetId}/values/${encodeURIComponent(tab)}?valueRenderOption=FORMATTED_VALUE`, {
+      headers: { authorization: `Bearer ${access}` },
+    })
+    if (!response.ok) return []
+    const { values = [] } = await response.json()
+    if (!values.length) return []
+    const header = values[0].map((h) => String(h ?? '').trim())
+    return values.slice(1).map((row) => Object.fromEntries(header.map((h, i) => [h, row[i] ?? ''])))
+  }
+  const url = `https://docs.google.com/spreadsheets/d/${encodeURIComponent(sheetId)}/gviz/tq?tqx=out:csv&headers=1&sheet=${encodeURIComponent(tab)}`
+  const response = await fetch(url, { headers: { accept: 'text/csv' } })
+  if (!response.ok || !(response.headers.get('content-type') || '').includes('csv')) return []
+  text = await response.text()
+  if (!text || text.trimStart().startsWith('<')) return []
+  const lines = text.trim().split('\n').map((line) => line.match(/"([^"]*)"|[^,]+/g)?.map((c) => c.replace(/^"|"$/g, '').replace(/""/g, '"')) ?? [])
+  if (!lines.length) return []
+  const header = lines[0].map((h) => h.trim())
+  return lines.slice(1).map((row) => Object.fromEntries(header.map((h, i) => [h, row[i] ?? ''])))
+}
+
+/**
+ * Central rows win per column; the workbook fills what central has nothing for - the days before the
+ * collector existed, and columns central does not carry such as the walk-in source split.
+ */
+function unionWithWorkbook(centralRows, sheetRows, columns) {
+  const key = (r) => `${r.date_ist}|${r.outlet}`
+  const byKey = new Map(sheetRows.filter((r) => r.date_ist).map((r) => [key(r), r]))
+  for (const row of centralRows) {
+    const existing = byKey.get(key(row)) ?? {}
+    const merged = { ...existing }
+    for (const c of columns) {
+      const v = row[c]
+      if (v !== '' && v !== null && v !== undefined) merged[c] = v
+    }
+    byKey.set(key(row), merged)
+  }
+  return [...byKey.values()].sort((a, b) => (a.date_ist === b.date_ist ? String(a.outlet).localeCompare(String(b.outlet)) : String(a.date_ist).localeCompare(String(b.date_ist))))
 }
 
 const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : '')
@@ -101,7 +168,15 @@ export async function liveTab(tab, request) {
   const rows = await readCentral(from, to)
   if (!rows) return null
   const days = merge(rows)
-  const stamp = (d) => stampWithAge(d.fetchedAt)
+  /** The age of the fetch behind the numbers this row shows, not the newest fetch in the table. */
+  const stampFor = (d, keys) => {
+    let at = 0
+    for (const k of keys) {
+      const t = Date.parse(d.sources?.[k] ?? '')
+      if (Number.isFinite(t) && t > at) at = t
+    }
+    return at ? stampWithAge(new Date(at).toISOString()) : ''
+  }
 
   if (tab === 'SysWalkinDaily') {
     const out = days
@@ -112,10 +187,13 @@ export async function liveTab(tab, request) {
         guests: num(d.metrics.walkins),
         pax_total: num(d.metrics.walkin_guests),
         repeat_guests: num(d.metrics.repeat_guests),
-        src_walkin: '', src_district: '', src_eazydiner: '', src_dineout: '', src_other: '',
-        captured_at_ist: stamp(d),
+        captured_at_ist: stampFor(d, ['walkins', 'walkin_guests', 'repeat_guests']),
       }))
-    return out.length ? csvResponse(out, TAB_COLUMNS.SysWalkinDaily, 'central:walk-in-leads') : null
+    // The source split lives only in the workbook, so the workbook rows are kept and central wins on
+    // the columns it does carry.
+    const sheet = await workbookRows(tab).catch(() => [])
+    const merged = unionWithWorkbook(out, sheet, TAB_COLUMNS.SysWalkinDaily)
+    return merged.length ? csvResponse(merged, TAB_COLUMNS.SysWalkinDaily, 'central:walk-in-leads') : null
   }
   if (tab === 'SysFeedbackDaily') {
     const out = days
@@ -125,37 +203,36 @@ export async function liveTab(tab, request) {
         outlet: d.outlet,
         responses: num(d.metrics.feedback_responses),
         avg_rating: d.metrics.rating,
-        avg_food: '', avg_service: '',
-        captured_at_ist: stamp(d),
+        captured_at_ist: stampFor(d, ['rating', 'feedback_responses', 'avg_food', 'avg_service']),
       }))
-    return out.length ? csvResponse(out, TAB_COLUMNS.SysFeedbackDaily, 'central:walk-in-leads') : null
+    const sheet = await workbookRows(tab).catch(() => [])
+    const merged = unionWithWorkbook(out, sheet, TAB_COLUMNS.SysFeedbackDaily)
+    return merged.length ? csvResponse(merged, TAB_COLUMNS.SysFeedbackDaily, 'central:walk-in-leads') : null
   }
   if (tab === 'SysAttendanceDaily') {
     const out = days
       .filter((d) => typeof d.metrics.staff_present === 'number' || typeof d.metrics.attendance_pct === 'number')
-      .map((d) => {
-        const total = typeof d.metrics.staff_total === 'number' ? d.metrics.staff_total : ''
-        const present = typeof d.metrics.staff_present === 'number' ? d.metrics.staff_present : ''
-        const absent = typeof d.metrics.staff_absent === 'number'
-          ? d.metrics.staff_absent
-          : typeof total === 'number' && typeof present === 'number' ? total - present : ''
-        return {
-          date_ist: d.date,
-          outlet: d.outlet,
-          staff_total: total,
-          present,
-          absent,
-          late: num(d.metrics.staff_late),
-          half_day: num(d.metrics.staff_half_day),
-          // The portal's own counts, carried through untouched: pending suspicious clock-ins, people on
-          // approved leave that day, and managers with a clock-in.
-          suspicious_pending: num(d.metrics.staff_suspicious_pending),
-          on_leave: num(d.metrics.staff_on_leave),
-          managers_present: num(d.metrics.staff_managers_present),
-          captured_at_ist: stamp(d),
-        }
-      })
-    return out.length ? csvResponse(out, TAB_COLUMNS.SysAttendanceDaily, 'central:geo-attendance') : null
+      .map((d) => ({
+        date_ist: d.date,
+        outlet: d.outlet,
+        staff_total: typeof d.metrics.staff_total === 'number' ? d.metrics.staff_total : '',
+        present: typeof d.metrics.staff_present === 'number' ? d.metrics.staff_present : '',
+        // Absent is the portal's own number or nothing. Deriving it from total minus present counted
+        // half days and people still on shift as absent, and read 19 absent on a day the portal calls
+        // open; a blank cell says "not closed yet" where a number would have been invented.
+        absent: typeof d.metrics.staff_absent === 'number' ? d.metrics.staff_absent : '',
+        late: num(d.metrics.staff_late),
+        half_day: num(d.metrics.staff_half_day),
+        // The portal's own counts, carried through untouched: pending suspicious clock-ins, people on
+        // approved leave that day, and managers with a clock-in.
+        suspicious_pending: num(d.metrics.staff_suspicious_pending),
+        on_leave: num(d.metrics.staff_on_leave),
+        managers_present: num(d.metrics.staff_managers_present),
+        captured_at_ist: stampFor(d, ['staff_total', 'staff_present', 'staff_absent', 'staff_late', 'staff_half_day', 'staff_suspicious_pending', 'staff_on_leave', 'staff_managers_present']),
+      }))
+    const sheet = await workbookRows(tab).catch(() => [])
+    const merged = unionWithWorkbook(out, sheet, TAB_COLUMNS.SysAttendanceDaily)
+    return merged.length ? csvResponse(merged, TAB_COLUMNS.SysAttendanceDaily, 'central:geo-attendance') : null
   }
   if (tab === 'SysServiceDaily') {
     const out = days
@@ -168,9 +245,11 @@ export async function liveTab(tab, request) {
         awaiting: num(d.metrics.reports_awaiting),
         missed: num(d.metrics.reports_missed),
         completion_pct: num(d.metrics.service_report_completion),
-        captured_at_ist: stamp(d),
+        captured_at_ist: stampFor(d, ['reports_scheduled', 'reports_submitted', 'reports_awaiting', 'reports_missed', 'service_report_completion']),
       }))
-    return out.length ? csvResponse(out, TAB_COLUMNS.SysServiceDaily, 'central:manager-dashboard') : null
+    const sheet = await workbookRows(tab).catch(() => [])
+    const merged = unionWithWorkbook(out, sheet, TAB_COLUMNS.SysServiceDaily)
+    return merged.length ? csvResponse(merged, TAB_COLUMNS.SysServiceDaily, 'central:manager-dashboard') : null
   }
   return null
 }

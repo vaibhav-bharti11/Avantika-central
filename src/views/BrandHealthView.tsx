@@ -219,7 +219,7 @@ export function BrandHealthView({ scope, onScope }: { scope: OutletFilter; onSco
               </ul>
             </Card>
               <Card title="Net promoters" sub="Share positive minus share negative." empty={gap(channels)}>
-                <p className={`${SERIF} text-5xl font-bold text-[var(--ink)]`}>{net}%</p>
+                <p className={`${SERIF} text-5xl font-bold text-[var(--ink)]`}>{net === null ? '—' : `${net}%`}</p>
                 <p className="mt-1 text-xs text-[var(--ink-soft)]">
                   <span className="text-[var(--sage)]">{sentiment[0].pct.toFixed(0)}% positive</span> − <span className="text-[var(--crimson)]">{sentiment[1].pct.toFixed(0)}% negative</span>
                 </p>

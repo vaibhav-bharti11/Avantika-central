@@ -161,7 +161,7 @@ const personKey = (r: Row) => `${outletKey(r.outlet_id) ?? r.outlet_id}|${(r.sta
 export interface PersonDay {
   date: string; outlet: OutletKey | undefined; name: string; role: string
   clockIn: string; clockOut: string; department: string
-  rostered: boolean; present: boolean; absent: boolean; leave: boolean; late: boolean; earlyOut: boolean
+  rostered: boolean; present: boolean; /** null on an open day: not being in yet is not an absence. */ absent: boolean | null; leave: boolean; late: boolean; earlyOut: boolean
 }
 
 /**
@@ -175,8 +175,6 @@ export function personDays(attendance: Row[], roster: Row[], today: string): Per
   const named = (r: Row) => isDate(r.date) && !!(r.staff_name ?? '').trim()
   const shifts = new Map(roster.filter(named).map((r) => [key(r), r]))
   const marks = new Map(attendance.filter(named).map((r) => [key(r), r]))
-  const outletDay = (r: Row) => `${r.date}|${outletKey(r.outlet_id) ?? r.outlet_id}`
-  const reported = new Set(attendance.filter(named).map(outletDay))
   return [...new Set([...shifts.keys(), ...marks.keys()])].map((k) => {
     const s = shifts.get(k)
     const a = marks.get(k)
@@ -192,7 +190,11 @@ export function personDays(attendance: Row[], roster: Row[], today: string): Per
       date: base.date, outlet: outletKey(base.outlet_id), name: base.staff_name.trim(), role: (a?.role || s?.role || '').trim(),
       clockIn: a?.clock_in ?? '', clockOut: a?.clock_out ?? '', department: (a?.department || s?.department || '').trim(),
       rostered: !!s, present, leave,
-      absent: !present && !leave && base.date <= today && (status === 'absent' || (!!s && reported.has(outletDay(base)))),
+      // Only an explicit absent row makes someone absent, and only once the day is behind us. Deriving
+      // it from "rostered but no clock-in" called people absent while their shift was still running.
+      // Someone who clocked in or is on leave is not absent; a day still running has no verdict at all;
+      // and on a past day only an explicit absent row makes an absence.
+      absent: present || leave ? false : base.date < today ? status === 'absent' : null,
       late: present && (inAt !== null && start !== null ? gap(inAt, start) > 10 : status === 'late'),
       earlyOut: present && outAt !== null && end !== null && gap(outAt, end) < -10,
     }
@@ -216,8 +218,10 @@ export function dayCount(outlet: OutletKey, date: string, people: PersonDay[], c
   const mine = people.filter((p) => p.outlet === outlet && p.date === date)
   if (mine.length && mine.some((p) => p.present || p.absent)) {
     const present = mine.filter((p) => p.present).length
-    const absent = mine.filter((p) => p.absent).length
-    return { date, present, absent, halfDay: null, late: mine.filter((p) => p.late).length, total: present + absent, source: 'names' }
+    // A day still running has no absent figure: every row for today carries null, so the count stays
+    // null instead of reading zero and dragging a range's percentage down with it.
+    const absent = mine.some((p) => p.absent === null) ? null : mine.filter((p) => p.absent).length
+    return { date, present, absent, halfDay: null, late: mine.filter((p) => p.late).length, total: present + (absent ?? 0), source: 'names' }
   }
   const c = counts.find((r) => r.date_ist === date && outletKey(r.outlet) === outlet)
   if (!c) return null

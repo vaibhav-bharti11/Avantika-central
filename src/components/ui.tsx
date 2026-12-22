@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import type { ReactNode } from 'react'
 import { OUTLET_LIST } from '../data/feeds'
 import type { OutletFilter } from '../data/feeds'
@@ -17,22 +16,17 @@ export function Empty({ children }: { children: ReactNode }) {
  * "Phase 2 Feature" tag until asked for, and is labelled as demo data once shown. A block with no real
  * source renders this instead of a sentence asking for a tab.
  */
+/**
+ * A section with no source yet. There is no demo data behind it and no way to reveal any: the owner
+ * asked for real figures or a lock, so the lock is the whole thing - a pill over a frosted block.
+ */
 export function Phase2Lock({ children }: { children?: ReactNode }) {
-  const [shown, setShown] = useState(false)
   return (
     <div className="relative min-h-[150px]">
-      <div aria-hidden={!shown} {...(shown ? {} : { inert: '' })} className={shown ? '' : 'select-none opacity-60'}>{children}</div>
-      {shown ? (
-        <div className="mt-3 flex flex-wrap items-center gap-2">
-          <span className="rounded-full bg-[var(--sky-soft)] px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--sky-ink)]">Demo data · not your figures</span>
-          <button type="button" onClick={() => setShown(false)} className="min-h-[40px] px-2 text-xs text-[var(--ink-soft)] underline">Hide</button>
-        </div>
-      ) : (
-        <div className="ac-veil absolute inset-0 flex flex-col items-center justify-center gap-3 rounded-2xl p-4 text-center">
-          <span className="rounded-full border border-[var(--line)] bg-[var(--surface)] px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.2em] text-[var(--ink)]">Phase 2 Feature</span>
-          <button type="button" onClick={() => setShown(true)} className="ac-demo-cta min-h-[44px] rounded-full px-5 text-sm font-semibold">Click to View DEMO DATA</button>
-        </div>
-      )}
+      <div aria-hidden="true" {...({ inert: '' } as Record<string, string>)} className="select-none opacity-60">{children}</div>
+      <div className="ac-veil absolute inset-0 flex flex-col items-center justify-center gap-3 rounded-2xl p-4 text-center">
+        <span className="rounded-full border border-[var(--line)] bg-[var(--surface)] px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.2em] text-[var(--ink)]">Phase 2 Feature</span>
+      </div>
     </div>
   )
 }

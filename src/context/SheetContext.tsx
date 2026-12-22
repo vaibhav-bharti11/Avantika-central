@@ -1,15 +1,14 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import type { AccountId } from '../data/types'
-import { SHEET_POLL_MS, fetchTab, parseFinance, parseMarketing, parsePosts, parseProfileDaily } from '../data/sheet'
-import type { FinanceDay, MarketingRow, ProfilePoint, PublicPost, SheetRow } from '../data/sheet'
+import { SHEET_POLL_MS, fetchTab, parseFinance, parseMarketing, parsePosts } from '../data/sheet'
+import type { FinanceDay, MarketingRow, PublicPost, SheetRow } from '../data/sheet'
 
 interface SheetState {
   days: FinanceDay[]
   outlets: SheetRow[]
   refreshStatus: SheetRow[]
   channels: SheetRow[]
-  profileDaily: Partial<Record<AccountId, ProfilePoint[]>>
   posts: PublicPost[]
   tenders: SheetRow[]
   sys: Record<string, SheetRow[]>
@@ -27,7 +26,6 @@ const initial: SheetState = {
   outlets: [],
   refreshStatus: [],
   channels: [],
-  profileDaily: {},
   posts: [],
   tenders: [],
   sys: {},
@@ -61,7 +59,7 @@ export function SheetProvider({ children }: { children: ReactNode }) {
           ),
         ),
       )
-      const [fin, mkt, chn, tnd, prof, pst, sysR] = await Promise.allSettled([
+      const [fin, mkt, chn, tnd, pst, sysR] = await Promise.allSettled([
         Promise.all([fetchTab('FinanceDaily'), fetchTab('Outlets'), fetchTab('RefreshStatus')]).then(
           ([finance, outlets, refreshStatus]) => {
             if (!finance.length || !outlets.length)
@@ -72,7 +70,6 @@ export function SheetProvider({ children }: { children: ReactNode }) {
         fetchTab('MarketingSnapshot').then(parseMarketing),
         fetchTab('ChannelDaily'),
         fetchTab('TenderDaily'),
-        fetchTab('IGProfileDaily').then(parseProfileDaily),
         fetchTab('IGPosts').then(parsePosts),
         sysP,
       ])
@@ -87,7 +84,6 @@ export function SheetProvider({ children }: { children: ReactNode }) {
           : { marketingError: mkt.reason instanceof Error ? mkt.reason : new Error('Marketing snapshot unavailable') }),
         ...(chn.status === 'fulfilled' ? { channels: chn.value } : {}),
         ...(tnd.status === 'fulfilled' ? { tenders: tnd.value } : {}),
-        ...(prof.status === 'fulfilled' ? { profileDaily: prof.value } : {}),
         ...(pst.status === 'fulfilled' ? { posts: pst.value } : {}),
         ...(sysR.status === 'fulfilled'
           ? { sys: Object.fromEntries(sysR.value.filter(([, r]) => r !== null).map(([t, r]) => [t, r as SheetRow[]])) }
