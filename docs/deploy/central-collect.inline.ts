@@ -12,6 +12,7 @@ const METRIC_KEYS = Object.freeze([
   'loyalty_members_total', 'loyalty_members_new', 'loyalty_points_issued', 'loyalty_points_redeemed',
   'loyalty_redemptions', 'loyalty_repeat_visits', 'avg_food', 'avg_service',
   'staff_total', 'staff_absent', 'staff_late', 'staff_half_day', 'staff_missing_clock_out',
+  'staff_suspicious_pending', 'staff_on_leave', 'staff_managers_present',
   'reports_scheduled', 'reports_submitted', 'reports_missed', 'reports_awaiting',
 ])
 
