@@ -4,7 +4,7 @@ import type { Topic } from '../components/InsightModal'
 import { useSheet } from '../context/SheetContext'
 import { useFounderData } from '../hooks/useFounderData'
 import { useFeeds } from '../hooks/useFeeds'
-import { useBrandHealth } from '../hooks/useBrandHealth'
+import { ratingViews } from '../data/founder'
 import { istToday, rangeFor, summarize } from '../data/sheet'
 import type { RangeChoice } from '../data/sheet'
 import { RangePicker, rangeLabel } from '../components/RangePicker'
@@ -16,7 +16,7 @@ import { useCentralNumbers } from '../hooks/useCentralNumbers'
 import { useLeadsCentral } from '../hooks/useLeadsCentral'
 import { leadRowFor, leadValue } from '../data/leadsCentral'
 import { AreaChart, Ring } from '../components/visuals'
-import { LABEL, SERIF, Stat } from '../components/ui'
+import { LABEL, NoData, SERIF, Stat } from '../components/ui'
 
 const TILLS = OUTLET_LIST.filter((o) => o.financeId) as ((typeof OUTLET_LIST)[number] & { financeId: string })[]
 
@@ -26,7 +26,15 @@ export function PortfolioHomeView({ onSelectCompany, onOpenTopic }: { onSelectCo
   const { days, sys, loading } = useSheet()
   const { data: founder } = useFounderData()
   const feeds = useFeeds()
-  const health = useBrandHealth('all')
+  // One rating per restaurant, then the average of the four: weighting by listing counts made the
+  // tile one restaurant's scale over five listings' reviews.
+  const perRestaurant = RESTAURANTS.map((o) => {
+    const rs = ratingViews(founder.ratings, o.key)
+    const count = rs.reduce((t, r) => t + r.count, 0)
+    return { rating: count ? rs.reduce((t, r) => t + r.latest * r.count, 0) / count : null, count }
+  }).filter((x) => x.rating !== null)
+  const groupRating = perRestaurant.length ? perRestaurant.reduce((t, x) => t + (x.rating as number), 0) / perRestaurant.length : null
+  const groupReviews = perRestaurant.reduce((t, x) => t + x.count, 0)
   const today = istToday()
   const biz = businessDate()
   const month = biz.slice(0, 7)
@@ -56,9 +64,11 @@ export function PortfolioHomeView({ onSelectCompany, onOpenTopic }: { onSelectCo
   // run-rate on the Founder Desk.
   const monthDays = new Date(Date.UTC(Number(today.slice(0, 4)), Number(today.slice(5, 7)), 0)).getUTCDate()
   const calendarDay = Number(today.slice(8, 10))
-  const observed = paces.length ? Math.max(...paces.map((p) => p.daysObserved)) : 0
   const daysLeft = Math.max(0, monthDays - calendarDay)
-  const avgDaily = observed > 0 ? done / observed : null
+  // Each till's own month to date over its own observed days, added up: one till with missing days
+  // must not drag the company rate down.
+  const perTillRate = paces.reduce((t, p) => t + (p.daysObserved > 0 ? p.mtd / p.daysObserved : 0), 0)
+  const avgDaily = paces.length && perTillRate > 0 ? perTillRate : null
   const projected = avgDaily === null ? null : done + avgDaily * daysLeft
   const needed = target > 0 && daysLeft > 0 ? Math.max(0, target - done) / daysLeft : null
 
@@ -74,7 +84,8 @@ export function PortfolioHomeView({ onSelectCompany, onOpenTopic }: { onSelectCo
     const awaiting = TILLS.filter((o) => inRange(o, /^awaiting$/i))
     // An open day has not been missed: it is still waiting. Only a real miss turns a tile red, or the
     // card cries wolf every night and stops meaning anything.
-    const tone = filed.length === TILLS.length ? 'done' : missed.length ? 'missed' : 'waiting'
+    const anyRow = filed.length + missed.length + awaiting.length > 0
+    const tone = !anyRow ? 'none' : filed.length === TILLS.length ? 'done' : missed.length ? 'missed' : 'waiting'
     return { type, filed: filed.length, missed: missed.length, awaiting: awaiting.length, tone, of: TILLS.length, missing: TILLS.filter((o) => !filed.includes(o)) }
   })
 
@@ -128,9 +139,16 @@ export function PortfolioHomeView({ onSelectCompany, onOpenTopic }: { onSelectCo
               </button>
             )}
           </div>
+          {target === 0 && (
+            <p className="mt-4 rounded-2xl bg-[var(--bg-soft)] px-4 py-3 text-xs text-[var(--ink-soft)]">
+              No target is set for {new Intl.DateTimeFormat('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${today.slice(0, 7)}-01T00:00:00Z`))} for any of the four restaurants, so there is no achievement,
+              projected month end or required run rate to show. Set a target on the Founder Desk and this card fills
+              in for all four at once.
+            </p>
+          )}
           {target > 0 && (
             <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-3">
-              <Stat v={avgDaily === null ? '—' : inr(avgDaily)} l="Average per day" note={`over ${observed} day${observed === 1 ? '' : 's'} with rows`} />
+              <Stat v={avgDaily === null ? '—' : inr(avgDaily)} l="Average per day" note={`${paces.length} of ${TILLS.length} restaurants with a target`} />
               <Stat v={projected === null ? '—' : inr(projected)} l="Projected month end" note={`at this rate, with ${daysLeft} of ${monthDays} days left`} />
               <Stat v={needed === null ? '—' : inr(needed)} l="Needed per day" note={daysLeft ? `to reach ${inr(target)}` : 'month is over'} />
             </div>
@@ -167,7 +185,7 @@ export function PortfolioHomeView({ onSelectCompany, onOpenTopic }: { onSelectCo
           note={group.covers === null ? 'No cover count for these dates' : `per cover, on ${group.covers.toLocaleString('en-IN')} covers, ${when}`}
           onClick={() => onOpenTopic('sales')}
         />
-        <Kpi label="Brand health" value={health.publicRating === null ? null : `${health.publicRating.toFixed(1)} ★`} note={`${health.reviewCount.toLocaleString('en-IN')} Google reviews`} onClick={() => onOpenTopic('health')} />
+        <Kpi label="Brand health" value={groupRating === null ? null : `${groupRating.toFixed(1)} ★`} note={`average across ${perRestaurant.length} restaurants · ${groupReviews.toLocaleString('en-IN')} Google reviews`} onClick={() => onOpenTopic('health')} />
         <Kpi label="Customer info collected" value={collected === null ? null : collected.toLocaleString('en-IN')} note={group.orders === null ? `Restaurants, ${when}` : `for ${group.orders.toLocaleString('en-IN')} bills, ${when}`} onClick={() => onOpenTopic('marketing')} />
       </div>
 
@@ -177,10 +195,23 @@ export function PortfolioHomeView({ onSelectCompany, onOpenTopic }: { onSelectCo
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 className={`${SERIF} text-2xl font-bold text-[var(--ink)]`}>Service reports</h2>
           <span className="text-[11px] text-[var(--ink-soft)]">
-            <b className="font-semibold text-[var(--ink)]">{svcTypes.reduce((t, x) => t + x.filed, 0)}</b> filed of {svcTypes.length * TILLS.length} expected · {when} · click a type to see who did not file
+            {feeds.reports.state === 'ok' ? (
+              <><b className="font-semibold text-[var(--ink)]">{svcTypes.reduce((t, x) => t + x.filed, 0)}</b> filed of {svcTypes.length * TILLS.length} expected · {when} · click a type to see who did not file</>
+            ) : (
+              <>No service report source, {when}</>
+            )}
           </span>
         </div>
-        <div className="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {feeds.reports.state !== 'ok' && (
+          <div className="mt-3">
+            <NoData>
+              {feeds.reports.state === 'error'
+                ? 'The service report app is not answering right now, so no outlet can be called late.'
+                : 'The service report app is not connected to this dashboard yet, so there is nothing to say about filed reports.'}
+            </NoData>
+          </div>
+        )}
+        <div className={`mt-3 grid grid-cols-2 gap-3 lg:grid-cols-4 ${feeds.reports.state !== 'ok' ? 'hidden' : ''}`}>
           {svcTypes.map((t) => (
             <button
               key={t.type}
@@ -202,7 +233,8 @@ export function PortfolioHomeView({ onSelectCompany, onOpenTopic }: { onSelectCo
             {(() => {
               const t = svcTypes.find((x) => x.type === typeOpen)!
               if (t.tone === 'done') return `All four outlets filed ${t.type.toLowerCase()} reports in ${when}.`
-              if (t.tone === 'waiting') return `${t.type} reports are still awaiting their deadline in ${when}: ${t.missing.map((m) => m.label).join(', ')} ${t.missing.length === 1 ? 'has' : 'have'} not filed yet.`
+              if (t.tone === 'none') return `The service app did not ask for ${t.type.toLowerCase()} reports in ${when}, so there is nothing to file.`
+              if (t.tone === 'waiting') return `${t.type} reports are still marked awaiting by the service app in ${when}: ${t.missing.map((m) => m.label).join(', ')} ${t.missing.length === 1 ? 'has' : 'have'} not filed.`
               return `${t.type} missed by ${t.missing.map((m) => m.label).join(', ')} in ${when}.`
             })()}
           </p>

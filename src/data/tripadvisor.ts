@@ -12,6 +12,12 @@
 import type { OutletKey } from './feeds'
 import type { SheetRow } from './sheet'
 
+/**
+ * A row with no url, no count and no rating is the app's explicit "there is no listing" marker. A row
+ * that is simply absent is a listing we have not read, which is not the same statement.
+ */
+export const isNoListingMarker = (r: TripAdvisorReading): boolean => !r.url && r.count === null && r.rating === null
+
 export interface TripAdvisorReading {
   business: string
   url: string

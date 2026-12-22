@@ -9,7 +9,7 @@ import { Card, FeedDown, LABEL, NoData, SERIF, feedGap } from '../components/ui'
 import { Bars } from '../components/visuals'
 import { useFounderData } from '../hooks/useFounderData'
 import { parseZomato } from '../data/zomato'
-import { parseTripAdvisor } from '../data/tripadvisor'
+import { isNoListingMarker, parseTripAdvisor } from '../data/tripadvisor'
 import type { TripAdvisorReading } from '../data/tripadvisor'
 import { BrandMark } from '../components/Logos'
 
@@ -49,7 +49,7 @@ function Rating({ value, count, noun }: { value: number | null; count: number; n
  * readable, no listing existing for the outlet at all, and a listing that exists with a review count
  * but no score yet (Basque, today).
  */
-function TripAdvisorProfile({ outlet, reading, readable }: { outlet: string; reading?: TripAdvisorReading; readable: boolean }) {
+function TripAdvisorProfile({ outlet, reading, readable, readAt }: { outlet: string; reading?: TripAdvisorReading; readable: boolean; readAt: string }) {
   if (!readable) {
     return (
       <div className="rounded-2xl border border-[var(--line)] p-4">
@@ -59,11 +59,26 @@ function TripAdvisorProfile({ outlet, reading, readable }: { outlet: string; rea
     )
   }
   if (!reading) {
+    // Not read yet, which is a fact about us, not about the world. Only an explicit marker may say a
+    // listing does not exist.
     return (
       <div className="rounded-2xl border border-[var(--line)] p-4">
         <p className="text-sm font-semibold text-[var(--ink)]">TripAdvisor</p>
         <div className="mt-2">
-          <NoData>There is no TripAdvisor listing for {outlet}. Not a missing rating: the listing itself does not exist.</NoData>
+          <FeedDown label="Not read yet">
+            No TripAdvisor reading for {outlet} yet{readAt ? `, the batch last read on ${readAt}` : ''}. This says nothing
+            about whether a listing exists.
+          </FeedDown>
+        </div>
+      </div>
+    )
+  }
+  if (isNoListingMarker(reading)) {
+    return (
+      <div className="rounded-2xl border border-[var(--line)] p-4">
+        <p className="text-sm font-semibold text-[var(--ink)]">TripAdvisor</p>
+        <div className="mt-2">
+          <NoData>The readings say there is no TripAdvisor listing for {outlet}.</NoData>
         </div>
       </div>
     )
@@ -181,7 +196,7 @@ export function BrandHealthView({ scope, onScope }: { scope: OutletFilter; onSco
         <div className="grid gap-3 sm:grid-cols-3">
           <Profile name="Google" rating={h.publicRating} count={googleCount || null} url={googleUrl || undefined} />
           <Profile name="Zomato" rating={zomato?.dining.rating ?? null} count={zomato?.dining.count ?? null} url={zomato?.url || undefined} missing="Zomato is not reporting this outlet yet, so there is no rating to show rather than a zero." />
-          <TripAdvisorProfile outlet={outlet.label} reading={tripadvisor} readable={taReadable} />
+          <TripAdvisorProfile outlet={outlet.label} reading={tripadvisor} readable={taReadable} readAt={(founder.tripadvisor.map((r) => (r.captured_local ?? '').trim()).filter(Boolean).sort().pop() ?? '').replace(' Asia/Kolkata', ' IST')} />
         </div>
       </Card>
 
@@ -234,7 +249,14 @@ export function BrandHealthView({ scope, onScope }: { scope: OutletFilter; onSco
           <Card title="Google rating by listing" sub="Latest reading per listing." source="google" empty={google.length ? undefined : 'No Google rating rows for this outlet yet.'}>
             <Bars rows={google.map((r) => ({ label: r.listing, value: r.latest, note: `${n(r.count)} reviews` }))} format={(v) => `${v.toFixed(1)} ★`} />
           </Card>
-          <Card title="Latest featured reviews" sub="The few Google shows publicly. Names left out." source="google" empty={h.featured.length ? undefined : 'Google is not showing featured reviews for this outlet.'}>
+          <Card
+            title="Latest featured reviews"
+            sub="The few Google shows publicly. Names left out."
+            source="google"
+            empty={h.featured.length ? undefined : outlet.key === 'elan' || outlet.key === 'vasantkunj'
+              ? 'Google holds the Embassy featured reviews under one Embassy business, so neither restaurant can show them alone.'
+              : 'Google is not showing featured reviews for this outlet.'}
+          >
             <ul className="space-y-2 text-xs text-[var(--ink)]">
               {h.featured.map((r) => <li key={r.dedup_key} className="rounded-xl bg-[var(--bg-soft)] px-3 py-2"><b>{r.star_rating} ★</b> {r.review_text}</li>)}
             </ul>

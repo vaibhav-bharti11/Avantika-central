@@ -92,13 +92,20 @@ async function geoSnapshot(from, to) {
  * counts for one outlet and one date and nothing else. The alternative, a service-role key on this
  * host, would be read and write to that whole database and is not worth a card.
  */
+const SERVICE_CACHE = new Map()
+const SERVICE_TTL_MS = 10 * 60 * 1000
+
 async function serviceCounts(from, to) {
+  const cacheKey = `${from}|${to}`
+  const hit = SERVICE_CACHE.get(cacheKey)
+  if (hit && Date.now() - hit.at < SERVICE_TTL_MS) return hit.rows
   const days = []
   for (let d = from; d <= to; d = addDays(d, 1)) days.push(d)
   const jobs = []
   for (const restaurant of Object.keys(SERVICE_OUTLETS)) for (const date of days) jobs.push({ restaurant, date })
 
   const out = []
+  let failed = 0
   let next = 0
   // Bounded parallelism: a month is a few hundred small calls, not a few hundred open sockets.
   const worker = async () => {
@@ -115,12 +122,16 @@ async function serviceCounts(from, to) {
         body: JSON.stringify({ p_restaurant: restaurant, p_date: date }),
         signal: AbortSignal.timeout(20000),
       })
-      if (!response.ok) throw new Error(`upstream ${response.status}`)
+      // One outlet failing is not the card failing: it is left out, and the rest still answer.
+      if (!response.ok) { failed += 1; continue }
       const rows = await response.json()
       out.push({ restaurant, date, rows: Array.isArray(rows) ? rows : [] })
     }
   }
   await Promise.all(Array.from({ length: Math.min(12, jobs.length) }, worker))
+  // Everything failed: that is an outage, and the card should say so rather than show an empty month.
+  if (!out.length && failed) throw new Error('service upstream failed')
+  SERVICE_CACHE.set(cacheKey, { at: Date.now(), rows: out })
   return out
 }
 

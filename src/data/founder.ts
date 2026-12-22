@@ -357,11 +357,18 @@ export function buildAlerts(i: AlertInput): Alert[] {
   if (t.min_google_rating != null)
     for (const r of i.ratings) if (r.latest < t.min_google_rating) out.push({ key: `rating-${r.listing}`, severity: 'warn', text: `${r.listing} Google rating is ${r.latest.toFixed(1)}, under the set limit of ${t.min_google_rating}.` })
   if (t.max_absent_pct != null && i.attendance.length) {
-    const date = i.attendance.map((r) => r.date_ist).sort().pop()
+    const date = i.attendance.map((r) => r.date_ist).sort().pop() as string
+    const age = Math.round((Date.parse(i.today) - Date.parse(date)) / 864e5)
     const rows = i.attendance.filter((r) => r.date_ist === date)
     const tot = rows.reduce((s, r) => s + num(r.staff_total), 0)
     const ab = rows.reduce((s, r) => s + num(r.absent), 0)
-    if (tot > 0 && (100 * ab) / tot >= t.max_absent_pct) out.push({ key: 'absent', severity: 'warn', text: `${ab} of ${tot} staff absent on ${date}.` })
+    // An absence figure that has not moved in days is not a picture of today: say that, rather than
+    // putting a three-week-old number in front of him as something that needs him now.
+    if (Number.isFinite(age) && age > 2) {
+      out.push({ key: 'absent-stale', severity: 'info', text: `The absence figure has not moved since ${date}, ${age} days ago, so it says nothing about today.` })
+    } else if (tot > 0 && (100 * ab) / tot >= t.max_absent_pct) {
+      out.push({ key: 'absent', severity: 'warn', text: `${ab} of ${tot} staff absent on ${date}${age > 0 ? `, ${age} day${age === 1 ? '' : 's'} ago` : ''}.` })
+    }
   }
   if (t.min_service_completion_pct != null && i.service.length) {
     const date = i.service.map((r) => r.date_ist).sort().pop()

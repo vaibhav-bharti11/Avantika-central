@@ -35,7 +35,7 @@ const ALIASES: Record<string, OutletKey> = {
 export const RESTAURANTS = OUTLET_LIST.filter((o) => o.key !== 'embassyC')
 export const isEmbassyRestaurant = (k: string) => k === 'elan' || k === 'vasantkunj'
 /** Said wherever a source records Embassy as one place, so neither restaurant can show it. */
-export const splitNote = (source: string) => `${source} records Embassy as one outlet. Send it as “Embassy Elan” and “Embassy Vasant Kunj” to see each restaurant.`
+export const splitNote = (source: string) => `${source} records Embassy as one place, so neither restaurant can show it on its own.`
 
 /** Accepts the Petpooja outlet id or the outlet name. Embassy Catering has no id, so it is matched by name. */
 export const outletKey = (v: string | undefined): OutletKey | undefined => ALIASES[(v ?? '').trim().toLowerCase()]
@@ -306,11 +306,12 @@ export function reportDayState(rows: Row[], outlet: OutletKey, date: string): { 
   const submitted = is(/^(filled|submitted|done|yes)$/i)
   const missed = is(/^(missed|no|not filled)$/i)
   const waiting = is(/^awaiting$/i)
+  const missedTypes = [...new Set(of.filter((r) => /^(missed|no|not filled)$/i.test((r.status ?? '').trim())).map((r) => (r.report ?? '').trim()).filter(Boolean))]
   return {
     // A day that has a due report missing is a miss, even while other types are still open: the
     // mark has to agree with the alert, which counts that miss.
     state: missed > 0 ? 'missed' : waiting > 0 ? 'awaiting' : submitted > 0 ? 'submitted' : 'none',
-    note: `${submitted} submitted, ${missed} missed, ${waiting} awaiting`,
+    note: `${submitted} submitted, ${missed} missed${missedTypes.length ? ` (${missedTypes.join(', ')})` : ''}, ${waiting} awaiting`,
   }
 }
 

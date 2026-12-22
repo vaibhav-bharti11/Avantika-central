@@ -6,7 +6,6 @@ import { istToday, outletFor, rangeFor, summarize } from '../data/sheet'
 import type { RangeChoice } from '../data/sheet'
 import { ratingViews } from '../data/founder'
 import { forOutlet, inr, numbersCollected } from '../data/feeds'
-import { formatShortNumber } from '../data/format'
 import { useSheet } from '../context/SheetContext'
 import { useFounderData } from '../hooks/useFounderData'
 import { useFeeds } from '../hooks/useFeeds'
@@ -29,7 +28,6 @@ const BRANDS = [
   { id: 'embassyC', accent: 'var(--lux-5)' },
 ] as const
 const tint = (accent: string) => ({ '--acc': accent }) as CSSProperties
-const count = (v: number | null) => (v === null ? '—' : v.toLocaleString('en-IN'))
 
 export function GlobalAdminDashboard({ onSelectCompany, onBackToConstellation }: GlobalAdminDashboardProps) {
   const [choice, setChoice] = useState<RangeChoice>({ preset: 'this_month' })
@@ -59,6 +57,7 @@ export function GlobalAdminDashboard({ onSelectCompany, onBackToConstellation }:
 
   const selling = brands.filter((b) => b.sales && b.sales.totalSales !== null)
   const total = selling.reduce((t, b) => t + b.sales!.totalSales!, 0)
+  const netTotal = selling.length ? selling.reduce((t, b) => t + (b.sales!.netSales ?? 0), 0) : null
   const partial = selling.some((b) => b.sales!.partialDays > 0)
   const events = forOutlet(feeds.leads.rows, 'embassyC').filter((r) => r.date >= range.start && r.date <= range.end)
 
@@ -81,6 +80,10 @@ export function GlobalAdminDashboard({ onSelectCompany, onBackToConstellation }:
           <Corners />
           <p className={`${LABEL} text-center`}>Total sales including tax, {when}</p>
           <p className={`${SERIF} ac-gilt mt-1 text-center text-4xl font-semibold sm:text-6xl`}>{selling.length ? inr(total) : '—'}</p>
+          {/* Section 14: total sales and total net sales, excluding tax. Nothing else on this block. */}
+          <p className="mt-2 text-center text-xs text-[var(--ink-soft)]">
+            Net sales excluding tax <b className="text-[var(--ink)]">{netTotal === null ? '—' : inr(netTotal)}</b>
+          </p>
           {total > 0 && (
             <>
               <div className="mt-4 flex h-2.5 gap-0.5 overflow-hidden rounded-full">
@@ -102,9 +105,6 @@ export function GlobalAdminDashboard({ onSelectCompany, onBackToConstellation }:
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           {brands.map((b) => {
             const share = b.sales?.totalSales != null && total > 0 ? Math.round((100 * b.sales.totalSales) / total) : null
-            const tiles: [string, string][] = b.sales
-              ? [['Bills', count(b.sales.orders)], ['Customer numbers', count(b.info)], ['Rating', b.rating === null ? '—' : `${b.rating.toFixed(1)} ★`]]
-              : [['Booked', feeds.leads.rows.length ? count(events.filter((r) => /^booked$/i.test((r.stage ?? '').trim())).length) : '—'], ['Customer numbers', count(b.info)], ['Rating', b.rating === null ? '—' : `${b.rating.toFixed(1)} ★`]]
             return (
               <button key={b.id} type="button" onClick={() => onSelectCompany(b.id)} className="ac-neo ac-frame flex flex-col items-stretch p-5 text-left motion-safe:hover:-translate-y-1" style={tint('var(--gold)')}>
                 <Corners size={16} only={['tr']} />
@@ -123,17 +123,7 @@ export function GlobalAdminDashboard({ onSelectCompany, onBackToConstellation }:
                   <div className="h-1.5 rounded-full" style={{ width: `${share ?? 0}%`, background: b.accent }} />
                 </div>
                 <p className="mt-1 text-[11px] text-[var(--ink-soft)]">{b.sales ? (share === null ? 'No sales rows for these dates' : `${share}% of total sales`) : 'Catering wing: no till'}</p>
-                <div className="ac-inset mt-3 divide-y divide-[var(--line)] rounded-2xl px-3">
-                  {tiles.map(([l, v]) => (
-                    <span key={l} className="flex items-baseline justify-between gap-2 py-2">
-                      <span className="text-xs text-[var(--ink-soft)]">{l}</span>
-                      <span className={`${SERIF} text-xl font-semibold text-[var(--ink)]`}>{v}</span>
-                    </span>
-                  ))}
-                </div>
-                <p className="mt-2.5 text-xs text-[var(--ink-soft)]">
-                  {b.followers === undefined ? 'No Instagram follower row' : `${formatShortNumber(b.followers)} Instagram followers${accountOf(b.id) === 'embassyR' ? ' (shared by both Embassys)' : ''}`}
-                </p>
+
               </button>
             )
           })}
