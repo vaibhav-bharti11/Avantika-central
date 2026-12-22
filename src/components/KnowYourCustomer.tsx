@@ -120,7 +120,10 @@ function Customers({ companyId, from, to }: { companyId: CompanyId; from: string
   // for the same days. The app's own snapshot stays the source for what only it holds.
   const walk = (sys.SysWalkinDaily ?? [])
     .filter((r) => outletKey(r.outlet) === outlet && (r.date_ist ?? '') >= from && (r.date_ist ?? '') <= to)
-  const sheetGuests = walk.length ? walk.reduce((t, r) => t + Number(r.guests ?? 0), 0) : null
+  // The tab's column names are the trap: "guests" holds the check-in count and "pax_total" holds
+  // the guests. Reading them the other way round makes a dead app tell two cards two stories.
+  const sheetGuests = walk.length ? walk.reduce((t, r) => t + Number(r.pax_total ?? 0), 0) : null
+  const sheetCheckins = walk.length ? walk.reduce((t, r) => t + Number(r.guests ?? 0), 0) : null
   const SHEET_SOURCES: { key: string; label: string }[] = [
     { key: 'src_walkin', label: 'Walk-in' }, { key: 'src_eazydiner', label: 'EazyDiner' },
     { key: 'src_district', label: 'District' }, { key: 'src_dineout', label: 'Dineout' },
@@ -190,22 +193,23 @@ function Customers({ companyId, from, to }: { companyId: CompanyId; from: string
         </Card>
       )
     }
-    const named = held.filter((r) => String(r.name ?? '').trim()).length
-    const bySource = new Map<string, number>()
-    for (const r of held) {
-      const k = String(r.source ?? '').trim() || 'Not recorded'
-      bySource.set(k, (bySource.get(k) ?? 0) + 1)
-    }
+    // Counted from the same tab, in the same columns, as the Operations card: guests from pax_total
+    // and check-ins from guests. One copy of one tab cannot say two things on two cards.
+    const bySource = SHEET_SOURCES
+      .map(({ key, label }) => ({ label, count: walk.reduce((t, r) => t + Number(r[key] ?? 0), 0) }))
+      .filter((s) => s.count > 0)
+      .sort((a, b) => b.count - a.count)
     return (
       <Card title="Customers" sub={`${where}, ${from} to ${to}.`} source="leads">
         <p className="mb-3 text-xs text-[var(--ink-soft)]">
           {leadsSentence(verdict)}{' '}
-          These figures are counted from the dashboard's own copy of the leads sheet: <b className="text-[var(--ink)]">{held.length.toLocaleString('en-IN')}</b> check-ins in the window,{' '}
-          <b className="text-[var(--ink)]">{named.toLocaleString('en-IN')}</b> of them named. Repeat customers and loyalty members live only in the app, so they are blank here rather than zero.
+          These figures are counted from the dashboard&rsquo;s own copy of the walk-in tab for {from} to {to}:{' '}
+          <b className="text-[var(--ink)]">{(sheetGuests ?? 0).toLocaleString('en-IN')}</b> guests across{' '}
+          <b className="text-[var(--ink)]">{(sheetCheckins ?? 0).toLocaleString('en-IN')}</b> check-ins. Repeat customers, loyalty members and named guests live only in the app, so they are blank here rather than zero.
         </p>
         <ul className="space-y-1 text-xs text-[var(--ink)]">
-          {[...bySource].sort((a, b) => b[1] - a[1]).map(([k, v]) => (
-            <li key={k} className="flex items-center justify-between gap-3"><span>{k}</span><span className="tabular-nums">{v.toLocaleString('en-IN')}</span></li>
+          {bySource.map(({ label, count }) => (
+            <li key={label} className="flex items-center justify-between gap-3"><span>{label}</span><span className="tabular-nums">{count.toLocaleString('en-IN')}</span></li>
           ))}
         </ul>
       </Card>
@@ -221,7 +225,7 @@ function Customers({ companyId, from, to }: { companyId: CompanyId; from: string
         <Figure
           label={`Customers visited, ${from} to ${to}`}
           value={visited === null ? null : n(visited)}
-          note={visited === null ? 'Distinct guests checked in.' : fromSheet ? `${n(visited)} check-ins in the dashboard's copy of the leads sheet, ${n(named ?? 0)} of them named. The app reports no customer figure for this window.` : named === null ? 'Distinct guests checked in, from the walk-in leads app.' : `${n(named)} of them named, ${n(visited)} distinct in the window.`}
+          note={visited === null ? 'Distinct guests checked in.' : fromSheet ? `${n(visited)} guests in the dashboard's copy of the walk-in tab, from ${n(sheetCheckins ?? 0)} check-ins. The app reports no customer figure for this window.` : named === null ? 'Distinct guests checked in, from the walk-in leads app.' : `${n(named)} of them named, ${n(visited)} distinct in the window.`}
           missing="The leads app is not reporting customers for this window yet."
         />
         <Figure
@@ -254,7 +258,9 @@ function Customers({ companyId, from, to }: { companyId: CompanyId; from: string
         title="Where customers come from"
         sub="Every check-in in the window, by the source it was captured with."
         source="leads"
-        empty={known.length ? undefined : 'The walk-in app does not report a channel split: its snapshot carries guests per day but no source breakdown, and the dashboard\u2019s copy of the walk-in tab holds no row for this outlet in this window.'}
+        empty={known.length ? undefined : walk.length
+          ? `The walk-in app does not report a channel split: its snapshot carries guests per day but no source breakdown, and the dashboard's copy of the walk-in tab carries no source column for these check-ins, so ${sheetCheckins} check-ins for ${from} to ${to} have no channel recorded.`
+          : `The walk-in app does not report a channel split: its snapshot carries guests per day but no source breakdown, and the dashboard's copy of the walk-in tab holds no ${where} row for ${from} to ${to}.`}
       >
         <ul className="space-y-2">
           {sources.map((s) => {

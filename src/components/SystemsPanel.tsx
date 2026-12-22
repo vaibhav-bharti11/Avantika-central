@@ -99,7 +99,13 @@ export function SystemsPanel({ companyId, range, walkRange }: { companyId: Compa
   const appGuests = sumDays(snapshot, appOutlet, 'walkin_guests')
   const appWalkins = sumDays(snapshot, appOutlet, 'walkins')
   const appRepeat = sumDays(snapshot, appOutlet, 'repeat_guests')
-  const sheetGuests = m.walk.length ? sum(m.walk, 'guests') : null
+  // The tab's column names are the trap: "guests" holds the check-in count and "pax_total" holds
+  // the guests. Swapping them makes a dead app tell two cards two stories about one stale tab.
+  const sheetGuests = m.walk.length ? sum(m.walk, 'pax_total') : null
+  const sheetCheckins = m.walk.length ? sum(m.walk, 'guests') : null
+  const fromTab = appGuests === null && sheetGuests !== null
+  const guestsShown = appGuests ?? sheetGuests
+  const checkinsShown = appWalkins ?? sheetCheckins
   const src = [['Walk-in', 'src_walkin'], ['District', 'src_district'], ['EazyDiner', 'src_eazydiner'], ['Dineout', 'src_dineout'], ['Other / unknown', 'src_other']].map(([l, c]) => [l, sum(m.walk, c)] as const).filter(([, v]) => v > 0)
   const appDays = (snapshot?.days ?? []).filter((d) => leadOutletKey(d.outlet) === (companyId as OutletKey) && typeof d.metrics.walkin_guests === 'number')
   const verdict = leadsVerdict(leadsState, m.walk.length)
@@ -138,13 +144,13 @@ export function SystemsPanel({ companyId, range, walkRange }: { companyId: Compa
               ? `Neither the walk-in app nor the dashboard's copy of the walk-in tab reports guests for ${outlet} in ${win}. The tab's last row for this outlet is ${lastWalkAnyDay}.`
               : `Neither the walk-in app nor the dashboard's copy of the walk-in tab reports guests for ${outlet} in ${win}.`}>
           <div className="grid grid-cols-3 gap-3">
-            <Stat v={appGuests === null ? '—' : String(appGuests)} l={`Guests, ${win}`} />
-            <Stat v={appWalkins === null ? '—' : String(appWalkins)} l={`Check-ins, ${win}`} note="One check-in can bring more than one guest." />
+            <Stat v={guestsShown === null ? '—' : String(guestsShown)} l={`Guests, ${win}`} note={fromTab ? "From the dashboard's copy of the walk-in tab; the app is not reporting guests for this window." : undefined} />
+            <Stat v={checkinsShown === null ? '—' : String(checkinsShown)} l={`Check-ins, ${win}`} note={fromTab ? 'Also from the tab copy.' : 'One check-in can bring more than one guest.'} />
             <Stat v={appRepeat === null ? '—' : appGuests ? `${appRepeat} (${pct(appRepeat, appGuests)}%)` : String(appRepeat)} l={`Repeat guests, ${win}`} />
           </div>
           {appDays.length > 0 && <Bars points={appDays.map((d) => ({ d: d.date, v: Number(d.metrics.walkin_guests) }))} max={Math.max(...appDays.map((d) => Number(d.metrics.walkin_guests)), 1)} label={`Guests per day, ${win}`} />}
-          {sheetGuests !== null && appGuests === null && (
-            <p className="mt-3 text-xs text-[var(--ink-soft)]">The app reports no guests for this window. The dashboard's copy of the walk-in tab holds {sheetGuests} guests for {win}.</p>
+          {fromTab && (
+            <p className="mt-3 text-xs text-[var(--ink-soft)]">The app reports no guests for this window. The dashboard&rsquo;s copy of the walk-in tab holds {sheetGuests} guests across {sheetCheckins} check-ins for {win}.</p>
           )}
           {src.length > 0 ? (
             <>
@@ -156,7 +162,9 @@ export function SystemsPanel({ companyId, range, walkRange }: { companyId: Compa
               </ul>
             </>
           ) : (
-            <p className="mt-3 text-xs text-[var(--ink-soft)]">The walk-in app does not report a channel split, and the dashboard's copy of the walk-in tab holds no {outlet} row for {win}.</p>
+            <p className="mt-3 text-xs text-[var(--ink-soft)]">{m.walk.length
+              ? `The walk-in app does not report a channel split, and the dashboard's copy of the walk-in tab carries no source column for these check-ins: ${sheetCheckins} check-ins for ${win} have no channel recorded.`
+              : `The walk-in app does not report a channel split, and the dashboard's copy of the walk-in tab holds no ${outlet} row for ${win}.`}</p>
           )}
         </Card>
 

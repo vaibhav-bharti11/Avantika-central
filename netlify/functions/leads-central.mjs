@@ -31,12 +31,20 @@ export default async (req) => {
       headers: { authorization: `Bearer ${token()}`, accept: 'application/json' },
       signal: AbortSignal.timeout(20000),
     })
-  } catch {
+  } catch (e) {
+    // Logged with the time, so a card that says "not answering" can be traced to a cause later.
+    console.error(`[leads-central] ${new Date().toISOString()} fetch failed: ${e?.name || 'error'} ${e?.message || ''}`)
     return json({ error: 'upstream_failed' }, 502)
   }
   // A 401 here is our token being stale, not the reader being signed out: say so rather than a blank.
-  if (upstream.status === 401) return json({ error: 'upstream_auth' }, 502)
-  if (!upstream.ok) return json({ error: 'upstream', status: upstream.status }, 502)
+  if (upstream.status === 401) {
+    console.error(`[leads-central] ${new Date().toISOString()} upstream 401: the token the function holds was refused`)
+    return json({ error: 'upstream_auth' }, 502)
+  }
+  if (!upstream.ok) {
+    console.error(`[leads-central] ${new Date().toISOString()} upstream ${upstream.status}`)
+    return json({ error: 'upstream', status: upstream.status }, 502)
+  }
 
   let body
   try {
