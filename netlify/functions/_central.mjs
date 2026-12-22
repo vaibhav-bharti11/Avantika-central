@@ -144,13 +144,26 @@ async function workbookRows(tab) {
  * column: a workbook absent is a subtraction, and letting it into a central row would dress a derived
  * number in that row's fresh timestamp.
  */
+/** Columns only the workbook has. They ride along even on a date central owns, because central has
+ *  no equivalent to overwrite them with; absent is never one of them. */
+const WORKBOOK_ONLY_COLUMNS = new Set(['src_walkin', 'src_district', 'src_eazydiner', 'src_dineout', 'src_other'])
+
 function unionWithWorkbook(centralRows, sheetRows, columns) {
   const key = (r) => `${r.date_ist}|${r.outlet}`
   const out = new Map(centralRows.map((r) => [key(r), r]))
   for (const row of sheetRows) {
     if (!row.date_ist) continue
     const k = key(row)
-    if (out.has(k)) continue
+    const existing = out.get(k)
+    if (existing) {
+      // Central owns this date. Only the columns central cannot supply are taken from the workbook.
+      for (const c of columns) {
+        if (!WORKBOOK_ONLY_COLUMNS.has(c)) continue
+        const v = row[c]
+        if ((existing[c] === undefined || existing[c] === '') && v !== undefined && v !== null) existing[c] = v
+      }
+      continue
+    }
     const filled = {}
     for (const c of columns) {
       if (c === 'absent') continue

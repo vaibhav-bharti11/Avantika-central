@@ -130,6 +130,10 @@ a dashboard that does not read them is unaffected. GeoAttend publishes them when
 These arrays are read at request time by the dashboard's own function and are never written into the
 central table, which holds aggregates only.
 
+`EMBASSY2` is deliberately left unmapped: it is an organisation in the attendance app whose outlet
+nobody has confirmed, so its rows are counted in `skipped` rather than guessed to be Vasant Kunj. That
+is intended behaviour, not a bug - map it the day its owner says which restaurant it is.
+
 ## Window totals
 
 A daily count cannot be added up into a range total: a guest who came on three days is one number in

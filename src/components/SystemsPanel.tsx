@@ -129,7 +129,7 @@ export function SystemsPanel({ companyId }: { companyId: CompanyId }) {
           <Bars points={a14.map((r) => ({ d: r.date_ist, v: n(r.present) }))} max={Math.max(...a14.map((r) => n(r.staff_total)), 1)} label="Staff present per day" />
           <ul className="mt-3 space-y-1 text-xs text-[var(--ink-soft)]">
             {a7.length > 0 && (
-              <li className="flex justify-between"><span>not marked on {a7[a7.length - 1].date_ist.slice(5)} (no clock-in)</span><span>{n(a7[a7.length - 1].absent)}</span></li>
+              <li className="flex justify-between"><span>not marked on {a7[a7.length - 1].date_ist.slice(5)} (no clock-in)</span><span>{String(a7[a7.length - 1].absent ?? '').trim() === '' ? '—' : n(a7[a7.length - 1].absent)}</span></li>
             )}
             {snap('attendance').map((r) => (<li key={r.metric} className="flex justify-between"><span>{r.metric.replace(/_/g, ' ')}</span><span>{r.value}</span></li>))}
           </ul>

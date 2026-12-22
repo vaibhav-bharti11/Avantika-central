@@ -5,4 +5,4 @@
 - Components must be data-source agnostic: every card/ring/drawer takes props, fetches nothing itself. One data layer (hooks) talks to APIs.
 - Mobile-first PWA. prefers-reduced-motion respected. Esc closes drawers.
 - Ask before adding any dependency beyond: recharts, zustand, react-query.
-- Small commits per module. No placeholder/lorem data — use the demo dataset from prototype.html as seed.
+- Small commits per module. No placeholder, lorem or demo data anywhere: a section with no source shows the phase 2 lock, never sample figures.

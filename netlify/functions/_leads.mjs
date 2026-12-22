@@ -446,7 +446,11 @@ export function buildPayload(tabsRows, { from, to, today } = {}) {
  */
 const LEADS_SHEET_ID = process.env.DASH_LEADS_SHEET_ID || SHEET_ID
 
+// One token per request: five tabs would otherwise fetch five tokens on every poll.
+let tokenCache = { at: 0, token: null, email: null }
+
 async function serviceAccountToken(sa) {
+  if (tokenCache.token && tokenCache.email === sa.client_email && Date.now() - tokenCache.at < 30 * 60 * 1000) return tokenCache.token
   const { createSign } = await import('node:crypto')
   const b = (o) => Buffer.from(JSON.stringify(o)).toString('base64url')
   const now = Math.floor(Date.now() / 1000)
@@ -459,7 +463,9 @@ async function serviceAccountToken(sa) {
     body: new URLSearchParams({ grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer', assertion: `${head}.${claim}.${sig}` }),
   })
   if (!r.ok) throw new Error(`token ${r.status}`)
-  return (await r.json()).access_token
+  const token = (await r.json()).access_token
+  tokenCache = { at: Date.now(), token, email: sa.client_email }
+  return token
 }
 
 /** Raw rows for one tab, as CSV text, through the service account. Null when the read is not configured. */

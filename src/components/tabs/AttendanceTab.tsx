@@ -46,7 +46,7 @@ export function AttendanceTab({ feeds, outlet, today, range }: TabProps) {
                       <Ring value={d.pct} label={`${o.label} attendance`} />
                       <div>
                         <p className="text-[var(--ink)]">{cells[0]} present</p>
-                        <p>{cells[1]} absent · {cells[2]} late</p>
+                        <p>{[cells[1] === '—' ? null : `${cells[1]} absent`, cells[2] === '—' ? null : `${cells[2]} late`].filter(Boolean).join(' · ') || '—'}</p>
                         <p className="text-[10px]">{oneDay ? (d.fromNames && feeds.roster.rows.length ? 'Against roster' : 'Against staff total') : `${d.days} of ${dates.length} days reported`}</p>
                       </div>
                     </div>

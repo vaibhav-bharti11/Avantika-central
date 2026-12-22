@@ -347,14 +347,3 @@ button.ac-neo:hover { border-color: var(--gold); box-shadow: 0 0 0 1px color-mix
   -webkit-backdrop-filter: blur(7px) saturate(140%);
   backdrop-filter: blur(7px) saturate(140%);
 }
-.ac-demo-cta {
-  background: var(--sky-soft);
-  color: var(--sky-ink);
-  border: 1px solid var(--sky);
-  box-shadow: 0 0 14px color-mix(in srgb, var(--sky) 60%, transparent);
-  animation: ac-glow 2.6s ease-in-out infinite;
-}
-@keyframes ac-glow {
-  50% { box-shadow: 0 0 26px 4px color-mix(in srgb, var(--sky) 70%, transparent); }
-}
-@media (prefers-reduced-motion: reduce) { .ac-demo-cta { animation: none; } }

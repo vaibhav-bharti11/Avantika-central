@@ -10,7 +10,9 @@ Run these in order. Nothing in this list is optional, and a failure stops the re
    errors only, not types.
 3. Env vars the release depends on are present on the site, with the right scope (Functions must be
    ticked): `CENTRAL_SUPABASE_URL`, `CENTRAL_SUPABASE_KEY`, `CENTRAL_GEO_URL`, `CENTRAL_GEO_TOKEN`,
-   `CENTRAL_SERVICE_URL`, `CENTRAL_SERVICE_SECRET`, `DASH_GOOGLE_SA_JSON`, `DASH_PEOPLE_SHEET_ID`.
+   `CENTRAL_SERVICE_URL`, `CENTRAL_SERVICE_SECRET`, `DASH_GOOGLE_SA_JSON`, `DASH_PEOPLE_SHEET_ID`,
+   `DASH_TARGETS_SA_JSON` (the leads reader falls back to it), `DASH_LEADS_SHEET_ID` (defaults to the
+   known workbook).
    A missing one must degrade to a locked card, never to a zero.
 4. Any edge function whose file changed is redeployed from its `docs/deploy/*.inline.ts` and answers
    `401` without its secret before the dashboard is built against it.
