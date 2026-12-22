@@ -6,9 +6,10 @@ export default defineConfig({
   plugins: [
     react(),
     VitePWA({
-      // autoUpdate, not prompt: this is an operations dashboard, and a precached bundle serving last
-      // hour's figures under a current timestamp is worse than a reload.
-      registerType: 'autoUpdate',
+      // prompt, not autoUpdate: src/pwa.ts registers onNeedRefresh and shows a Reload bar, and the plugin's
+      // silent reload in autoUpdate would never show that bar, so a new build could reload the page
+      // while someone is typing a target. The bar is what asks.
+      registerType: 'prompt',
       injectRegister: null,
       manifest: {
         name: 'Avantika Central Intelligence',

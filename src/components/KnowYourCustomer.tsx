@@ -133,7 +133,11 @@ function Customers({ companyId, from, to }: { companyId: CompanyId; from: string
   // Customers visited is the door count the Operations tab shows. Customer info collected is the app's
   // own figure and is shown as its own line, so the two numbers are never confused for each other.
   const visited = sheetGuests ?? appVisited ?? (held.length ? held.length : null)
+  // Repeat guests is the same measure the Operations card shows; where the app does not report it, the
+  // tab's own repeat_guests answers for the same window rather than this screen saying No data while
+  // another shows a percentage for the same days.
   const repeat = leadValue(row, 'repeat_customers')
+    ?? (walk.length ? walk.reduce((t, r) => t + Number(r.repeat_guests ?? 0), 0) : null)
   const loyalty = leadValue(row, 'loyalty_members_complete')
   const loyaltyAll = leadValue(row, 'loyalty_members_total')
   const named = leadValue(row, 'customers_named')
@@ -170,7 +174,9 @@ function Customers({ companyId, from, to }: { companyId: CompanyId; from: string
   // not call it dead on its own: when the app does not answer, it counts what the dashboard holds and
   // says so, and leaves the two figures that live only in the app blank rather than zero.
   if (state === 'not_configured' || state === 'error') {
-    if (!held.length) {
+    // Count the walk tab, not the Leads tab: the verdict is computed from the walk tab, so this test
+    // must use the same rows or the card can call a live source dead.
+    if (!walk.length) {
       return (
         <Card title="Customers" sub={`${where}, ${from} to ${to}.`} source="leads">
           <FeedDown label={verdict === 'not_connected' ? 'Source not connected' : 'Source not answering'}>
@@ -225,6 +231,12 @@ function Customers({ companyId, from, to }: { companyId: CompanyId; from: string
           value={loyalty === null ? null : n(loyalty)}
           note={loyaltyAll === null ? 'Members with a name, a number and a birth date.' : `Members with a name, a number and a birth date. ${n(loyaltyAll)} are on the roster in all, so this is his rule and not the roster size.`}
           missing={later}
+        />
+        <Figure
+          label="Customer info collected"
+          value={appVisited === null ? null : n(appVisited)}
+          note="Check-ins in this window where the app captured the guest's details. The restaurant cards show this same figure."
+          missing="The leads app is not reporting collected details for this window yet."
         />
         <Figure
           label="Guests on file up to now"
