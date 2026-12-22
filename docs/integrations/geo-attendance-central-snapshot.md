@@ -101,7 +101,17 @@ router.get('/central/snapshot', async (req, res) => {
         staff_late: r.late, staff_half_day: r.half_day,
         reports_scheduled: null, reports_submitted: null, reports_missed: null, reports_awaiting: null,
       },
+      // Names are published only when CENTRAL_INCLUDE_NAMES=true, and only here: they are never
+      // written into the central table. One row per person who clocked in that day.
+      ...(includeNames ? { people: peopleFor(r.org_id, r.day) } : {}),
     })).filter((d) => d.outlet),
+    // Approved leave overlapping the window, one row per request. Same flag.
+    ...(includeNames ? {
+      leaves: leaveRows.map((l) => ({
+        staff_name: l.staff_name, outlet: l.org_id, applied_on: l.created_at,
+        from_date: l.start_date, to_date: l.end_date, type: l.type, status: l.status,
+      })),
+    } : {}),
   })
 })
 ```

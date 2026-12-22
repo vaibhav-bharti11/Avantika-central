@@ -46,6 +46,9 @@ Authorization: Bearer <per-app token>
         "staff_absent": null,
         "staff_late": null,
         "staff_half_day": null,
+        "staff_suspicious_pending": null,
+        "staff_on_leave": null,
+        "staff_managers_present": null,
         "reports_scheduled": null,
         "reports_submitted": null,
         "reports_missed": null,
@@ -90,8 +93,42 @@ the same object, null from every app that does not own them, so no existing tile
 | `feedback_responses` | guest ratings collected that day | walk-in-leads |
 | `customer_numbers_collected` | distinct phone numbers captured that day | walk-in-leads |
 | `staff_total` | people expected that day | geo-attendance |
-| `staff_absent`, `staff_late`, `staff_half_day` | counts | geo-attendance |
+| `staff_absent` | the portal's own absent figure, and only once the day has closed: null while it is open | geo-attendance |
+| `staff_late`, `staff_half_day` | counts by the record's own status | geo-attendance |
+| `staff_suspicious_pending` | the portal's "suspicious pending" card: every unreviewed flagged punch for the outlet | geo-attendance |
+| `staff_on_leave` | people on approved leave that day | geo-attendance |
+| `staff_managers_present` | people with a manager role and a clock-in that day | geo-attendance |
 | `reports_scheduled`, `reports_submitted`, `reports_missed`, `reports_awaiting` | counts | manager dashboard |
+
+## Names, roster and leaves (opt-in)
+
+An app that holds people may add them behind its own flag, and only then: they are never required, and
+a dashboard that does not read them is unaffected. GeoAttend publishes them when
+`CENTRAL_INCLUDE_NAMES=true`:
+
+```json
+"days": [
+  {
+    "date": "2026-12-20",
+    "outlet": "KAMPAI",
+    "people": [
+      { "name": "Asha", "role": "EMPLOYEE", "clock_in": "2026-12-20T12:40:00.000Z", "clock_out": "2026-12-20T21:10:00.000Z", "status": "PRESENT" }
+    ]
+  }
+],
+"leaves": [
+  { "staff_name": "Asha", "outlet": "KAMPAI", "applied_on": "2026-12-18", "from_date": "2026-12-20", "to_date": "2026-12-21", "type": "CASUAL", "status": "APPROVED" }
+]
+```
+
+- `days[].people` is one row per person who clocked in that day; `status` is the status the clock-in
+  carried at punch time.
+- `leaves` is every approved leave overlapping the window, one row per request.
+- `outlet` here is the app's own organisation acronym, not the dashboard's name: the reader maps it.
+- Roster and payroll are **not** part of this contract yet. They need their own shape decision.
+
+These arrays are read at request time by the dashboard's own function and are never written into the
+central table, which holds aggregates only.
 
 ## Window totals
 

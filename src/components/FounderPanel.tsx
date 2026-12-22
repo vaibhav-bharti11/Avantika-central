@@ -8,7 +8,6 @@ import { saveTarget, useFounderData } from '../hooks/useFounderData'
 import { THRESHOLD_KEYS, num, pacing, parseThresholds, ratingViews, REVIEW_BUSINESS } from '../data/founder'
 import { groupHealth } from '../hooks/useBrandHealth'
 import { zomatoSplit } from '../data/kpis'
-import { FounderDemos } from './FounderDemos'
 import { outletAlerts } from '../data/outletAlerts'
 import { useFeeds } from '../hooks/useFeeds'
 
@@ -168,12 +167,16 @@ export function FounderPanel({ companyId, outletId }: { companyId: CompanyId; ou
             <Stat v={formatINR(m.pace.runRate)} l="Run-rate for month" />
           </div>
         ) : (
-          <p className="rounded-xl bg-[var(--bg-soft)] px-4 py-3 text-xs text-[var(--ink-soft)]">No target set for {today.slice(0, 7)}. Set one below and pacing will show here.</p>
+          <p className="rounded-xl bg-[var(--bg-soft)] px-4 py-3 text-xs text-[var(--ink-soft)]">No target is recorded for {today.slice(0, 7)}.</p>
         )}
         {outlet && <TargetForm outlet={outlet} current={m.pace?.target} onSaved={addTarget} />}
       </Card>
 
-      <FounderDemos />
+      <Card
+        title="Margin, food cost, stock and purchases"
+        sub="Net sales against purchases, where the purchase money goes, stock on hand and what was thrown away."
+        empty="no purchases or stock feed"
+      />
 
       <Card
         title="Channels & aggregators"

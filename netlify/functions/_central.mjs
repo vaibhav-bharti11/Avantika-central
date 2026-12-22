@@ -139,22 +139,27 @@ async function workbookRows(tab) {
 }
 
 /**
- * Central rows win per column; the workbook fills what central has nothing for - the days before the
- * collector existed, and columns central does not carry such as the walk-in source split.
+ * Central is authoritative for every outlet and date it has a row for. The workbook contributes only
+ * the dates central has nothing for - the days before the collector existed - and never the absent
+ * column: a workbook absent is a subtraction, and letting it into a central row would dress a derived
+ * number in that row's fresh timestamp.
  */
 function unionWithWorkbook(centralRows, sheetRows, columns) {
   const key = (r) => `${r.date_ist}|${r.outlet}`
-  const byKey = new Map(sheetRows.filter((r) => r.date_ist).map((r) => [key(r), r]))
-  for (const row of centralRows) {
-    const existing = byKey.get(key(row)) ?? {}
-    const merged = { ...existing }
+  const out = new Map(centralRows.map((r) => [key(r), r]))
+  for (const row of sheetRows) {
+    if (!row.date_ist) continue
+    const k = key(row)
+    if (out.has(k)) continue
+    const filled = {}
     for (const c of columns) {
+      if (c === 'absent') continue
       const v = row[c]
-      if (v !== '' && v !== null && v !== undefined) merged[c] = v
+      if (v !== undefined && v !== null) filled[c] = v
     }
-    byKey.set(key(row), merged)
+    out.set(k, filled)
   }
-  return [...byKey.values()].sort((a, b) => (a.date_ist === b.date_ist ? String(a.outlet).localeCompare(String(b.outlet)) : String(a.date_ist).localeCompare(String(b.date_ist))))
+  return [...out.values()].sort((a, b) => (a.date_ist === b.date_ist ? String(a.outlet).localeCompare(String(b.outlet)) : String(a.date_ist).localeCompare(String(b.date_ist))))
 }
 
 const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : '')

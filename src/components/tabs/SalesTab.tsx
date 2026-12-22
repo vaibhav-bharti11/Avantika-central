@@ -22,6 +22,8 @@ export function SalesTab({ feeds, outlet, today, range }: TabProps) {
   // First-seen is worked out across all outlets, so a guest who enquires twice counts once.
   const numbers = forOutlet(firstSeen(feeds.leads.rows), outlet)
   const collected = numbers.filter((r) => r.date >= range.start && r.date <= range.end)
+  // A feed that is connected and genuinely empty is a zero; a feed that is not connected is a dash.
+  const leadsOk = feeds.leads.state === 'ok'
   const trend = lastDays(today, 14)
   const events = forOutlet(feeds.events.rows, outlet)
   const eventsGap = feedGap(feeds.events)
@@ -35,13 +37,17 @@ export function SalesTab({ feeds, outlet, today, range }: TabProps) {
   return (
     <>
       <Card title="Customer numbers collected" sub={`Distinct phone numbers first seen, ${range.when}.`} empty={feedGap(feeds.leads)}>
-        <div className="sm:max-w-xs"><Stat v={feeds.leads.rows.length ? collected.length.toLocaleString('en-IN') : '—'} l={`Customer numbers collected ${range.when}`} note={noFinance ? undefined : `for ${(summarize(days, till, { start: range.start, end: range.end, prevStart: range.start, prevEnd: range.end }, today).orders ?? 0).toLocaleString('en-IN')} bills`} /></div>
+        <div className="sm:max-w-xs"><Stat v={leadsOk ? collected.length.toLocaleString('en-IN') : '—'} l={`Customer numbers collected ${range.when}`} note={noFinance ? undefined : `for ${(summarize(days, till, { start: range.start, end: range.end, prevStart: range.start, prevEnd: range.end }, today).orders ?? 0).toLocaleString('en-IN')} bills`} /></div>
         <div className="mt-4 grid gap-6 md:grid-cols-2">
-          <Table head={['Outlet', 'Numbers']} rows={OUTLET_LIST.filter((o) => outlet === 'all' || o.key === outlet).map((o) => [o.label, collected.filter((r) => outletKey(r.outlet_id) === o.key).length])} />
-          <Table head={['Channel', 'Numbers']} rows={CHANNELS.map((c) => [c === 'Other' ? 'Other (incl. walk-in)' : c, collected.filter((r) => channelOf(r.source) === c).length])} />
+          <Table head={['Outlet', 'Numbers']} rows={OUTLET_LIST.filter((o) => outlet === 'all' || o.key === outlet).map((o) => [o.label, leadsOk ? collected.filter((r) => outletKey(r.outlet_id) === o.key).length : '—'])} />
+          <Table head={['Channel', 'Numbers']} rows={CHANNELS.map((c) => [c === 'Other' ? 'Other (incl. walk-in)' : c, leadsOk ? collected.filter((r) => channelOf(r.source) === c).length : '—'])} />
         </div>
-        <p className={`mt-4 mb-1 ${LABEL}`}>New numbers, last 14 days</p>
-        <Lines dates={trend.map(shortDate)} series={[{ label: 'New numbers', color: 'var(--gold)', values: trend.map((d) => numbers.filter((r) => r.date === d).length) }]} />
+        {leadsOk && (
+          <>
+            <p className={`mt-4 mb-1 ${LABEL}`}>New numbers, last 14 days</p>
+            <Lines dates={trend.map(shortDate)} series={[{ label: 'New numbers', color: 'var(--gold)', values: trend.map((d) => numbers.filter((r) => r.date === d).length) }]} />
+          </>
+        )}
       </Card>
 
       <Card

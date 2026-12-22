@@ -15,7 +15,6 @@ import { OUTLET_LIST, RESTAURANTS, isEmbassyRestaurant, numbersCollected, splitN
 import type { OutletFilter } from '../data/feeds'
 import { Card, Empty, Lines, Stat, Table, feedGap } from './ui'
 import { CollectedCard, IncidentsCard } from './SalesInsights'
-import { PurchasesDemo } from './FounderDemos'
 import { useKpiTargets } from '../hooks/useKpiTargets'
 import { billTarget } from '../data/kpis'
 import { Bars, Donut, Ring } from './visuals'
@@ -202,7 +201,7 @@ export function useTopics(scope: OutletFilter, choice: RangeChoice = { preset: '
             <Bars rows={targetRows.map((x) => ({ label: x.o.label, value: x.p!.mtd, before: x.p!.paceTargetToDate, color: x.p!.mtd < x.p!.paceTargetToDate ? 'var(--crimson)' : 'var(--sage)' }))} format={inr} />
             <p className="mt-2 text-[10px] text-[var(--ink-faint)]">Faint bar: where the target needs you by then.</p>
           </Card>
-          <PurchasesDemo />
+          <Card title="Purchases against sales" sub="What was bought against what was sold." empty="no purchases feed" />
           <Card title="Sales in range" sub={`Net sales before tax, ${when}.`}>
             <Stat v={inr(sold)} l="Net sales" />
           </Card>

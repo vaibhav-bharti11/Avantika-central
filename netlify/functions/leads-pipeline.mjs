@@ -22,6 +22,10 @@ export default async (req) => {
 
   try {
     const rows = await loadTabs()
+    // Every tab null means the workbook could not be read at all (no service account, no share).
+    // buildPayload would happily return zeros, and a page of zeros reads as "no leads" rather than
+    // "not connected", so say so instead.
+    if (!Object.values(rows).some((r) => r)) return json({ error: 'no_source' }, 503)
     return json(buildPayload(rows, { from: from ?? undefined, to: to ?? undefined }))
   } catch {
     return json({ error: 'upstream_failed' }, 502)

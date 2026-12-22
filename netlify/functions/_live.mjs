@@ -21,7 +21,6 @@ export const serviceConfigured = () => !!(svcBase() && svcSecret())
 const OUTLETS = {
   KAMPAI: 'kampai',
   EMBASSYELAN: 'embassy-elan',
-  EMBASSY2: 'embassy-vasant',
   BASQUE: 'basque',
   EMBASSYRESTAURANT: 'embassy-restaurant',
   EMBASSYCATERING: 'embassy-catering',

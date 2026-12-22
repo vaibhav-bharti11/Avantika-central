@@ -63,6 +63,34 @@ test('the attendance tab is built from the central rows with the fetch time on e
   }
 })
 
+test('the workbook never supplies absent, and only fills dates central has no row for', async () => {
+  const source = row({}, { staff_present: 10, staff_total: 19, staff_absent: null })
+  const csv = [
+    'date_ist,outlet,staff_total,present,absent,late,half_day,captured_at_ist',
+    '2026-12-20,Kampai,19,10,9,,,2026-12-20 20:30 IST',
+    '2026-12-19,Kampai,19,10,9,,,2026-12-19 20:30 IST',
+  ].join('\n')
+  const original = globalThis.fetch
+  globalThis.fetch = (async (input: unknown) => {
+    const url = String(input)
+    if (url.includes('/rest/v1/central_daily_metrics')) return new Response(JSON.stringify([source]), { headers: { 'content-type': 'application/json' } })
+    return new Response(csv, { headers: { 'content-type': 'text/csv' } })
+  }) as typeof fetch
+  try {
+    const response = await liveTab('SysAttendanceDaily', tab('SysAttendanceDaily'))
+    const lines = (await response!.text()).split('\n')
+    const centralDay = lines.find((l) => l.startsWith('2026-12-20,Kampai'))!
+    // Central owns this date: the workbook's subtracted 9 must not appear, and central's stamp stays.
+    assert.match(centralDay, /^2026-12-20,Kampai,19,10,,,,,,/)
+    assert.ok(!centralDay.includes(',9,'))
+    // A date central has no row for comes through from the workbook, still without its absent.
+    const workbookDay = lines.find((l) => l.startsWith('2026-12-19,Kampai'))!
+    assert.match(workbookDay, /^2026-12-19,Kampai,19,10,/)
+  } finally {
+    globalThis.fetch = original
+  }
+})
+
 test('a tab with nothing in the central table falls back to the workbook', async () => {
   const restore = stubFetch([])
   try {

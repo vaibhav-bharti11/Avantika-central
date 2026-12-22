@@ -169,7 +169,7 @@ export function OperationsTab({ feeds, outlet, today, range, onOpenFounderDesk }
               </li>
             ))}
           </ul>
-        ) : <Empty>Nothing flagged on the checks that can run; limits are set in the FounderThresholds tab.</Empty>}
+        ) : <Empty>Nothing is flagged on the checks that can run.</Empty>}
       </Card>
     </>
   )

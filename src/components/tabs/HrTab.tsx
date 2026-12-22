@@ -84,7 +84,7 @@ export function HrTab({ feeds, outlet, today }: TabProps) {
             const rows = leaves.filter((r) => outletKey(r.outlet_id) === o.key)
             const is = (s: string) => rows.filter((r) => (r.status ?? '').trim().toLowerCase() === s).length
             // No leave feed is not "nobody is on leave": blank the row rather than print three zeroes.
-            return feeds.leaves.rows.length ? [o.label, rows.length, is('approved'), is('pending')] : [o.label, '—', '—', '—']
+            return feeds.leaves.state === 'ok' ? [o.label, rows.length, is('approved'), is('pending')] : [o.label, '—', '—', '—']
           })}
         />
         <div className="mt-4">

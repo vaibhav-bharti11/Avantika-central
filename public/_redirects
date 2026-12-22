@@ -16,8 +16,6 @@
 /api/offers          /.netlify/functions/offers          200
 /api/payroll         /.netlify/functions/payroll    200
 /api/marketing-snapshot /.netlify/functions/marketing-snapshot 200
-/api/google-ratings /.netlify/functions/google-ratings 200
-/api/ig-profile   /.netlify/functions/ig-profile   200
 /api/leads-pipeline /.netlify/functions/leads-pipeline 200
 /api/central-status /.netlify/functions/central-status 200
 /api/central-range  /.netlify/functions/central-range  200
