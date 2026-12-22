@@ -1,4 +1,6 @@
 import { useMemo } from 'react'
+import { SOURCES } from '../data/sources'
+import type { SourceKey } from '../data/sources'
 import type { CompanyId } from '../data/types'
 import { isEmbassyRestaurant, outletKey, splitNote } from '../data/feeds'
 import type { SheetRow } from '../data/sheet'
@@ -42,11 +44,14 @@ function Bars({ points, max, label }: { points: { d: string; v: number }[]; max:
   )
 }
 
-function Card({ title, sub, children, empty, asOf }: { title: string; sub: string; children?: React.ReactNode; empty?: string; asOf?: string }) {
+function Card({ title, sub, children, empty, asOf, source }: { title: string; sub: string; children?: React.ReactNode; empty?: string; asOf?: string; source?: SourceKey }) {
   return (
     <section className={CARD}>
       <h3 className="font-['Cormorant_Garamond'] text-2xl font-bold text-[var(--ink)]">{title}</h3>
       <p className="text-xs text-[var(--ink-soft)]">{sub}</p>
+      {source && (
+        <a href={SOURCES[source].url} target="_blank" rel="noreferrer" className="mt-1 inline-flex items-center gap-1 text-[10px] uppercase tracking-[0.14em] text-[var(--ink-faint)] underline-offset-2 hover:underline">From {SOURCES[source].name} <span aria-hidden="true">↗</span></a>
+      )}
       {asOf && <p className="text-[10px] text-[var(--ink-faint)]">as of {asOf}</p>}
       {empty ? <p className="mt-4 rounded-xl bg-[var(--bg-soft)] px-4 py-3 text-xs text-[var(--ink-soft)]">{empty}</p> : <div className="mt-4">{children}</div>}
     </section>
@@ -120,7 +125,7 @@ export function SystemsPanel({ companyId }: { companyId: CompanyId }) {
           <p className="mt-3 text-[10px] text-[var(--ink-faint)]">Small sample: treat the average as a hint, not a trend.</p>
         </Card>
 
-        <Card title="Staff attendance" sub="Clock-ins from GeoAttend" asOf={asOf(m.att)} empty={m.att.length ? undefined : outlet === 'Basque' ? 'Basque has no outlet in GeoAttend yet, so there is no attendance data.' : 'No attendance data in the sheet yet.'}>
+        <Card title="Staff attendance" source="geo" sub="Clock-ins from GeoAttend" asOf={asOf(m.att)} empty={m.att.length ? undefined : outlet === 'Basque' ? 'Basque has no outlet in GeoAttend yet, so there is no attendance data.' : 'No attendance data in the sheet yet.'}>
           <div className="grid grid-cols-3 gap-3">
             <Stat v={a7.length ? String(n(a7[a7.length - 1].staff_total)) : '—'} l="Staff on roster" />
             <Stat v={a7.length ? String(n(a7[a7.length - 1].present)) : '—'} l={`Present ${a7.length ? a7[a7.length - 1].date_ist.slice(5) : ''}`} />
@@ -135,7 +140,7 @@ export function SystemsPanel({ companyId }: { companyId: CompanyId }) {
           </ul>
         </Card>
 
-        <Card title="Service reports" sub="Manager reports from the service app" asOf={asOf(m.svc)} empty={m.svc.length ? undefined : 'No service-report data in the sheet yet.'}>
+        <Card title="Service reports" source="service" sub="Manager reports from the service app" asOf={asOf(m.svc)} empty={m.svc.length ? undefined : 'No service-report data in the sheet yet.'}>
           <div className="grid grid-cols-3 gap-3">
             <Stat v={done7 === null ? '—' : `${done7}%`} l="Completed, last 7 days" />
             <Stat v={String(sum(s7, 'submitted'))} l="Submitted" />

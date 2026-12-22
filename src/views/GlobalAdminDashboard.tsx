@@ -59,13 +59,6 @@ export function GlobalAdminDashboard({ onSelectCompany, onBackToConstellation }:
 
   const selling = brands.filter((b) => b.sales && b.sales.totalSales !== null)
   const total = selling.reduce((t, b) => t + b.sales!.totalSales!, 0)
-  const orders = selling.length ? selling.reduce((t, b) => t + (b.sales!.orders ?? 0), 0) : null
-  const info = selling.some((b) => b.info !== null) ? selling.reduce((t, b) => t + (b.info ?? 0), 0) : null
-  // The two Embassy restaurants share one Instagram account, so it is added once.
-  const accounts = [...new Set(BRANDS.map((b) => accountOf(b.id)))].map((a) => marketingData[a]?.instagramFollowers).filter((v) => v !== undefined)
-  const followers = accounts.length ? accounts.reduce((t, v) => t + v, 0) : null
-  const reviews = brands.reduce((t, b) => t + b.reviews, 0)
-  const rating = reviews ? brands.reduce((t, b) => t + (b.rating ?? 0) * b.reviews, 0) / reviews : null
   const partial = selling.some((b) => b.sales!.partialDays > 0)
   const events = forOutlet(feeds.leads.rows, 'embassyC').filter((r) => r.date >= range.start && r.date <= range.end)
 
@@ -105,20 +98,6 @@ export function GlobalAdminDashboard({ onSelectCompany, onBackToConstellation }:
           )}
           {partial && <p className="mt-2 text-[11px] text-[var(--ink-soft)]">Some days are partial, so totals may be low.</p>}
         </section>
-
-        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-          {([
-            ['Orders', count(orders), 'var(--gold)'],
-            [orders === null ? 'Customer info collected' : `Customer numbers for ${count(orders)} bills`, count(info), 'var(--gold)'],
-            ['Instagram followers', followers === null ? '—' : formatShortNumber(followers), 'var(--gold)'],
-            ['Google rating', rating === null ? '—' : `${rating.toFixed(1)} ★`, 'var(--gold)'],
-          ] as const).map(([label, value, accent]) => (
-            <div key={label} className="ac-neo px-5 py-4" style={tint(accent)}>
-              <div className={LABEL}>{label}</div>
-              <div className={`${SERIF} mt-0.5 text-3xl font-semibold text-[var(--ink)] sm:text-4xl`}>{value}</div>
-            </div>
-          ))}
-        </div>
 
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           {brands.map((b) => {

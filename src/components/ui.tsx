@@ -1,4 +1,6 @@
 import type { ReactNode } from 'react'
+import { SOURCES } from '../data/sources'
+import type { SourceKey } from '../data/sources'
 import { OUTLET_LIST } from '../data/feeds'
 import type { OutletFilter } from '../data/feeds'
 import type { FeedState } from '../hooks/useFeeds'
@@ -38,13 +40,19 @@ export function NoData({ children }: { children?: ReactNode }) {
   )
 }
 
-export function Card({ title, sub, empty, gap, children, right }: { title: string; sub: string; empty?: string; gap?: string; children?: ReactNode; right?: ReactNode }) {
+export function Card({ title, sub, empty, gap, children, right, source }: { title: string; sub: string; empty?: string; gap?: string; children?: ReactNode; right?: ReactNode; source?: SourceKey }) {
+  const from = source ? SOURCES[source] : null
   return (
     <section className={`${CARD} min-w-0`}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h3 className={`${SERIF} text-2xl font-bold text-[var(--ink)]`}>{title}</h3>
           <p className="text-xs text-[var(--ink-soft)]">{sub}</p>
+          {from && (
+            <a href={from.url} target="_blank" rel="noreferrer" className="mt-1 inline-flex items-center gap-1 text-[10px] uppercase tracking-[0.14em] text-[var(--ink-faint)] underline-offset-2 hover:underline">
+              From {from.name} <span aria-hidden="true">↗</span>
+            </a>
+          )}
         </div>
         {right}
       </div>

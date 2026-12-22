@@ -128,7 +128,7 @@ export function BrandHealthView({ scope, onScope }: { scope: OutletFilter; onSco
       </div>
 
       <Card
-        title="Public profile"
+        title="Public profile" source="google"
         sub={capturedAt ? `Google listing and Instagram account, captured ${shortDate(capturedAt.slice(0, 10))} ${capturedAt.slice(11, 16)}.` : 'Google listing and Instagram account.'}
         empty={profiles.length ? undefined : 'locked'}
       >

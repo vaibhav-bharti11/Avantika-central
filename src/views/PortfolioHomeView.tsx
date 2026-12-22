@@ -10,16 +10,17 @@ import type { RangeChoice } from '../data/sheet'
 import { RangePicker, rangeLabel } from '../components/RangePicker'
 import { pacing, ratingViews } from '../data/founder'
 import { outletAlerts } from '../data/outletAlerts'
-import { OUTLET_LIST, RESTAURANTS, businessDate, dayCount, forOutlet, inr, isEmbassyRestaurant, lastDays, numbersCollected, personDays, shortDate, stages } from '../data/feeds'
+import { OUTLET_LIST, RESTAURANTS, businessDate, outletKey, dayCount, forOutlet, inr, lastDays, numbersCollected, personDays, shortDate, stages } from '../data/feeds'
 import { Delta, Kpi, LIFT, PANEL, Photo } from '../components/Tiles'
 import { useCentralNumbers } from '../hooks/useCentralNumbers'
 import { AreaChart, Ring } from '../components/visuals'
-import { LABEL, SERIF } from '../components/ui'
+import { LABEL, SERIF, Stat } from '../components/ui'
 
 const TILLS = OUTLET_LIST.filter((o) => o.financeId) as ((typeof OUTLET_LIST)[number] & { financeId: string })[]
 
 export function PortfolioHomeView({ onSelectCompany, onOpenTopic }: { onSelectCompany: (id: CompanyId) => void; onOpenTopic: (t: Topic) => void }) {
   const [choice, setChoice] = useState<RangeChoice>({ preset: 'today' })
+  const [typeOpen, setTypeOpen] = useState<string | null>(null)
   const { days, sys, loading } = useSheet()
   const { data: founder } = useFounderData()
   const feeds = useFeeds()
@@ -45,6 +46,14 @@ export function PortfolioHomeView({ onSelectCompany, onOpenTopic }: { onSelectCo
   const target = paces.reduce((t, p) => t + p.target, 0)
   const done = paces.reduce((t, p) => t + p.mtd, 0)
   const due = paces.reduce((t, p) => t + p.paceTargetToDate, 0)
+  // Section 2: the month read as a rate, company-wide. Days left counts today as spent, so the
+  // average is over the days that actually ran and the requirement is over the days that remain.
+  const monthDays = new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0)).getUTCDate()
+  const elapsed = Number(today.slice(8, 10))
+  const daysLeft = Math.max(0, monthDays - elapsed)
+  const avgDaily = elapsed > 0 ? done / elapsed : null
+  const projected = avgDaily === null ? null : done + avgDaily * daysLeft
+  const needed = target > 0 && daysLeft > 0 ? Math.max(0, target - done) / daysLeft : null
 
   const people = personDays(feeds.attendance.rows, feeds.roster.rows, biz)
   const counts = sys.SysAttendanceDaily ?? []
@@ -52,6 +61,14 @@ export function PortfolioHomeView({ onSelectCompany, onOpenTopic }: { onSelectCo
   const staff = [...RESTAURANTS.map((o) => attendance(o.key)), ...(attendance('elan') || attendance('vasantkunj') ? [] : [attendance('embassy')])].filter((d) => d !== null)
   const leads = feeds.leads.rows
   const enquiries = forOutlet(leads, 'embassyC')
+
+  // Section 7: which outlets filed each report type in the dates chosen.
+  const svcTypes = (['Opening', 'Closing', 'Briefing', 'Incident'] as const).map((type) => {
+    const filed = TILLS.filter((o) =>
+      feeds.reports.rows.some((r) => r.report === type && /^(filled|submitted|done|yes)$/i.test((r.status ?? '').trim()) && r.date >= start && r.date <= end && outletKey(r.outlet_id) === o.key),
+    )
+    return { type, filed: filed.length, of: TILLS.length, missing: TILLS.filter((o) => !filed.includes(o)) }
+  })
 
   const flags = OUTLET_LIST.flatMap((o) =>
     outletAlerts(o.key, { founder, days, sys, today, spend: feeds.spend.rows, leads, events: feeds.events.rows, service: feeds.reports.rows })
@@ -99,6 +116,13 @@ export function PortfolioHomeView({ onSelectCompany, onOpenTopic }: { onSelectCo
               </button>
             )}
           </div>
+          {target > 0 && (
+            <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-3">
+              <Stat v={avgDaily === null ? '—' : inr(avgDaily)} l="Average per day" note={`over ${elapsed} day${elapsed === 1 ? '' : 's'}`} />
+              <Stat v={projected === null ? '—' : inr(projected)} l="Projected month end" note={`at this rate, ${daysLeft} day${daysLeft === 1 ? '' : 's'} left`} />
+              <Stat v={needed === null ? '—' : inr(needed)} l="Needed per day" note={daysLeft ? `to reach ${inr(target)}` : 'month is over'} />
+            </div>
+          )}
         </section>
 
         <section className={`${PANEL} flex flex-col p-5`}>
@@ -128,9 +152,44 @@ export function PortfolioHomeView({ onSelectCompany, onOpenTopic }: { onSelectCo
         <Kpi label="Customer info collected" value={collected === null ? null : collected.toLocaleString('en-IN')} note={group.orders === null ? `Restaurants, ${when}` : `for ${group.orders.toLocaleString('en-IN')} bills, ${when}`} onClick={() => onOpenTopic('marketing')} />
       </div>
 
+      {/* Section 7: service reports where average order used to sit. One row per type, as a fraction of
+          the outlets that filed it, and the outlets that did not file are named when a type is opened. */}
+      <section className={`${PANEL} p-5`}>
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className={`${SERIF} text-2xl font-bold text-[var(--ink)]`}>Service reports</h2>
+          <span className="text-[11px] text-[var(--ink-soft)]">{when} · click a type to see who did not file</span>
+        </div>
+        <div className="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-4">
+          {svcTypes.map((t) => (
+            <button
+              key={t.type}
+              type="button"
+              aria-expanded={typeOpen === t.type}
+              onClick={() => setTypeOpen(typeOpen === t.type ? null : t.type)}
+              className={`rounded-2xl border px-4 py-3 text-left ${typeOpen === t.type ? 'border-[var(--ink)]' : 'border-[var(--line)]'}`}
+            >
+              <span className={`${LABEL} block`}>{t.type}</span>
+              <span className="mt-1 flex items-baseline gap-2">
+                <b className={`${SERIF} text-2xl font-bold tabular-nums ${t.filed === t.of ? 'text-[var(--sage)]' : 'text-[var(--crimson)]'}`}>{t.filed}</b>
+                <span className="text-xs text-[var(--ink-soft)]">of {t.of} outlets</span>
+              </span>
+            </button>
+          ))}
+        </div>
+        {typeOpen && (
+          <p className="mt-3 rounded-2xl bg-[var(--bg-soft)] px-4 py-2 text-xs text-[var(--ink-soft)]">
+            {(() => {
+              const t = svcTypes.find((x) => x.type === typeOpen)!
+              return t.missing.length
+                ? `${t.type} not filed by ${t.missing.map((m) => m.label).join(', ')}.`
+                : `All four outlets filed ${t.type.toLowerCase()} reports in ${when}.`
+            })()}
+          </p>
+        )}
+      </section>
+
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
         {TILLS.map((o) => {
-          const s = summarize(days, o.financeId, range, today)
           const p = pacing(founder.targets, days, o.financeId, today)
           const ratings = ratingViews(founder.ratings, o.key)
           const n = ratings.reduce((t, r) => t + r.count, 0)
@@ -140,18 +199,18 @@ export function PortfolioHomeView({ onSelectCompany, onOpenTopic }: { onSelectCo
               <Photo brand={o.key} name={o.label.replace('Embassy ', '')}>
                 {n > 0 && <span className="shrink-0 text-xs font-semibold">{(ratings.reduce((t, r) => t + r.latest * r.count, 0) / n).toFixed(1)} ★</span>}
               </Photo>
+              {/* Section 17: three things only. APC joins them once covers are read for the card. */}
               <div className="space-y-2 p-4">
-                <p className={LABEL}>{isEmbassyRestaurant(o.key) ? 'Embassy' : 'Revenue'}</p>
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className={`${SERIF} text-2xl font-bold tabular-nums text-[var(--ink)]`}>{inr(s.netSales)}</span>
-                  <Delta pct={s.growthPct} />
-                </div>
-                <p className="text-xs text-[var(--ink-soft)]"><b className="text-[var(--ink)]">{nums === null ? '—' : nums.toLocaleString('en-IN')}</b> customer numbers for {s.orders === null ? '—' : s.orders.toLocaleString('en-IN')} bills</p>
+                <p className="text-xs text-[var(--ink-soft)]"><b className="text-[var(--ink)]">{nums === null ? '—' : nums.toLocaleString('en-IN')}</b> customer info collected</p>
                 <div>
-                  <div className="h-1.5 rounded-full bg-[var(--ring-track)]">
+                  <div className="flex items-baseline justify-between gap-2">
+                    <span className={`${SERIF} text-2xl font-bold tabular-nums text-[var(--ink)]`}>{p ? `${Math.round((100 * p.mtd) / p.target)}%` : '—'}</span>
+                    <span className="text-[11px] text-[var(--ink-soft)]">{p ? `of ${inr(p.target)}` : 'No target set'}</span>
+                  </div>
+                  <div className="mt-1 h-1.5 rounded-full bg-[var(--ring-track)]">
                     {p && <div className="h-1.5 rounded-full" style={{ width: `${Math.min(100, (100 * p.mtd) / p.target)}%`, background: p.mtd >= p.paceTargetToDate ? 'var(--sage)' : 'var(--crimson)' }} />}
                   </div>
-                  <p className="mt-1 text-[11px] text-[var(--ink-soft)]">{p ? `${Math.round((100 * p.mtd) / p.target)}% of month target` : 'No target set'}</p>
+                  <p className="mt-1 text-[11px] text-[var(--ink-soft)]">{p ? `${inr(p.mtd)} achieved this month` : 'Achievement against target appears once a target is set'}</p>
                 </div>
               </div>
             </button>

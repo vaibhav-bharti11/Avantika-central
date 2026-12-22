@@ -52,7 +52,7 @@ export function OperationsTab({ feeds, outlet, today, range, onOpenFounderDesk }
 
   return (
     <>
-      <Card title="Manpower" sub={oneDay ? `Staff on ${when}. Half day is counted apart from present and absent; absent is the source’s own figure and stays blank until the day is closed.` : `${when}. Scheduled, present, late, half day and absent count shifts.`}>
+      <Card title="Manpower" source="geo" sub={oneDay ? `Staff on ${when}. Half day is counted apart from present and absent; absent is the source’s own figure and stays blank until the day is closed.` : `${when}. Scheduled, present, late, half day and absent count shifts.`}>
         {outlets.map((o) => {
           const d = rangeCounts(o.key, dates, people, counts)
           const show = (v: number | null | undefined) => (v == null ? '—' : v.toLocaleString('en-IN'))
@@ -124,7 +124,7 @@ export function OperationsTab({ feeds, outlet, today, range, onOpenFounderDesk }
         />
       </Card>
 
-      <Card title="Service reports" sub={`Filled and missed, ${when}.`}>
+      <Card title="Service reports" sub={`Filled and missed, ${when}.`} source="service">
         <div className="grid grid-cols-2 gap-3">
           <Stat v={typeTotal('filled')?.toLocaleString('en-IN') ?? '—'} l="Filled" />
           <Stat v={typeTotal('missed')?.toLocaleString('en-IN') ?? '—'} l="Missed" />
