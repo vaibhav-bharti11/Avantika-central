@@ -24,7 +24,7 @@ export const OUTLET_LIST: { key: Exclude<OutletKey, 'embassy'>; label: string; f
 
 const ALIASES: Record<string, OutletKey> = {
   '457505': 'kampai', kampai: 'kampai',
-  '457511': 'elan', elan: 'elan', 'embassy elan': 'elan',
+  '457511': 'elan', elan: 'elan', 'embassy elan': 'elan', 'embassy-elan': 'elan',
   '80706': 'vasantkunj', vasantkunj: 'vasantkunj', 'embassy vasant kunj': 'vasantkunj',
   embassyr: 'embassy', embassy: 'embassy', 'embassy restaurant': 'embassy',
   embassyc: 'embassyC', 'embassy catering': 'embassyC',
