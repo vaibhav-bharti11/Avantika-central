@@ -8,3 +8,9 @@ dev-dist
 
 # Local Netlify folder
 .netlify
+
+# what we last deployed, and the local secrets file
+deploy/last-good.tgz
+deploy/secrets.json
+.env
+.antideploy.json
