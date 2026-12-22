@@ -6,5 +6,6 @@ import { Table, Phase2Lock } from './ui'
 export function StaffAreas({ people }: { people: PersonDay[] }) {
   const rows = staffAreas(people)
   if (!rows) return <Phase2Lock />
-  return <Table head={['Team', 'Total staff', 'Present', 'Late', 'Absent']} rows={rows.map((r) => [r.area, r.staff, r.present, r.late, r.absent])} />
+  const blank = (v: number | null) => (v == null ? '—' : v)
+  return <Table head={['Team', 'Total staff', 'Present', 'Late', 'Absent']} rows={rows.map((r) => [r.area, blank(r.staff), r.present, blank(r.late), blank(r.absent)])} />
 }

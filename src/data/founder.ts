@@ -370,10 +370,11 @@ export function buildAlerts(i: AlertInput): Alert[] {
     const rows = i.service.filter((r) => r.date_ist === date)
     const sched = rows.reduce((s, r) => s + num(r.reports_scheduled), 0)
     const sub = rows.reduce((s, r) => s + num(r.submitted), 0)
-    const awaiting = rows.reduce((s, r) => s + num(r.reports_awaiting), 0)
+    const awaiting = rows.reduce((s, r) => s + num(r.awaiting), 0)
     // Only a report that is due can be missing. "3 awaiting" is not a completion failure.
     const due = Math.max(0, sched - awaiting)
-    if (due > 0 && (100 * sub) / due < t.min_service_completion_pct) out.push({ key: 'service', severity: 'warn', text: `Only ${sub} of ${due} due service reports done on ${date}; ${awaiting} still awaiting.` })
+    // No due report, no failure: a day where everything is still awaiting cannot be behind.
+    if (due > 0 && sub < due && (100 * sub) / due < t.min_service_completion_pct) out.push({ key: 'service', severity: 'warn', text: `Only ${sub} of ${due} due service reports done on ${date}; ${awaiting} still awaiting.` })
   }
   if (t.max_purchase_pct != null && i.margin?.purchasePct != null && i.margin.coverageOk && i.margin.purchasePct > t.max_purchase_pct)
     out.push({ key: 'purchase-pct', severity: 'warn', text: `Purchases are ${i.margin.purchasePct.toFixed(0)}% of net sales (${i.margin.start} to ${i.margin.end}).` })

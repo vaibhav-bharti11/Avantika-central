@@ -7,6 +7,7 @@ export function GlassSelect<T extends string>({ label, value, options, onChange 
   const [rect, setRect] = useState<{ top: number; left: number; width: number; up: boolean } | null>(null)
   const box = useRef<HTMLDivElement>(null)
   const btn = useRef<HTMLButtonElement>(null)
+  const list = useRef<HTMLUListElement>(null)
   // The list is drawn into the body, positioned from the trigger, so a dialog's own scrolling
   // container cannot clip it and the last row is always reachable.
   const place = () => {
@@ -20,7 +21,14 @@ export function GlassSelect<T extends string>({ label, value, options, onChange 
   useEffect(() => {
     if (!open) return
     place()
-    const out = (e: MouseEvent) => { if (!box.current?.contains(e.target as Node)) setOpen(false) }
+    // The list is portalled outside the trigger's box, so a click on an option must not count as an
+    // outside click: that closed the list before the option's own click could change the selection.
+    const out = (e: MouseEvent) => {
+      const target = e.target as Node
+      if (box.current?.contains(target)) return
+      if (list.current?.contains(target)) return
+      setOpen(false)
+    }
     document.addEventListener('mousedown', out)
     window.addEventListener('resize', place)
     window.addEventListener('scroll', place, true)
@@ -40,7 +48,7 @@ export function GlassSelect<T extends string>({ label, value, options, onChange 
         <span aria-hidden className={`text-[var(--ink-soft)] transition-transform ${open ? 'rotate-180' : ''}`}>⌄</span>
       </button>
       {open && rect && createPortal(
-        <ul role="listbox" aria-label={label} style={{ position: 'fixed', top: rect.top, left: rect.left, width: rect.width }} className="ac-glass z-[60] max-h-72 overflow-y-auto overscroll-contain rounded-2xl p-1.5 shadow-2xl">
+        <ul ref={list} role="listbox" aria-label={label} style={{ position: 'fixed', top: rect.top, left: rect.left, width: rect.width }} className="ac-glass z-[60] max-h-72 overflow-y-auto overscroll-contain rounded-2xl p-1.5 shadow-2xl">
           {options.map((o) => (
             <li key={o.key} role="option" aria-selected={o.key === value}>
               <button type="button" onClick={() => { onChange(o.key); setOpen(false) }} className={`flex min-h-[40px] w-full items-center justify-between rounded-xl px-3 text-left text-sm text-[var(--ink)] hover:bg-[var(--bg-soft)] ${o.key === value ? 'font-semibold' : ''}`}>

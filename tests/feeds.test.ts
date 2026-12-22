@@ -128,9 +128,9 @@ test('KPI target writes accept only plain in-range numbers for known outlets and
   ]) assert.equal(validateKpiTarget(bad as never, now).ok, false, JSON.stringify(bad))
 })
 
-import { attendancePct, rangeCounts, namesWith, spendByCategory, reportsByType, datesBetween, WALLET } from '../src/data/feeds.ts'
+import { attendancePct, rangeCounts, namesWith, staffAreas, spendByCategory, reportsByType, datesBetween, WALLET } from '../src/data/feeds.ts'
 import { zomatoSplit } from '../src/data/kpis.ts'
-import { isRemovedRow } from '../src/data/founder.ts'
+import { buildAlerts, isRemovedRow } from '../src/data/founder.ts'
 
 test('attendance over a range counts shifts and lists names with their count', () => {
   const day = (date: string, name: string, clock: string) => ({ date, outlet_id: '457511', staff_name: name, role: 'Server', clock_in: clock, status: clock ? 'present' : 'absent' })
@@ -178,4 +178,39 @@ test('incidents are the filled Incident reports in the dates, newest first', asy
   const r = (date: string, report: string, status: string) => ({ date, outlet_id: '457511', report, status })
   const out = incidentRows([r('2026-12-02', 'Incident', 'filled'), r('2026-12-05', 'Incident', 'filled'), r('2026-12-03', 'Incident', 'missed'), r('2026-12-04', 'Opening', 'filled'), r('2026-11-30', 'Incident', 'filled')], 'elan', '2026-12-01', '2026-12-31')
   assert.deepEqual(out.map((x) => x.date), ['2026-12-05', '2026-12-02'])
+})
+
+test('a team total and a team absence are blank without a roster', () => {
+  const row = (name: string, role: string, clock: string) => ({ date: '2026-12-22', outlet_id: '457511', staff_name: name, role, clock_in: clock, status: clock ? 'present' : 'absent' })
+  const people = personDays([row('Asha', 'Server', '10:00'), row('Ravi', 'Chef', '09:00')], [], '2026-12-22')
+  const areas = staffAreas(people)!
+  const floor = areas.find((a) => a.area === 'Floor')!
+  const kitchen = areas.find((a) => a.area === 'Kitchen')!
+  // Present and late count shifts; the head count and absence come from the roster, which is absent.
+  assert.equal(floor.present, 1)
+  assert.equal(floor.staff, null)
+  assert.equal(floor.absent, null)
+  assert.equal(kitchen.present, 1)
+  assert.equal(kitchen.staff, null)
+})
+
+test('the completion warning counts only due reports and stays silent when nothing is due', () => {
+  const thresholds = { min_service_completion_pct: 80 }
+  const service = (scheduled: number, submitted: number, awaiting: number, missed: number) => ({
+    date_ist: '2026-12-22', outlet: 'Kampai', reports_scheduled: String(scheduled), submitted: String(submitted), awaiting: String(awaiting), missed: String(missed),
+  })
+  const alerts = (rows: ReturnType<typeof service>[]) => buildAlerts({
+    outletId: null, days: [], today: '2026-12-22', thresholds, ratings: [], attendance: [], service: rows,
+    margin: null, pay: null, costPerLead: null, missedReports: null, emptyNights: null,
+  } as never)
+  // 4 scheduled, 3 awaiting, so 1 due and that one is missing: a real failure, and the text must
+  // count 1 due rather than 4.
+  const kampai = alerts([service(4, 0, 3, 1)]).find((a) => a.key === 'service')
+  assert.equal(!!kampai, true)
+  assert.match(kampai!.text, /0 of 1 due/)
+  assert.match(kampai!.text, /3 still awaiting/)
+  // 1 submitted, 3 awaiting: 1 due and done, no warning.
+  assert.equal(alerts([service(4, 1, 3, 0)]).some((a) => a.key === 'service'), false)
+  // 2 due, none filed: a real failure.
+  assert.equal(alerts([service(4, 0, 2, 2)]).some((a) => a.key === 'service'), true)
 })
