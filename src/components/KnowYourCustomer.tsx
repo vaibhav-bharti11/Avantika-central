@@ -8,8 +8,9 @@ import { Card, Empty, FeedDown, LABEL, NoData, SERIF } from './ui'
 import { PANEL } from './Tiles'
 import { useLeadsCentral } from '../hooks/useLeadsCentral'
 import { useFeeds } from '../hooks/useFeeds'
+import { useSheet } from '../context/SheetContext'
 import { leadRowFor, leadValue, sharePct, sourceSplit } from '../data/leadsCentral'
-import { OUTLET_LIST, forOutlet } from '../data/feeds'
+import { OUTLET_LIST, forOutlet, outletKey } from '../data/feeds'
 import type { OutletFilter } from '../data/feeds'
 
 // Section 19: the section is Know Your Customer and it opens on the customers, not on a lock.
@@ -109,13 +110,28 @@ function Figure({ label, value, note, missing, wide }: { label: string; value: s
 function Customers({ companyId, from, to }: { companyId: CompanyId; from: string; to: string }) {
   const outlet: OutletFilter = companyId
   const feeds = useFeeds()
+  const { sys } = useSheet()
   const { snapshot, state } = useLeadsCentral(from, to)
   const row = leadRowFor(snapshot, outlet)
   const held = forOutlet(feeds.leads.rows, outlet).filter((r) => (r.date ?? '') >= from && (r.date ?? '') <= to)
+  // The daily walk-in totals the Operations tab already shows: guests on the door, and the source each
+  // was captured with. Same tab, same window, so the two screens cannot quote different guest counts
+  // for the same days. The app's own snapshot stays the source for what only it holds.
+  const walk = (sys.SysWalkinDaily ?? [])
+    .filter((r) => outletKey(r.outlet) === outlet && (r.date_ist ?? '') >= from && (r.date_ist ?? '') <= to)
+  const sheetGuests = walk.length ? walk.reduce((t, r) => t + Number(r.guests ?? 0), 0) : null
+  const SHEET_SOURCES: { key: string; label: string }[] = [
+    { key: 'src_walkin', label: 'Walk-in' }, { key: 'src_eazydiner', label: 'EazyDiner' },
+    { key: 'src_district', label: 'District' }, { key: 'src_dineout', label: 'Dineout' },
+    { key: 'src_swiggy', label: 'Swiggy' }, { key: 'src_zomato', label: 'Zomato' },
+    { key: 'src_calls', label: 'Calls' }, { key: 'src_other', label: 'Other' },
+  ]
   const appVisited = leadValue(row, 'customer_numbers_collected')
   // A check-in the dashboard holds is a guest it counted, so the sheet's row count stands in when the
   // app reports no figure for the window. It is never a zero and never a guess.
-  const visited = appVisited ?? (held.length ? held.length : null)
+  // Customers visited is the door count the Operations tab shows. Customer info collected is the app's
+  // own figure and is shown as its own line, so the two numbers are never confused for each other.
+  const visited = sheetGuests ?? appVisited ?? (held.length ? held.length : null)
   const repeat = leadValue(row, 'repeat_customers')
   const loyalty = leadValue(row, 'loyalty_members_complete')
   const loyaltyAll = leadValue(row, 'loyalty_members_total')
@@ -127,7 +143,14 @@ function Customers({ companyId, from, to }: { companyId: CompanyId; from: string
   const appSources = sourceSplit(row)
   const appKnown = appSources.filter((s) => s.count !== null)
   const sheetSources = (() => {
-    if (appKnown.length || !held.length) return []
+    if (appKnown.length) return []
+    if (walk.length) {
+      return SHEET_SOURCES
+        .map(({ key, label }) => ({ label, count: walk.reduce((t, r) => t + Number(r[key] ?? 0), 0) }))
+        .filter((s) => s.count > 0)
+        .sort((a, b) => b.count - a.count)
+    }
+    if (!held.length) return []
     const by = new Map<string, number>()
     for (const r of held) {
       const k = String(r.source ?? '').trim() || 'Not recorded'
