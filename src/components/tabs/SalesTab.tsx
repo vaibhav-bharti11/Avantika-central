@@ -31,13 +31,15 @@ export function SalesTab({ feeds, outlet, today, range }: TabProps) {
   const till = OUTLET_LIST.find((o) => o.key === outlet)?.financeId
   const noFinance = outlet !== 'all' && !till
   const sale = (p: 'today' | 'this_month') => (noFinance ? null : summarize(days, till, p, today).totalSales)
+  // Null is not zero: a day with no orders is a dash, not "0 bills".
+  const ordersInRange = noFinance ? null : summarize(days, till, { start: range.start, end: range.end, prevStart: range.start, prevEnd: range.end }, today).orders
   const shift = (n: number) => { setMonth(addDays(`${month}-15`, n * 30).slice(0, 7)); setNight(null) }
   const monthName = new Intl.DateTimeFormat('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${month}-01T00:00:00Z`))
 
   return (
     <>
       <Card title="Customer numbers collected" sub={`Distinct phone numbers first seen, ${range.when}.`} empty={feedGap(feeds.leads)}>
-        <div className="sm:max-w-xs"><Stat v={leadsOk ? collected.length.toLocaleString('en-IN') : '—'} l={`Customer numbers collected ${range.when}`} note={noFinance ? undefined : `for ${(summarize(days, till, { start: range.start, end: range.end, prevStart: range.start, prevEnd: range.end }, today).orders ?? 0).toLocaleString('en-IN')} bills`} /></div>
+        <div className="sm:max-w-xs"><Stat v={leadsOk ? collected.length.toLocaleString('en-IN') : '—'} l={`Customer numbers collected ${range.when}`} note={noFinance ? undefined : ordersInRange == null ? 'for — bills' : `for ${ordersInRange.toLocaleString('en-IN')} bills`} /></div>
         <div className="mt-4 grid gap-6 md:grid-cols-2">
           <Table head={['Outlet', 'Numbers']} rows={OUTLET_LIST.filter((o) => outlet === 'all' || o.key === outlet).map((o) => [o.label, leadsOk ? collected.filter((r) => outletKey(r.outlet_id) === o.key).length : '—'])} />
           <Table head={['Channel', 'Numbers']} rows={CHANNELS.map((c) => [c === 'Other' ? 'Other (incl. walk-in)' : c, leadsOk ? collected.filter((r) => channelOf(r.source) === c).length : '—'])} />

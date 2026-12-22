@@ -10,6 +10,8 @@ import { groupHealth } from '../hooks/useBrandHealth'
 import { zomatoSplit } from '../data/kpis'
 import { outletAlerts } from '../data/outletAlerts'
 import { useFeeds } from '../hooks/useFeeds'
+import { Phase2Lock } from './ui'
+import { MAX_TARGET, MIN_TARGET, targetInBounds } from '../data/targetBounds'
 
 const CARD = 'rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-5'
 
@@ -23,13 +25,14 @@ function Stat({ v, l, note }: { v: string; l: string; note?: string }) {
   )
 }
 
-function Card({ title, sub, children, empty, flag }: { title: string; sub: string; children?: React.ReactNode; empty?: string; flag?: string }) {
+function Card({ title, sub, children, empty, unsourced, flag }: { title: string; sub: string; children?: React.ReactNode; empty?: string; unsourced?: boolean; flag?: string }) {
   return (
     <section className={CARD}>
       <h3 className="font-['Cormorant_Garamond'] text-2xl font-bold text-[var(--ink)]">{title}</h3>
       <p className="text-xs text-[var(--ink-soft)]">{sub}</p>
-      {empty ? <p className="mt-4 rounded-xl bg-[var(--bg-soft)] px-4 py-3 text-xs text-[var(--ink-soft)]">{empty}</p> : <div className="mt-4">{children}</div>}
-      {flag && !empty && <p className="mt-3 text-[10px] text-[var(--ink-soft)]">{flag}</p>}
+      {/* No source at all takes the shared lock; an empty answer keeps its sentence. */}
+      {unsourced ? <div className="mt-4"><Phase2Lock /></div> : empty ? <p className="mt-4 rounded-xl bg-[var(--bg-soft)] px-4 py-3 text-xs text-[var(--ink-soft)]">{empty}</p> : <div className="mt-4">{children}</div>}
+      {flag && !empty && !unsourced && <p className="mt-3 text-[10px] text-[var(--ink-soft)]">{flag}</p>}
     </section>
   )
 }
@@ -59,7 +62,9 @@ function TargetForm({ outlet, current, onSaved }: { outlet: string; current?: nu
     return new Date(Date.UTC(y, m - 2 + i, 1)).toISOString().slice(0, 7)
   })
   const digits = amount.replace(/[,\s]/g, '')
-  const valid = /^\d{5,9}$/.test(digits) && Number(digits) >= 10000
+  // Exactly the server's bounds: 10,000 to 1,00,00,000.
+  const valid = targetInBounds(digits)
+  const outOfRange = digits.length > 0 && /^\d+$/.test(digits) && !valid
   const submit = async () => {
     setBusy(true)
     setMsg(null)
@@ -90,6 +95,7 @@ function TargetForm({ outlet, current, onSaved }: { outlet: string; current?: nu
             <input inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="e.g. 2500000" className="mt-1 block w-44 rounded-xl border border-[var(--line)] bg-[var(--bg)] px-3 py-2 text-sm text-[var(--ink)]" />
           </label>
           <button type="submit" disabled={!valid || busy} className="rounded-xl bg-[var(--ink)] px-4 py-2 text-xs font-semibold uppercase tracking-[0.14em] text-[var(--bg)] disabled:opacity-40">{busy ? 'Saving…' : 'Save target'}</button>
+          {outOfRange && <p className="w-full text-[10px] text-[#7a2c1c]">A target must be between {formatINR(MIN_TARGET)} and {formatINR(MAX_TARGET)}.</p>}
           <button type="button" onClick={() => { setOpen(false); setMsg(null) }} className="px-2 py-2 text-xs text-[var(--ink-soft)]">Close</button>
         </form>
       )}
@@ -175,7 +181,7 @@ export function FounderPanel({ companyId, outletId }: { companyId: CompanyId; ou
       <Card
         title="Margin, food cost, stock and purchases"
         sub="Net sales against purchases, where the purchase money goes, stock on hand and what was thrown away."
-        empty="no purchases or stock feed"
+        unsourced
       />
 
       <Card
