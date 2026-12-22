@@ -54,7 +54,7 @@ export function CompanySwitcher({
         aria-expanded={open}
       >
         <span className="hidden sm:inline-block h-2 w-2 rounded-full bg-[#ad8143]" />
-        <span className="text-[11px] font-semibold tracking-[0.04em] sm:tracking-[0.14em] uppercase truncate max-w-[7.25rem] sm:max-w-none text-[var(--ink)]">
+        <span className="text-[11px] font-semibold tracking-[0.04em] sm:tracking-[0.14em] uppercase truncate max-w-[4.5rem] sm:max-w-none text-[var(--ink)]">
           {currentLabel}
         </span>
         <svg
@@ -70,7 +70,7 @@ export function CompanySwitcher({
       </button>
 
       {open && (
-        <div className="absolute left-1/2 -translate-x-1/2 mt-2 w-72 origin-top rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-2.5 shadow-2xl z-50 animate-in fade-in zoom-in-95 duration-150 backdrop-blur-md">
+        <div className="absolute left-1/2 -translate-x-1/2 mt-2 w-[min(18rem,calc(100vw-0.75rem))] origin-top rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-2.5 shadow-2xl z-50 animate-in fade-in zoom-in-95 duration-150 backdrop-blur-md">
           <div className="px-3 py-1.5 text-[9px] font-semibold uppercase tracking-[0.24em] text-[var(--ink-faint)]">
             Primary Views
           </div>

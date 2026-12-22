@@ -55,7 +55,7 @@ export default function App() {
   })
 
   return (
-    <div className="min-h-screen flex flex-col justify-between bg-[var(--bg)]">
+    <div className="min-h-screen flex flex-col justify-between bg-[var(--bg)] overflow-x-clip">
       {/* ── Top Header matching reference ── */}
       <header className="flex items-center justify-between gap-2 px-2 sm:px-6 lg:px-10 py-5 border-b border-[var(--line)] bg-[var(--bg)] sticky top-0 z-40">
         <div className="flex items-center gap-2 sm:gap-4">
@@ -78,7 +78,7 @@ export default function App() {
         </div>
 
         {/* Center Constellation Hub Pill Dropdown */}
-        <div className="flex items-center justify-center">
+        <div className="flex min-w-0 flex-1 items-center justify-center px-1">
           <CompanySwitcher
             currentView={view}
             currentCompanyId={selectedCompanyId}
