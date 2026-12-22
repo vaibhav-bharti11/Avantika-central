@@ -36,6 +36,13 @@ export function useDialogLayer(panel: RefObject<HTMLElement | null>, onClose: ()
       const top = layers[layers.length - 1] === id
       if (e.key === 'Escape') {
         if (!top) return
+        // An open disclosure inside the dialog closes first: one Escape, one thing closed.
+        const openDetails = panel.current?.querySelector<HTMLDetailsElement>('details[open]')
+        if (openDetails) {
+          e.stopPropagation()
+          openDetails.open = false
+          return
+        }
         e.stopPropagation()
         closeFn.current()
         return

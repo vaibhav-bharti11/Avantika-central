@@ -176,7 +176,9 @@ export function PortfolioHomeView({ onSelectCompany, onOpenTopic }: { onSelectCo
       <section className={`${PANEL} p-5`}>
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 className={`${SERIF} text-2xl font-bold text-[var(--ink)]`}>Service reports</h2>
-          <span className="text-[11px] text-[var(--ink-soft)]">{when} · click a type to see who did not file</span>
+          <span className="text-[11px] text-[var(--ink-soft)]">
+            <b className="font-semibold text-[var(--ink)]">{svcTypes.reduce((t, x) => t + x.filed, 0)}</b> filed of {svcTypes.length * TILLS.length} expected · {when} · click a type to see who did not file
+          </span>
         </div>
         <div className="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-4">
           {svcTypes.map((t) => (
@@ -240,7 +242,7 @@ export function PortfolioHomeView({ onSelectCompany, onOpenTopic }: { onSelectCo
           <Photo brand="embassyC" name="Catering" />
           <div className="space-y-2 p-4">
             <div className="flex items-baseline gap-2">
-              <span className={`${SERIF} text-2xl font-bold tabular-nums text-[var(--ink)]`}>{leads.length ? enquiries.filter((r) => (r.date ?? '').startsWith(month)).length : '—'}</span>
+              <span className={`${SERIF} text-2xl font-bold tabular-nums text-[var(--ink)]`}>{enquiries.length ? enquiries.filter((r) => (r.date ?? '').startsWith(month)).length : '—'}</span>
               <span className="text-xs text-[var(--ink-soft)]">enquiries this month</span>
             </div>
             <div className="flex h-1.5 gap-0.5 overflow-hidden rounded-full bg-[var(--ring-track)]">
@@ -248,7 +250,7 @@ export function PortfolioHomeView({ onSelectCompany, onOpenTopic }: { onSelectCo
                 <div key={x.label} title={`${x.label}: ${x.count}`} style={{ flex: x.count, background: x.label === 'Booked' ? 'var(--sage)' : x.label === 'Not Interested' ? 'var(--ink-faint)' : 'var(--gold)' }} />
               ))}
             </div>
-            <p className="text-[11px] text-[var(--ink-soft)]">{enquiries.length ? `${enquiries.filter((r) => /^booked$/i.test((r.stage ?? '').trim())).length} booked of ${enquiries.length}` : '—'}</p>
+            <p className="text-[11px] text-[var(--ink-soft)]">{enquiries.length ? `${enquiries.filter((r) => /^booked$/i.test((r.stage ?? '').trim())).length} booked of ${enquiries.length}` : leads.length ? 'The enquiry workbook carries no catering rows.' : '—'}</p>
           </div>
         </button>
       </div>

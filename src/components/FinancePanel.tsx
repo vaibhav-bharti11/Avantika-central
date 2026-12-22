@@ -88,14 +88,16 @@ export function FinancePanel({ companyId, outletId, preset = 'this_month', compa
   const int = (v: number | null) => v?.toLocaleString('en-IN') ?? '—'
   const tiles: [string, string][] = compact
     ? [
-        ['Total sales today · observed', formatINR(today.totalSales)],
-        ['Total sales MTD · observed', formatINR(mtd.totalSales)],
-        ['Orders today · observed', int(today.orders)],
         ['Net sales today · before tax', formatINR(today.netSales)],
+        ['Net sales MTD · before tax', formatINR(mtd.netSales)],
+        ['Orders today · observed', int(today.orders)],
+        ['Total sales today · incl. tax', formatINR(today.totalSales)],
       ]
     : [
-        ['Total sales · Petpooja', formatINR(cur.totalSales)],
-        ['Net sales · before tax/charges', formatINR(cur.netSales)],
+        // Section 1: net leads. The tax-inclusive figure stays visible because the financials stay
+        // visible, but it is never the number the screen opens with.
+        ['Net sales · before tax', formatINR(cur.netSales)],
+        ['Total sales · incl. tax', formatINR(cur.totalSales)],
         ['Success orders · observed', int(cur.orders)],
         ['Net average order value', formatINR(cur.avgOrderValue)],
         ['Tax recorded', formatINR(cur.tax)],
