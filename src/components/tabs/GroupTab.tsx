@@ -52,7 +52,7 @@ export function GroupTab({ companyId, tab, range, onOpenFounderDesk }: { company
         <>
           <OperationsTab {...props} onOpenFounderDesk={onOpenFounderDesk} />
           {/* The green and red indicators that used to be their own tab, at the foot of Operations. */}
-          <SystemsPanel companyId={companyId} />
+          <SystemsPanel companyId={companyId} range={range} />
         </>
       )}
       {tab === 'hr' && <HrTab {...props} />}

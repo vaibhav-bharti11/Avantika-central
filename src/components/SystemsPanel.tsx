@@ -60,10 +60,16 @@ function Card({ title, sub, children, empty, asOf, source }: { title: string; su
 
 const last = <T,>(a: T[], k: number) => a.slice(Math.max(0, a.length - k))
 
-export function SystemsPanel({ companyId }: { companyId: CompanyId }) {
+export function SystemsPanel({ companyId, range }: { companyId: CompanyId; range?: { start: string; end: string; when: string } }) {
   const { sys } = useSheet()
   const outlet = OUTLET[companyId]
-  const by = (tab: string) => (sys[tab] ?? []).filter((r) => outletKey(r.outlet) === companyId).sort((a, b) => a.date_ist.localeCompare(b.date_ist))
+  // Scoped to the dates on screen. The tab is a backfill that stopped in early December, so summing it
+  // without a window showed an all-time figure as if it were this week's.
+  const all = (tab: string) => (sys[tab] ?? []).filter((r) => outletKey(r.outlet) === companyId)
+  const by = (tab: string) => all(tab)
+    .filter((r) => !range || ((r.date_ist ?? '') >= range.start && (r.date_ist ?? '') <= range.end))
+    .sort((a, b) => a.date_ist.localeCompare(b.date_ist))
+  const lastWalkAnyDay = all('SysWalkinDaily').reduce((a, r) => ((r.date_ist ?? '') > a ? r.date_ist : a), '')
   const m = useMemo(() => ({
     walk: by('SysWalkinDaily'),
     fb: by('SysFeedbackDaily'),
@@ -102,7 +108,9 @@ export function SystemsPanel({ companyId }: { companyId: CompanyId }) {
       </p>
       {isEmbassyRestaurant(companyId) && !m.att.length && !m.svc.length && !m.walk.length && <p className="text-xs text-[var(--crimson)]">{splitNote('Each group app')}</p>}
       <div className="grid gap-6 lg:grid-cols-2">
-        <Card title="Walk-in guests" source="leads" sub="Guest check-ins from the walk-in leads app" asOf={asOf(m.walk)} empty={m.walk.length ? undefined : 'No walk-in data in the sheet yet.'}>
+        <Card title="Walk-in guests" source="leads" sub="Guest check-ins from the walk-in leads app" asOf={asOf(m.walk)} empty={m.walk.length ? undefined : lastWalkAnyDay
+          ? `The dashboard's copy of the walk-in tab holds no ${outlet} row for ${range?.when ?? 'these dates'}. Its last row for this outlet is ${lastWalkAnyDay}, so nothing here is presented as current.`
+          : 'No walk-in data in the sheet yet.'}>
           <div className="grid grid-cols-3 gap-3">
             <Stat v={String(walkTotal)} l="Guests recorded" />
             <Stat v={String(sum(w14, 'guests'))} l="Last 14 active days" />

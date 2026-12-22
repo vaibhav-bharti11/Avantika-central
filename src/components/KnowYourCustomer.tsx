@@ -250,7 +250,7 @@ function Customers({ companyId, from, to }: { companyId: CompanyId; from: string
         title="Where customers come from"
         sub="Every check-in in the window, by the source it was captured with."
         source="leads"
-        empty={known.length ? undefined : 'Neither the leads app nor the dashboard copy of the leads sheet holds a source for this window.'}
+        empty={known.length ? undefined : 'The leads app does not report a source on its current contract, and the dashboard\u2019s copy of the walk-in tab holds no row for this outlet in this window.'}
       >
         <ul className="space-y-2">
           {sources.map((s) => {
