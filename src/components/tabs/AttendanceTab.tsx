@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useSheet } from '../../context/SheetContext'
 import { RESTAURANTS, datesBetween, namesWith, personDays, rangeCounts, shortDate } from '../../data/feeds'
 import { heading } from '../../data/topRange'
-import { Card, Table, feedGap, Phase2Lock } from '../ui'
+import { Card, Table, feedDown, feedGap, Phase2Lock } from '../ui'
 import { Ring } from '../visuals'
 import { StaffAreas } from '../StaffAreas'
 import { ViewToggle } from '../ViewToggle'
@@ -65,7 +65,7 @@ export function AttendanceTab({ feeds, outlet, today, range }: TabProps) {
         )}
       </Card>
 
-      <Card title={`Absent ${range.when}`} sub="Marked absent, or on the roster with no clock-in." empty={attGap ?? (absent.length ? undefined : mine.length ? 'Nobody is absent in these rows.' : undefined)}>
+      <Card title={`Absent ${range.when}`} sub="Marked absent, or on the roster with no clock-in." gap={feedDown(feeds.attendance)} empty={attGap ?? (absent.length ? undefined : mine.length ? 'Nobody is absent in these rows.' : undefined)}>
         <div className="grid gap-3 md:grid-cols-2">
           {outlets.filter((o) => absent.some((p) => p.outlet === o.key)).map((o) => (
             <div key={o.key} className="rounded-2xl bg-[var(--bg-soft)] px-4 py-3 text-xs text-[var(--ink-soft)]">

@@ -31,7 +31,7 @@ export function Phase2Lock({ children }: { children?: ReactNode }) {
   )
 }
 
-export function Card({ title, sub, empty, children, right }: { title: string; sub: string; empty?: string; children?: ReactNode; right?: ReactNode }) {
+export function Card({ title, sub, empty, gap, children, right }: { title: string; sub: string; empty?: string; gap?: string; children?: ReactNode; right?: ReactNode }) {
   return (
     <section className={`${CARD} min-w-0`}>
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -41,9 +41,10 @@ export function Card({ title, sub, empty, children, right }: { title: string; su
         </div>
         {right}
       </div>
-      {/* A block with no source is locked, never described: real data where a source exists, the phase 2
-          lock where it does not, and nothing in between. */}
-      <div className="mt-4">{empty ? <Phase2Lock>{children}</Phase2Lock> : children}</div>
+      {/* A source that exists but is not answering is a different thing from a source that does not
+          exist yet: the first says so in words, the second takes the phase 2 lock. Neither asks the
+          reader for a tab. */}
+      <div className="mt-4">{gap ? <FeedDown>{gap}</FeedDown> : empty ? <Phase2Lock>{children}</Phase2Lock> : children}</div>
     </section>
   )
 }
@@ -54,6 +55,26 @@ export function Card({ title, sub, empty, children, right }: { title: string; su
  */
 export function feedGap(feed: { state: FeedState; rows: unknown[] }): string | undefined {
   return feed.state === 'loading' ? 'Loading…' : undefined
+}
+
+/**
+ * A source that is configured but not answering. Deliberately not the phase 2 lock: a broken feed
+ * must not read as work that has not been built.
+ */
+export function FeedDown({ children }: { children?: ReactNode }) {
+  return (
+    <div className="relative min-h-[120px]">
+      <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 rounded-2xl bg-[var(--bg-soft)] p-4 text-center">
+        <span className="rounded-full border border-[var(--line)] bg-[var(--surface)] px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.2em] text-[var(--crimson)]">Source not answering</span>
+        <p className="max-w-sm text-xs text-[var(--ink-soft)]">{children}</p>
+      </div>
+    </div>
+  )
+}
+
+/** The sentence a block shows when its feed errored, as opposed to a source that does not exist. */
+export function feedDown(feed: { state: FeedState }): string | undefined {
+  return feed.state === 'error' ? 'The source is not answering right now, so this block is blank rather than a zero.' : undefined
 }
 
 export function Stat({ v, l, note }: { v: string; l: string; note?: string }) {

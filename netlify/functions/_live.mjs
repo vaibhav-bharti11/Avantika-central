@@ -60,10 +60,20 @@ async function getJson(url, headers) {
   return response.json()
 }
 
+/**
+ * The attendance app mounts its central snapshot under /api: GET <base>/api/central/snapshot.
+ * A base that already ends in /api is accepted too, so either shape of the setting works.
+ */
+export function geoSnapshotUrl(from, to) {
+  const base = geoBase()
+  const path = /\/api$/.test(base) ? '/central/snapshot' : '/api/central/snapshot'
+  return `${base}${path}?from=${from}&to=${to}`
+}
+
 /** The attendance app's own snapshot for a window, or null when it is not configured. */
 async function geoSnapshot(from, to) {
   if (!geoConfigured()) return null
-  return getJson(`${geoBase()}/central/snapshot?from=${from}&to=${to}`, {
+  return getJson(geoSnapshotUrl(from, to), {
     authorization: `Bearer ${geoToken()}`,
     accept: 'application/json',
   })
