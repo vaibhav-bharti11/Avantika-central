@@ -9,7 +9,7 @@ import { PANEL } from './Tiles'
 import { useLeadsCentral } from '../hooks/useLeadsCentral'
 import { useFeeds } from '../hooks/useFeeds'
 import { useSheet } from '../context/SheetContext'
-import { leadRowFor, leadValue, sharePct, sourceSplit } from '../data/leadsCentral'
+import { leadRowFor, leadValue, sharePct, sourceSplit, sumDays } from '../data/leadsCentral'
 import { leadsSentence, leadsVerdict } from '../data/leadsSource'
 import { OUTLET_LIST, forOutlet, outletKey } from '../data/feeds'
 import type { OutletFilter } from '../data/feeds'
@@ -132,11 +132,15 @@ function Customers({ companyId, from, to }: { companyId: CompanyId; from: string
   // app reports no figure for the window. It is never a zero and never a guess.
   // Customers visited is the door count the Operations tab shows. Customer info collected is the app's
   // own figure and is shown as its own line, so the two numbers are never confused for each other.
-  const visited = sheetGuests ?? appVisited ?? (held.length ? held.length : null)
+  // The app publishes guests per day and not in its totals aggregate, so the window's guests are the
+  // sum of its day rows. That is the number the Operations tab shows, and the number a reader means by
+  // customers visited. Customer info collected stays the app's own separate figure.
+  const appGuests = sumDays(snapshot, outlet, 'walkin_guests')
+  const visited = appGuests ?? sheetGuests ?? appVisited ?? (held.length ? held.length : null)
   // Repeat guests is the same measure the Operations card shows; where the app does not report it, the
   // tab's own repeat_guests answers for the same window rather than this screen saying No data while
   // another shows a percentage for the same days.
-  const repeat = leadValue(row, 'repeat_customers')
+  const repeat = sumDays(snapshot, outlet, 'repeat_guests') ?? leadValue(row, 'repeat_customers')
     ?? (walk.length ? walk.reduce((t, r) => t + Number(r.repeat_guests ?? 0), 0) : null)
   const loyalty = leadValue(row, 'loyalty_members_complete')
   const loyaltyAll = leadValue(row, 'loyalty_members_total')
@@ -250,7 +254,7 @@ function Customers({ companyId, from, to }: { companyId: CompanyId; from: string
         title="Where customers come from"
         sub="Every check-in in the window, by the source it was captured with."
         source="leads"
-        empty={known.length ? undefined : 'The leads app does not report a source on its current contract, and the dashboard\u2019s copy of the walk-in tab holds no row for this outlet in this window.'}
+        empty={known.length ? undefined : 'The walk-in app does not report a channel split: its snapshot carries guests per day but no source breakdown, and the dashboard\u2019s copy of the walk-in tab holds no row for this outlet in this window.'}
       >
         <ul className="space-y-2">
           {sources.map((s) => {

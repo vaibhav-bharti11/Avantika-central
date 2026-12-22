@@ -111,6 +111,20 @@ export async function fetchLeadsCentral(from: string, to: string, fetcher: typeo
 
 export const leadValue = (row: LeadRow | null | undefined, key: LeadKey): number | null => row?.metrics[key] ?? null
 
+/**
+ * A figure summed over the app's own day rows for one outlet.
+ *
+ * The app publishes walk-ins, guests and repeat guests per day and leaves them out of its totals
+ * aggregate, so reading only the totals makes a real number look absent. Days the app did not report
+ * are simply not in the list; a window with no day rows returns null, never zero.
+ */
+export function sumDays(snapshot: LeadsSnapshot | null, outlet: OutletFilter, key: LeadKey): number | null {
+  if (!snapshot) return null
+  const rows = snapshot.days.filter((d) => leadOutletKey(d.outlet) === outlet)
+  const vals = rows.map((d) => d.metrics[key]).filter((v): v is number => typeof v === 'number')
+  return vals.length ? vals.reduce((a, b) => a + b, 0) : null
+}
+
 /** The row for one outlet, or for all of them. Never a sum of the outlet rows. */
 export function leadRowFor(snapshot: LeadsSnapshot | null, outlet: OutletFilter): LeadRow | null {
   if (!snapshot) return null
