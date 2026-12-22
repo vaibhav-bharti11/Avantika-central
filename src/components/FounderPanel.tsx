@@ -1,11 +1,11 @@
 import { useMemo, useState } from 'react'
 import type { CompanyId } from '../data/types'
-import { forOutlet } from '../data/feeds'
+import { forOutlet, outletKey } from '../data/feeds'
 import { channelSplit, formatINR, istToday, outletFor, periodFor } from '../data/sheet'
 import type { SheetRow } from '../data/sheet'
 import { useSheet } from '../context/SheetContext'
 import { saveTarget, useFounderData } from '../hooks/useFounderData'
-import { THRESHOLD_KEYS, num, pacing, parseThresholds, ratingViews, REVIEW_BUSINESS } from '../data/founder'
+import { THRESHOLD_KEYS, marginAfterPurchases, num, pacing, parseThresholds, payables, ratingViews, REVIEW_BUSINESS } from '../data/founder'
 import { groupHealth } from '../hooks/useBrandHealth'
 import { zomatoSplit } from '../data/kpis'
 import { outletAlerts } from '../data/outletAlerts'
@@ -132,6 +132,27 @@ export function FounderPanel({ companyId, outletId }: { companyId: CompanyId; ou
     }
   }, [f, days, channels, outlet, companyId, today, per.start, per.end])
 
+  /* A limit whose source is missing cannot fire, and a silent check reads as all clear. So say which
+     ones are not running, and why, next to the limit itself. */
+  const limitGap = (key: string) => {
+    const svc = feeds.reports.rows.length > 0
+    switch (key) {
+      case 'sales_drop_pct': return days.length ? '' : ' — not running: no finance days'
+      case 'min_google_rating': return m.ratings.length ? '' : ' — not running: no rating rows'
+      case 'max_absent_pct':
+        return (sys.SysAttendanceDaily ?? []).some((r) => outletKey(r.outlet) === companyId && String(r.absent ?? '').trim() !== '')
+          ? ''
+          : ' — not running: no closed day with an absence figure'
+      case 'min_service_completion_pct': return svc ? '' : ' — not running: no service report rows'
+      case 'max_purchase_pct': return outlet && marginAfterPurchases(f.purchases, days, outlet)?.coverageOk ? '' : ' — not running: purchase data is older than the sales window'
+      case 'max_open_payables': return outlet && payables(f.purchases, f.suppliers, outlet) ? '' : ' — not running: no supplier balances for this business'
+      case 'max_cost_per_lead': return feeds.leads.rows.length && feeds.spend.rows.length ? '' : ' — not running: no leads or marketing spend'
+      case 'max_missed_reports_7d': return svc ? '' : ' — not running: no service report rows'
+      case 'max_empty_event_nights_7d': return feeds.events.rows.length ? '' : ' — not running: no events source'
+      default: return ''
+    }
+  }
+
   const alerts = outletAlerts(companyId, { founder: f, days, sys, today, spend: feeds.spend.rows, leads: feeds.leads.rows, events: feeds.events.rows, service: feeds.reports.rows })
   const noFin = !outlet
   const zomato = zomatoSplit(groupHealth(forOutlet(feeds.health.rows, companyId), 'channel'))
@@ -156,7 +177,8 @@ export function FounderPanel({ companyId, outletId }: { companyId: CompanyId; ou
           <p className="rounded-xl bg-[var(--bg-soft)] px-4 py-3 text-xs text-[var(--ink-soft)]">Nothing flagged on the checks that can run.</p>
         )}
         <p className="mt-4 text-[10px] uppercase tracking-[0.14em] text-[var(--ink-faint)]">Set limits</p>
-        <Rows rows={THRESHOLD_KEYS.map((k) => [k.label, m.thr[k.key] != null ? `${m.thr[k.key]} ${k.unit}` : 'not set'])} />
+        <Rows rows={THRESHOLD_KEYS.map((k) => [k.label, `${m.thr[k.key] != null ? `${m.thr[k.key]} ${k.unit}` : 'not set'}${limitGap(k.key)}`])} />
+        <p className="mt-2 text-[10px] text-[var(--ink-faint)]">A limit marked “not running” has no source to check against yet, so it is not saying all is well.</p>
       </Card>
 
       <Card
