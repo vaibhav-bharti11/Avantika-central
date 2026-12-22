@@ -83,9 +83,8 @@ export function SystemsPanel({ companyId }: { companyId: CompanyId }) {
   const src = [['Walk-in', 'src_walkin'], ['District', 'src_district'], ['EazyDiner', 'src_eazydiner'], ['Dineout', 'src_dineout'], ['Other / unknown', 'src_other']].map(([l, c]) => [l, sum(m.walk, c)] as const).filter(([, v]) => v > 0)
   const fbN = sum(m.fb, 'responses')
   const fbAvg = fbN ? m.fb.reduce((t, r) => t + n(r.avg_rating) * n(r.responses), 0) / fbN : 0
-  const a14 = last(m.att, 14)
-  const a7 = last(m.att, 7)
-  const attRate = pct(sum(a7, 'present'), sum(a7, 'staff_total'))
+
+
   const today = istToday()
   const svcDone = m.svc.filter((r) => r.date_ist < today && n(r.awaiting) === 0 && n(r.submitted) + n(r.missed) > 0)
   const s7 = last(svcDone, 7)
@@ -125,20 +124,7 @@ export function SystemsPanel({ companyId }: { companyId: CompanyId }) {
           <p className="mt-3 text-[10px] text-[var(--ink-faint)]">Small sample: treat the average as a hint, not a trend.</p>
         </Card>
 
-        <Card title="Staff attendance" source="geo" sub="Clock-ins from GeoAttend" asOf={asOf(m.att)} empty={m.att.length ? undefined : outlet === 'Basque' ? 'Basque has no outlet in GeoAttend yet, so there is no attendance data.' : 'No attendance data in the sheet yet.'}>
-          <div className="grid grid-cols-3 gap-3">
-            <Stat v={a7.length ? String(n(a7[a7.length - 1].staff_total)) : '—'} l="Staff on roster" />
-            <Stat v={a7.length ? String(n(a7[a7.length - 1].present)) : '—'} l={`Present ${a7.length ? a7[a7.length - 1].date_ist.slice(5) : ''}`} />
-            <Stat v={attRate === null ? '—' : `${attRate}%`} l="7-day attendance" />
-          </div>
-          <Bars points={a14.map((r) => ({ d: r.date_ist, v: n(r.present) }))} max={Math.max(...a14.map((r) => n(r.staff_total)), 1)} label="Staff present per day" />
-          <ul className="mt-3 space-y-1 text-xs text-[var(--ink-soft)]">
-            {a7.length > 0 && (
-              <li className="flex justify-between"><span>not marked on {a7[a7.length - 1].date_ist.slice(5)} (no clock-in)</span><span>{String(a7[a7.length - 1].absent ?? '').trim() === '' ? '—' : n(a7[a7.length - 1].absent)}</span></li>
-            )}
-            {snap('attendance').map((r) => (<li key={r.metric} className="flex justify-between"><span>{r.metric.replace(/_/g, ' ')}</span><span>{r.value}</span></li>))}
-          </ul>
-        </Card>
+        
 
         <Card title="Service reports" source="service" sub="Manager reports from the service app" asOf={asOf(m.svc)} empty={m.svc.length ? undefined : 'No service-report data in the sheet yet.'}>
           <div className="grid grid-cols-3 gap-3">

@@ -78,11 +78,12 @@ export function GlobalAdminDashboard({ onSelectCompany, onBackToConstellation }:
 
         <section className="ac-neo ac-frame px-6 py-6 sm:px-8" style={{ '--r': '32px', '--acc': 'var(--gold)' } as CSSProperties}>
           <Corners />
-          <p className={`${LABEL} text-center`}>Total sales including tax, {when}</p>
-          <p className={`${SERIF} ac-gilt mt-1 text-center text-4xl font-semibold sm:text-6xl`}>{selling.length ? inr(total) : '—'}</p>
-          {/* Section 14: total sales and total net sales, excluding tax. Nothing else on this block. */}
+          {/* Section 14: total sales and total net sales, excluding tax. Net leads; gross stays visible
+              underneath as the secondary line. */}
+          <p className={`${LABEL} text-center`}>Net sales excluding tax, {when}</p>
+          <p className={`${SERIF} ac-gilt mt-1 text-center text-4xl font-semibold sm:text-6xl`}>{netTotal === null ? '—' : inr(netTotal)}</p>
           <p className="mt-2 text-center text-xs text-[var(--ink-soft)]">
-            Net sales excluding tax <b className="text-[var(--ink)]">{netTotal === null ? '—' : inr(netTotal)}</b>
+            Total sales including tax <b className="text-[var(--ink)]">{selling.length ? inr(total) : '—'}</b>
           </p>
           {total > 0 && (
             <>

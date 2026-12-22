@@ -32,19 +32,13 @@ export function useDialogLayer(panel: RefObject<HTMLElement | null>, onClose: ()
     const nodes = () => Array.from(panel.current?.querySelectorAll<HTMLElement>(FOCUSABLE) ?? []).filter((n) => n.offsetParent !== null)
     const first = nodes()[0]
     ;(first ?? panel.current)?.focus?.()
-    // Capture phase: a select that stops propagation on Escape must still get the first Escape.
-    const captureEscape = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return
-      if (layers[layers.length - 1] !== id) return
-      const open = document.querySelector('[aria-expanded="true"][aria-haspopup="listbox"], [aria-expanded="true"][role="combobox"]')
-      if (open) e.stopPropagation()
-    }
-    document.addEventListener('keydown', captureEscape, true)
     const keys = (e: KeyboardEvent) => {
       const top = layers[layers.length - 1] === id
       if (e.key === 'Escape') {
         if (!top) return
-        // An open disclosure inside the dialog closes first: one Escape, one thing closed.
+        // One Escape, one thing closed: an open listbox inside the panel takes the key first.
+        const openList = panel.current?.querySelector('[aria-expanded="true"][aria-haspopup="listbox"], [aria-expanded="true"][role="combobox"]')
+        if (openList) return
         const openDetails = panel.current?.querySelector<HTMLDetailsElement>('details[open]')
         if (openDetails) {
           e.stopPropagation()
@@ -67,7 +61,6 @@ export function useDialogLayer(panel: RefObject<HTMLElement | null>, onClose: ()
     }
     document.addEventListener('keydown', keys, true)
     return () => {
-      document.removeEventListener('keydown', captureEscape, true)
       document.removeEventListener('keydown', keys, true)
       const at = layers.lastIndexOf(id)
       if (at >= 0) layers.splice(at, 1)

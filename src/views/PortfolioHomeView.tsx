@@ -84,9 +84,10 @@ export function PortfolioHomeView({ onSelectCompany, onOpenTopic }: { onSelectCo
     const awaiting = TILLS.filter((o) => inRange(o, /^awaiting$/i))
     // An open day has not been missed: it is still waiting. Only a real miss turns a tile red, or the
     // card cries wolf every night and stops meaning anything.
+    const asked = TILLS.filter((o) => feeds.reports.rows.some((r) => r.report === type && r.date >= start && r.date <= end && outletKey(r.outlet_id) === o.key)).length
     const anyRow = filed.length + missed.length + awaiting.length > 0
     const tone = !anyRow ? 'none' : filed.length === TILLS.length ? 'done' : missed.length ? 'missed' : 'waiting'
-    return { type, filed: filed.length, missed: missed.length, awaiting: awaiting.length, tone, of: TILLS.length, missing: TILLS.filter((o) => !filed.includes(o)) }
+    return { type, filed: filed.length, missed: missed.length, awaiting: awaiting.length, tone, of: TILLS.length, asked, missing: TILLS.filter((o) => !filed.includes(o)) }
   })
 
   const flags = OUTLET_LIST.flatMap((o) =>
@@ -142,8 +143,7 @@ export function PortfolioHomeView({ onSelectCompany, onOpenTopic }: { onSelectCo
           {target === 0 && (
             <p className="mt-4 rounded-2xl bg-[var(--bg-soft)] px-4 py-3 text-xs text-[var(--ink-soft)]">
               No target is set for {new Intl.DateTimeFormat('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${today.slice(0, 7)}-01T00:00:00Z`))} for any of the four restaurants, so there is no achievement,
-              projected month end or required run rate to show. Set a target on the Founder Desk and this card fills
-              in for all four at once.
+              projected month end or required run rate to show. The card fills when a target is set for the month.
             </p>
           )}
           {target > 0 && (
@@ -196,13 +196,14 @@ export function PortfolioHomeView({ onSelectCompany, onOpenTopic }: { onSelectCo
           <h2 className={`${SERIF} text-2xl font-bold text-[var(--ink)]`}>Service reports</h2>
           <span className="text-[11px] text-[var(--ink-soft)]">
             {feeds.reports.state === 'ok' ? (
-              <><b className="font-semibold text-[var(--ink)]">{svcTypes.reduce((t, x) => t + x.filed, 0)}</b> filed of {svcTypes.length * TILLS.length} expected · {when} · click a type to see who did not file</>
+              <><b className="font-semibold text-[var(--ink)]">{svcTypes.reduce((t, x) => t + x.filed, 0)}</b> filed of {svcTypes.reduce((t, x) => t + x.asked, 0)} the app asked for · {when} · click a type to see who did not file</>
             ) : (
               <>No service report source, {when}</>
             )}
           </span>
         </div>
-        {feeds.reports.state !== 'ok' && (
+        {feeds.reports.state === 'loading' && <p className="mt-3 text-xs text-[var(--ink-soft)]">Reading the service report app…</p>}
+        {(feeds.reports.state === 'error' || feeds.reports.state === 'not_configured' || feeds.reports.state === 'no_tab') && (
           <div className="mt-3">
             <NoData>
               {feeds.reports.state === 'error'
@@ -211,7 +212,7 @@ export function PortfolioHomeView({ onSelectCompany, onOpenTopic }: { onSelectCo
             </NoData>
           </div>
         )}
-        <div className={`mt-3 grid grid-cols-2 gap-3 lg:grid-cols-4 ${feeds.reports.state !== 'ok' ? 'hidden' : ''}`}>
+        <div className={`mt-3 grid grid-cols-2 gap-3 lg:grid-cols-4 ${feeds.reports.state === 'ok' ? '' : 'hidden'}`}>
           {svcTypes.map((t) => (
             <button
               key={t.type}
@@ -282,7 +283,13 @@ export function PortfolioHomeView({ onSelectCompany, onOpenTopic }: { onSelectCo
                 <div key={x.label} title={`${x.label}: ${x.count}`} style={{ flex: x.count, background: x.label === 'Booked' ? 'var(--sage)' : x.label === 'Not Interested' ? 'var(--ink-faint)' : 'var(--gold)' }} />
               ))}
             </div>
-            <p className="text-[11px] text-[var(--ink-soft)]">{enquiries.length ? `${enquiries.filter((r) => /^booked$/i.test((r.stage ?? '').trim())).length} booked of ${enquiries.length}` : leads.length ? 'The enquiry workbook carries no catering rows.' : '—'}</p>
+            <p className="text-[11px] text-[var(--ink-soft)]">
+              {enquiries.length
+                ? `${enquiries.filter((r) => /^booked$/i.test((r.stage ?? '').trim())).length} booked of ${enquiries.length}`
+                : feeds.leads.state === 'ok'
+                  ? 'The enquiry workbook carries no catering rows.'
+                  : 'The enquiry workbook is not connected, so there are no catering enquiries to show.'}
+            </p>
           </div>
         </button>
       </div>

@@ -124,7 +124,8 @@ async function serviceCounts(from, to) {
       })
       // One outlet failing is not the card failing: it is left out, and the rest still answer.
       if (!response.ok) { failed += 1; continue }
-      const rows = await response.json()
+      let rows
+      try { rows = await response.json() } catch { failed += 1; continue }
       out.push({ restaurant, date, rows: Array.isArray(rows) ? rows : [] })
     }
   }

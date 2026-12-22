@@ -341,8 +341,6 @@ export function buildAlerts(i: AlertInput): Alert[] {
       const recentPartial = mine.filter((d) => d.partial && d.date >= new Date(Date.parse(i.today) - 14 * 864e5).toISOString().slice(0, 10)).length
       if (recentPartial) out.push({ key: 'partial', severity: 'info', text: `${recentPartial} of the last 14 days are flagged partial, so sales are understated on them.` })
     }
-    if (i.margin && Math.round((Date.parse(i.today) - Date.parse(i.margin.end)) / 864e5) > 7)
-      out.push({ key: 'stale-purchases', severity: 'info', text: `Purchase data ends ${i.margin.end}, so margin after purchases is not current.` })
   }
   // APC: the latest complete day with a cover count, against the limit he set. A day with no cover
   // count cannot be judged, so it is skipped rather than read as zero.

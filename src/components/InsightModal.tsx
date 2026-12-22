@@ -90,7 +90,12 @@ export function useTopics(scope: OutletFilter, choice: RangeChoice = { preset: '
   const vsBefore = sold !== null && soldBefore ? Math.round((100 * (sold - soldBefore)) / soldBefore) : null
   const targetRows = till.map((o) => ({ o, p: pacing(founder.targets, days, o.financeId, end) })).filter((x) => x.p)
   const orderCount = total(ranged.map((x) => x.s.orders))
-  const apc = sold !== null && orderCount ? sold / orderCount : null
+  // APC is net sales over covers, the same arithmetic as the hub card that opens this drawer. Only
+  // days that carry a cover count go in on both sides, so the ratio cannot be flattered by a day
+  // without one. The bills figure stays where it belongs, as average order.
+  const covers = total(ranged.map((x) => x.s.covers))
+  const coveredNet = total(ranged.map((x) => x.s.coveredNet))
+  const apc = coveredNet !== null && covers ? coveredNet / covers : null
   const kpi = useKpiTargets(till[0]?.financeId ?? '')
   const collected = ranged.map(({ o, s }) => {
     const pct = kpi.of(o.financeId).customer_info_pct
@@ -193,7 +198,8 @@ export function useTopics(scope: OutletFilter, choice: RangeChoice = { preset: '
               : null}
             <div className={`grid grid-cols-2 gap-3 ${byOutlet ? 'mt-3' : ''}`}>
               <Stat v={(orderCount ?? 0).toLocaleString('en-IN')} l="Orders" />
-              <Stat v={inr(apc)} l="APC" note="Average cost per customer: net sales divided by bills" />
+              <Stat v={sold !== null && orderCount ? inr(sold / orderCount) : '—'} l="Average order" note="Net sales divided by bills" />
+              <Stat v={inr(apc)} l="APC" note="Net sales divided by guests on the bill" />
             </div>
           </Card>
           <div className="md:col-span-2"><IncidentsCard rows={feeds.reports.rows} outlets={floor} scope={scope} start={start} end={end} when={when} empty={feedGap(feeds.reports)} /></div>
