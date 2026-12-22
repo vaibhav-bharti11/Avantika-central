@@ -7,8 +7,9 @@ import { saveKpiTarget, useKpiTargets } from '../hooks/useKpiTargets'
 import { Card, Empty, FeedDown, LABEL, NoData, SERIF } from './ui'
 import { PANEL } from './Tiles'
 import { useLeadsCentral } from '../hooks/useLeadsCentral'
+import { useFeeds } from '../hooks/useFeeds'
 import { leadRowFor, leadValue, sharePct, sourceSplit } from '../data/leadsCentral'
-import { OUTLET_LIST } from '../data/feeds'
+import { OUTLET_LIST, forOutlet } from '../data/feeds'
 import type { OutletFilter } from '../data/feeds'
 
 // Section 19: the section is Know Your Customer and it opens on the customers, not on a lock.
@@ -107,6 +108,7 @@ function Figure({ label, value, note, missing, wide }: { label: string; value: s
  */
 function Customers({ companyId, from, to }: { companyId: CompanyId; from: string; to: string }) {
   const outlet: OutletFilter = companyId
+  const feeds = useFeeds()
   const { snapshot, state } = useLeadsCentral(from, to)
   const row = leadRowFor(snapshot, outlet)
   const visited = leadValue(row, 'customer_numbers_collected')
@@ -120,14 +122,40 @@ function Customers({ companyId, from, to }: { companyId: CompanyId; from: string
   const bucketTotal = known.length ? known.reduce((t, s) => t + (s.count ?? 0), 0) : null
   const where = OUTLET_LIST.find((o) => o.key === outlet)?.label ?? 'the group'
 
+  // The same source answers on Operations and Brand Health through the sheet copy. This section must
+  // not call it dead on its own: when the app does not answer, it counts what the dashboard holds and
+  // says so, and leaves the two figures that live only in the app blank rather than zero.
   if (state === 'not_configured' || state === 'error') {
+    const held = forOutlet(feeds.leads.rows, outlet).filter((r) => (r.date ?? '') >= from && (r.date ?? '') <= to)
+    if (!held.length) {
+      return (
+        <Card title="Customers" sub={`${where}, ${from} to ${to}.`} source="leads">
+          <FeedDown label={state === 'not_configured' ? 'Source not connected' : 'Source not answering'}>
+            {state === 'not_configured'
+              ? 'Know Your Customer reads the walk-in leads software, which is not connected to this dashboard yet, and the dashboard holds no copy of the leads sheet for this window either, so there is no customer figure to show.'
+              : 'The walk-in leads software is not answering right now, and the dashboard holds no copy of the leads sheet for this window either, so these figures are blank rather than zero.'}
+          </FeedDown>
+        </Card>
+      )
+    }
+    const named = held.filter((r) => String(r.name ?? '').trim()).length
+    const bySource = new Map<string, number>()
+    for (const r of held) {
+      const k = String(r.source ?? '').trim() || 'Not recorded'
+      bySource.set(k, (bySource.get(k) ?? 0) + 1)
+    }
     return (
       <Card title="Customers" sub={`${where}, ${from} to ${to}.`} source="leads">
-        <FeedDown label={state === 'not_configured' ? 'Source not connected' : 'Source not answering'}>
-          {state === 'not_configured'
-            ? 'Know Your Customer reads the walk-in leads software, which is not connected to this dashboard yet, so there is no customer figure to show.'
-            : 'The walk-in leads software is not answering right now, so these figures are blank rather than zero.'}
-        </FeedDown>
+        <p className="mb-3 text-xs text-[var(--ink-soft)]">
+          {state === 'not_configured' ? 'The walk-in leads app is not connected to this dashboard.' : 'The walk-in leads app is not answering right now.'}{' '}
+          These figures are counted from the dashboard's own copy of the leads sheet: <b className="text-[var(--ink)]">{held.length.toLocaleString('en-IN')}</b> check-ins in the window,{' '}
+          <b className="text-[var(--ink)]">{named.toLocaleString('en-IN')}</b> of them named. Repeat customers and loyalty members live only in the app, so they are blank here rather than zero.
+        </p>
+        <ul className="space-y-1 text-xs text-[var(--ink)]">
+          {[...bySource].sort((a, b) => b[1] - a[1]).map(([k, v]) => (
+            <li key={k} className="flex items-center justify-between gap-3"><span>{k}</span><span className="tabular-nums">{v.toLocaleString('en-IN')}</span></li>
+          ))}
+        </ul>
       </Card>
     )
   }

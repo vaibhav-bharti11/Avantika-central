@@ -27,6 +27,11 @@ const OUTLETS = {
   EMBASSYELAN: 'embassy-elan',
   BASQUE: 'basque',
   EMBASSYRESTAURANT: 'embassy-restaurant',
+  // The snapshot names the Vasant Kunj restaurant "Embassy2" internally while it shows it as
+  // "Embassy Vasant Kunj". Without these two keys its 230 rows of attendance mapped to nothing and
+  // every per-outlet figure for that restaurant was short by them.
+  EMBASSY2: 'vasantkunj',
+  EMBASSYVASANTKUNJ: 'vasantkunj',
   EMBASSYCATERING: 'embassy-catering',
 }
 
@@ -143,8 +148,16 @@ export async function liveFeed(tab, req) {
   if (req.method !== 'GET') return null
   if (!sessionValid(req)) return json({ error: 'unauthorized' }, 401)
 
-  const to = addDays(istDate(), 7)   // leaves and roster can sit in the near future
-  const from = addDays(istDate(), -WINDOW_DAYS)
+  // A caller that asks for a window gets that window, so a dated card and a ranged card read the same
+  // rows. Without one, the feed serves the wider window the tabs need: leaves and roster sit in the
+  // near future, attendance and reports run back six weeks.
+  const q = new URL(req.url).searchParams
+  const qFrom = (q.get('from') || '').trim()
+  const qTo = (q.get('to') || '').trim()
+  const asked = /^\d{4}-\d{2}-\d{2}$/.test(qFrom) && /^\d{4}-\d{2}-\d{2}$/.test(qTo) && qTo >= qFrom
+    && (Date.parse(qTo) - Date.parse(qFrom)) / 864e5 <= 400
+  const to = asked ? qTo : addDays(istDate(), 7)
+  const from = asked ? qFrom : addDays(istDate(), -WINDOW_DAYS)
 
   if (tab === 'HRAttendance') {
     if (!geoConfigured()) return null
@@ -214,9 +227,12 @@ export async function liveFeed(tab, req) {
 
   if (tab === 'ServiceReports') {
     if (!serviceConfigured()) return null
-    const today = istDate()
+    // Same rule as the rest of this function: the asked window when there is one, otherwise the tab's
+    // own. A report is never counted outside the dates the caller is looking at.
+    const end = asked ? to : istDate()
+    const start = asked ? from : addDays(istDate(), -WINDOW_DAYS)
     let counted
-    try { counted = await serviceCounts(addDays(today, -WINDOW_DAYS), today) } catch { return json({ error: 'upstream' }, 502) }
+    try { counted = await serviceCounts(start, end) } catch { return json({ error: 'upstream' }, 502) }
     const rows = []
     for (const day of counted) {
       for (const t of day.rows) {
