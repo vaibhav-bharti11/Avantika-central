@@ -45,7 +45,7 @@ export function OperationsTab({ feeds, outlet, today, range, onOpenFounderDesk }
   const managers = forOutlet(feeds.attendance.rows, outlet).filter((r) => /manager/i.test(r.role ?? '') && r.staff_name)
   const managerKeys = [...new Set(managers.map((r) => `${outletKey(r.outlet_id)}|${r.staff_name.trim()}`))]
   const alerts = outlets.flatMap((o) =>
-    outletAlerts(o.key, { founder, days, sys, today: istToday(), spend: feeds.spend.rows, leads: feeds.leads.rows, events: feeds.events.rows })
+    outletAlerts(o.key, { founder, days, sys, today: istToday(), spend: feeds.spend.rows, leads: feeds.leads.rows, events: feeds.events.rows, service: feeds.reports.rows })
       .filter((a) => a.severity === 'warn')
       .map((a) => ({ ...a, outlet: o })),
   )

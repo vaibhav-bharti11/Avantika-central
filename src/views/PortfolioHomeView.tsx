@@ -54,7 +54,7 @@ export function PortfolioHomeView({ onSelectCompany, onOpenTopic }: { onSelectCo
   const enquiries = forOutlet(leads, 'embassyC')
 
   const flags = OUTLET_LIST.flatMap((o) =>
-    outletAlerts(o.key, { founder, days, sys, today, spend: feeds.spend.rows, leads, events: feeds.events.rows })
+    outletAlerts(o.key, { founder, days, sys, today, spend: feeds.spend.rows, leads, events: feeds.events.rows, service: feeds.reports.rows })
       .filter((a) => a.severity === 'warn')
       .map((a) => ({ ...a, o })),
   )

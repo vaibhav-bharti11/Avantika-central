@@ -174,6 +174,21 @@ test('report types, Zomato dine-in against delivery, and the removed location', 
   assert.equal(isRemovedRow({ business: 'Embassy Promenade Mall' }), false)
 })
 
+test('per-day totals come from the same rows the card counts', async () => {
+  const { serviceDays } = await import('../src/data/feeds.ts')
+  const r = (date: string, outlet: string, report: string, status: string) => ({ date, outlet_id: outlet, report, status })
+  const rows = [
+    r('2026-12-22', 'kampai', 'Opening', 'missed'), r('2026-12-22', 'kampai', 'Closing', 'awaiting'),
+    r('2026-12-22', 'kampai', 'Briefing', 'awaiting'), r('2026-12-22', 'kampai', 'Incident', 'awaiting'),
+    r('2026-12-21', 'kampai', 'Opening', 'filled'), r('2026-12-21', 'kampai', 'Closing', 'filled'),
+  ]
+  const days = serviceDays(rows)
+  const today = days.find((d) => d.date_ist === '2026-12-22')!
+  // One due and not done is one miss; the three still inside their window are not failures.
+  assert.deepEqual([today.reports_scheduled, today.submitted, today.missed, today.awaiting], ['4', '0', '1', '3'])
+  assert.equal(Number(today.reports_scheduled) - Number(today.awaiting), 1)
+})
+
 test('a day is submitted only when every type expected that day came in', async () => {
   const { reportDayState } = await import('../src/data/feeds.ts')
   const r = (date: string, report: string, status: string) => ({ date, outlet_id: 'kampai', report, status })

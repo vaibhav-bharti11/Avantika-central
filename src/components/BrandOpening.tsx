@@ -46,7 +46,7 @@ export function BrandOpening({ companyId, dates, when }: { companyId: CompanyId;
   const latest = (k: OutletKey) => [...lastDays(biz, 7)].reverse().map((d) => dayCount(k, d, people, sys.SysAttendanceDaily ?? [])).find(Boolean)
   const staff = latest(key)
   const unsplit = !staff && isEmbassyRestaurant(companyId) && latest('embassy')
-  const flags = outletAlerts(companyId, { founder, days, sys, today, spend: feeds.spend.rows, leads: feeds.leads.rows, events: feeds.events.rows }).filter((a) => a.severity === 'warn')
+  const flags = outletAlerts(companyId, { founder, days, sys, today, spend: feeds.spend.rows, leads: feeds.leads.rows, events: feeds.events.rows, service: feeds.reports.rows }).filter((a) => a.severity === 'warn')
 
   if (loading) return <p className="text-sm text-[var(--ink-soft)]">Reading the sheet…</p>
 

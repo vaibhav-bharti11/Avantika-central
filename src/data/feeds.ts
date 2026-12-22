@@ -262,6 +262,35 @@ export const onApprovedLeave = (leaves: Row[], date: string) =>
 export type ReportState = 'submitted' | 'missed' | 'awaiting' | 'none'
 
 /**
+ * Per outlet per day totals from the service app's own rows, in the shape the rest of the page reads.
+ * Both the card and the alerts take their numbers from here, so the same day cannot be counted two ways.
+ */
+export function serviceDays(rows: Row[]): Row[] {
+  const by = new Map<string, { date: string; outlet: string; scheduled: number; submitted: number; missed: number; awaiting: number }>()
+  for (const r of rows) {
+    const key = `${r.outlet_id}|${r.date}`
+    let d = by.get(key)
+    if (!d) {
+      d = { date: r.date, outlet: r.outlet_id, scheduled: 0, submitted: 0, missed: 0, awaiting: 0 }
+      by.set(key, d)
+    }
+    d.scheduled += 1
+    const st = (r.status ?? '').trim()
+    if (st === 'filled') d.submitted += 1
+    else if (st === 'missed') d.missed += 1
+    else if (st === 'awaiting') d.awaiting += 1
+  }
+  return [...by.values()].map((d) => ({
+    date_ist: d.date,
+    outlet: d.outlet,
+    reports_scheduled: String(d.scheduled),
+    submitted: String(d.submitted),
+    missed: String(d.missed),
+    awaiting: String(d.awaiting),
+  }))
+}
+
+/**
  * One outlet on one day, from the service app's own rows: each type is a row, so a day is submitted
  * only when every type expected that day came in.
  */

@@ -12,7 +12,7 @@ import { RangePicker, rangeLabel } from './RangePicker'
 import { pacing } from '../data/founder'
 import { useBrandHealth } from '../hooks/useBrandHealth'
 import { outletAlerts } from '../data/outletAlerts'
-import { OUTLET_LIST, RESTAURANTS, isEmbassyRestaurant, numbersCollected, splitNote, amount, businessDate, costPerLead, countBy, dayCount, forOutlet, inr, lastDays, missedReports, outletKey, personDays, shortDate, spendTotal, spendByCategory, stages } from '../data/feeds'
+import { OUTLET_LIST, RESTAURANTS, isEmbassyRestaurant, numbersCollected, splitNote, amount, businessDate, costPerLead, countBy, dayCount, forOutlet, inr, lastDays, missedReports, outletKey, serviceDays, personDays, shortDate, spendTotal, spendByCategory, stages } from '../data/feeds'
 import type { OutletFilter } from '../data/feeds'
 import { Card, Empty, Lines, Stat, Table, feedGap } from './ui'
 import { CollectedCard, IncidentsCard } from './SalesInsights'
@@ -137,7 +137,7 @@ export function useTopics(scope: OutletFilter, choice: RangeChoice = { preset: '
   const staffDate = staff.map((s) => s.date).filter(Boolean).sort()[0]
 
   /* operations */
-  const service = sys.SysServiceDaily ?? []
+  const service = serviceDays(feeds.reports.rows)
   const missed = floor.map((o) => {
     const rows = service.filter((r) => outletKey(r.outlet) === o.key && inRange(r.date_ist))
     return { o, n: rows.length ? rows.reduce((t, r) => t + (amount(r.missed) ?? 0), 0) : null }
@@ -150,7 +150,7 @@ export function useTopics(scope: OutletFilter, choice: RangeChoice = { preset: '
   const splitCard = shared ? <p className="rounded-2xl bg-[var(--crimson-soft)] px-4 py-3 text-xs text-[var(--ink)] md:col-span-2">{splitNote('GeoAttend')} Both together: {shared.total ? Math.round((100 * shared.present) / shared.total) : 0}% attendance, {when}.</p> : null
 
   const warnings = outlets.flatMap((o) =>
-    outletAlerts(o.key, { founder, days, sys, today: istToday(), spend: feeds.spend.rows, leads: feeds.leads.rows, events: feeds.events.rows })
+    outletAlerts(o.key, { founder, days, sys, today: istToday(), spend: feeds.spend.rows, leads: feeds.leads.rows, events: feeds.events.rows, service: feeds.reports.rows })
       .filter((a) => a.severity === 'warn')
       .map((a) => ({ ...a, o })),
   )

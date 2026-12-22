@@ -132,7 +132,7 @@ export function FounderPanel({ companyId, outletId }: { companyId: CompanyId; ou
     }
   }, [f, days, channels, outlet, companyId, today, per.start, per.end])
 
-  const alerts = outletAlerts(companyId, { founder: f, days, sys, today, spend: feeds.spend.rows, leads: feeds.leads.rows, events: feeds.events.rows })
+  const alerts = outletAlerts(companyId, { founder: f, days, sys, today, spend: feeds.spend.rows, leads: feeds.leads.rows, events: feeds.events.rows, service: feeds.reports.rows })
   const noFin = !outlet
   const zomato = zomatoSplit(groupHealth(forOutlet(feeds.health.rows, companyId), 'channel'))
 

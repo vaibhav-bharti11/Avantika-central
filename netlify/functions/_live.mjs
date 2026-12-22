@@ -185,12 +185,14 @@ export async function liveFeed(tab, req) {
       for (const t of day.rows) {
         const scheduled = Number(t.scheduled ?? 0)
         const submitted = Number(t.submitted ?? 0)
+        const due = Number(t.due ?? 0)
         // A type the app did not expect that day was not missed; it simply was not asked for.
         if (!scheduled) continue
         const kind = String(t.report_type ?? '').toLowerCase()
         const report = REPORT_TYPES.find((x) => x.toLowerCase() === kind) ?? (kind ? kind[0].toUpperCase() + kind.slice(1) : '')
-        // One row per type per day, so the grid can show awaiting as well as filed and missed.
-        const status = submitted >= scheduled ? 'filled' : day.date < today ? 'missed' : 'awaiting'
+        // One rule, one place: a report is due once its own deadline has passed, awaiting before it,
+        // missed after it. The card and the alerts both read this, so they cannot disagree.
+        const status = submitted >= scheduled ? 'filled' : due > 0 ? 'missed' : 'awaiting'
         rows.push({ date: day.date, outlet_id: SERVICE_OUTLETS[day.restaurant], report, status })
       }
     }
