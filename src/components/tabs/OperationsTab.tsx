@@ -134,7 +134,7 @@ export function OperationsTab({ feeds, outlet, today, range, onOpenFounderDesk }
           {types.map((t) => (
             <div key={t.type} className="rounded-2xl border border-[var(--line)] px-4 py-3">
               <p className="text-sm font-semibold text-[var(--ink)]">{t.type}</p>
-              <p className="mt-2 flex items-baseline gap-4 text-xs text-[var(--ink-soft)]">
+              <p className="mt-2 flex flex-wrap items-baseline gap-x-4 gap-y-1 text-xs text-[var(--ink-soft)]">
                 <span><b className="text-xl tabular-nums text-[var(--sage)]">{t.filled ?? '—'}</b> of {t.scheduled ?? '—'} filled</span>
                 <span><b className="text-xl tabular-nums text-[var(--crimson)]">{t.missed ?? '—'}</b> missed</span>
               </p>
