@@ -197,6 +197,9 @@ test('a day is submitted only when every type expected that day came in', async 
   assert.equal(reportDayState(closed, 'kampai', '2026-12-21').state, 'missed')
   assert.equal(reportDayState(closed, 'kampai', '2026-12-21').note, '3 submitted, 1 missed, 0 awaiting')
   assert.equal(reportDayState(open, 'kampai', '2026-12-22').state, 'awaiting')
+  // One due report missing marks the day, even while the other types are still inside their window.
+  const mixed = [r('2026-12-22', 'Opening', 'missed'), r('2026-12-22', 'Closing', 'awaiting')]
+  assert.equal(reportDayState(mixed, 'kampai', '2026-12-22').state, 'missed')
   // A day the source said nothing about is no record, not a zero.
   assert.equal(reportDayState(closed, 'kampai', '2026-12-20').state, 'none')
 })

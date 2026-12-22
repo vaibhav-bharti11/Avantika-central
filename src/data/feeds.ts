@@ -302,7 +302,9 @@ export function reportDayState(rows: Row[], outlet: OutletKey, date: string): { 
   const missed = is(/^(missed|no|not filled)$/i)
   const waiting = is(/^awaiting$/i)
   return {
-    state: waiting > 0 ? 'awaiting' : missed > 0 ? 'missed' : submitted > 0 ? 'submitted' : 'none',
+    // A day that has a due report missing is a miss, even while other types are still open: the
+    // mark has to agree with the alert, which counts that miss.
+    state: missed > 0 ? 'missed' : waiting > 0 ? 'awaiting' : submitted > 0 ? 'submitted' : 'none',
     note: `${submitted} submitted, ${missed} missed, ${waiting} awaiting`,
   }
 }
