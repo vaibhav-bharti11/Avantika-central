@@ -197,6 +197,10 @@ export function PortfolioHomeView({ onSelectCompany, onOpenTopic }: { onSelectCo
           <span className="text-[11px] text-[var(--ink-soft)]">
             {feeds.reports.state === 'ok' ? (
               <><b className="font-semibold text-[var(--ink)]">{svcTypes.reduce((t, x) => t + x.filed, 0)}</b> filed of {svcTypes.reduce((t, x) => t + x.asked, 0)} the app asked for · {when} · click a type to see who did not file</>
+            ) : feeds.reports.state === 'loading' ? (
+              <>Reading the service report app, {when}</>
+            ) : feeds.reports.state === 'error' ? (
+              <>Service report app not answering, {when}</>
             ) : (
               <>No service report source, {when}</>
             )}

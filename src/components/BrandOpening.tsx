@@ -6,7 +6,7 @@ import { useFeeds } from '../hooks/useFeeds'
 import { istToday, outletFor, summarize } from '../data/sheet'
 import { pacing, ratingViews } from '../data/founder'
 import { outletAlerts } from '../data/outletAlerts'
-import { IDS_UNCONFIRMED, OUTLET_LIST, businessDate, dayCount, inr, isEmbassyRestaurant, lastDays, numbersCollected, personDays, shortDate, splitNote } from '../data/feeds'
+import { IDS_UNCONFIRMED, OUTLET_LIST, inr, isEmbassyRestaurant, lastDays, numbersCollected, shortDate } from '../data/feeds'
 import type { OutletKey } from '../data/feeds'
 import { Delta, Kpi, PANEL } from './Tiles'
 import { useCentralNumbers } from '../hooks/useCentralNumbers'
@@ -24,7 +24,6 @@ export function BrandOpening({ companyId, dates, when }: { companyId: CompanyId;
   const { data: founder } = useFounderData()
   const feeds = useFeeds()
   const today = istToday()
-  const biz = businessDate()
   const outlet = outletFor(companyId)!
   const key = companyId as Exclude<OutletKey, 'embassy'>
   const { start, end } = dates
@@ -42,10 +41,6 @@ export function BrandOpening({ companyId, dates, when }: { companyId: CompanyId;
   const mine = rating(ratingViews(founder.ratings, companyId))
   const centralNumbers = useCentralNumbers(start, end)
   const numbers = centralNumbers[key] ?? numbersCollected(feeds.leads.rows, start, end, key)
-  const people = personDays(feeds.attendance.rows, feeds.roster.rows, biz)
-  const latest = (k: OutletKey) => [...lastDays(biz, 7)].reverse().map((d) => dayCount(k, d, people, sys.SysAttendanceDaily ?? [])).find(Boolean)
-  const staff = latest(key)
-  const unsplit = !staff && isEmbassyRestaurant(companyId) && latest('embassy')
   const flags = outletAlerts(companyId, { founder, days, sys, today, spend: feeds.spend.rows, leads: feeds.leads.rows, events: feeds.events.rows, service: feeds.reports.rows }).filter((a) => a.severity === 'warn')
 
   if (loading) return <p className="text-sm text-[var(--ink-soft)]">Reading the sheet…</p>
@@ -94,13 +89,11 @@ export function BrandOpening({ companyId, dates, when }: { companyId: CompanyId;
         </section>
       </div>
 
-      {unsplit && <p className="text-[11px] text-[var(--crimson)]">Staff present: {splitNote('GeoAttend')}</p>}
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
         <Kpi label="Customer info collected" value={numbers === null ? null : numbers.toLocaleString('en-IN')} note={sum.orders === null ? `No bills, ${when}` : `for ${sum.orders.toLocaleString('en-IN')} bills, ${when}`} />
         <Kpi label="Orders" value={sum.orders === null ? null : sum.orders.toLocaleString('en-IN')} note={when} />
-        <Kpi label="Average order" value={sum.avgOrderValue === null ? null : inr(sum.avgOrderValue)} note="Net, per order" />
         <Kpi label="Guest rating" value={mine ? `${mine.value.toFixed(1)} ★` : null} note={mine ? `${mine.count.toLocaleString('en-IN')} Google reviews` : ''} />
-        <Kpi label="Staff present" value={staff ? (staff.total == null ? `${staff.present} present` : `${staff.present}/${staff.total}`) : null} note="Latest day each outlet reported" />
+        <Kpi label="APC" value={sum.apc === null ? null : inr(sum.apc)} note="Net, per guest on the bill" />
       </div>
     </div>
   )

@@ -42,6 +42,9 @@ export function OperationsTab({ feeds, outlet, today, range, onOpenFounderDesk }
   const anyType = types.some((t) => t.filled !== null)
   const typeTotal = (k: 'filled' | 'missed') => (anyType ? types.reduce((t, x) => t + (x[k] ?? 0), 0) : null)
   const typeGap = feedGap(feeds.reports)
+  // A feed that could not be read has no expected count. Summing nothing into a zero asserts a fact
+  // about the world that nobody established.
+  const expected = types.some((t) => t.scheduled != null) ? types.reduce((t, x) => t + (x.scheduled ?? 0), 0) : null
   const managers = forOutlet(feeds.attendance.rows, outlet).filter((r) => /manager/i.test(r.role ?? '') && r.staff_name)
   const managerKeys = [...new Set(managers.map((r) => `${outletKey(r.outlet_id)}|${r.staff_name.trim()}`))]
   const alerts = outlets.flatMap((o) =>
@@ -55,7 +58,11 @@ export function OperationsTab({ feeds, outlet, today, range, onOpenFounderDesk }
       {/* Section 11: the tab starts with service reports, and the count of them leads the card. */}
       <Card title="Service reports" sub={`Filled and missed, ${when}.`} source="service">
         <p className="mb-3 text-xs text-[var(--ink-soft)]">
-          <b className="font-semibold text-[var(--ink)]">{types.reduce((t, x) => t + (x.scheduled ?? 0), 0)}</b> reports expected in {when}
+          {expected === null ? (
+            <>Reports expected is not known for {when}: the service report app has not answered.</>
+          ) : (
+            <><b className="font-semibold text-[var(--ink)]">{expected}</b> reports expected in {when}</>
+          )}
         </p>
         <div className="grid grid-cols-2 gap-3">
           <Stat v={typeTotal('filled')?.toLocaleString('en-IN') ?? '—'} l="Filled" />

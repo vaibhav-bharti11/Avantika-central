@@ -99,7 +99,7 @@ export async function fetchLeadsCentral(from: string, to: string, fetcher: typeo
     cache: 'no-store',
     credentials: 'same-origin',
     headers: { accept: 'application/json' },
-    signal: AbortSignal.timeout(30000),
+    signal: AbortSignal.timeout(12000),
   })
   if (res.status === 401) throw new Error('Sign in required')
   if (res.status === 503) throw new Error('not_configured')
