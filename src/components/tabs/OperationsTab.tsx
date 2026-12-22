@@ -30,7 +30,6 @@ export function OperationsTab({ feeds, outlet, today, range, onOpenFounderDesk }
   const attGap = feedGap(feeds.attendance)
   const scheduled = (key: string) => feeds.roster.rows.filter((r) => r.date >= range.start && r.date <= range.end && outletKey(r.outlet_id) === key).length
   const inRange = people.filter((p) => p.date >= range.start && p.date <= range.end)
-  const filed = service.filter((r) => r.date_ist >= range.start && r.date_ist <= range.end && outlets.some((o) => o.key === outletKey(r.outlet)))
   /* The portal's own counts for the newest day in range: suspicious pending, on leave, managers present. */
   const extra = (key: string, col: 'suspicious_pending' | 'on_leave' | 'managers_present') => {
     const row = counts
@@ -39,8 +38,10 @@ export function OperationsTab({ feeds, outlet, today, range, onOpenFounderDesk }
       .pop()
     return row ? amount(row[col]) : null
   }
-  const totalOf = (k: 'submitted' | 'missed') => (filed.length ? filed.reduce((t, r) => t + (amount(r[k]) ?? 0), 0) : null)
   const types = reportsByType(feeds.reports.rows, outlet, range.start, range.end)
+  // The headline counts come from the same rows as the tiles, so the card cannot disagree with itself.
+  const anyType = types.some((t) => t.filled !== null)
+  const typeTotal = (k: 'filled' | 'missed') => (anyType ? types.reduce((t, x) => t + (x[k] ?? 0), 0) : null)
   const typeGap = feedGap(feeds.reports)
   const managers = forOutlet(feeds.attendance.rows, outlet).filter((r) => /manager/i.test(r.role ?? '') && r.staff_name)
   const managerKeys = [...new Set(managers.map((r) => `${outletKey(r.outlet_id)}|${r.staff_name.trim()}`))]
@@ -126,8 +127,8 @@ export function OperationsTab({ feeds, outlet, today, range, onOpenFounderDesk }
 
       <Card title="Service reports" sub={`Filled and missed, ${when}.`}>
         <div className="grid grid-cols-2 gap-3">
-          <Stat v={totalOf('submitted')?.toLocaleString('en-IN') ?? '—'} l="Filled" />
-          <Stat v={totalOf('missed')?.toLocaleString('en-IN') ?? '—'} l="Missed" />
+          <Stat v={typeTotal('filled')?.toLocaleString('en-IN') ?? '—'} l="Filled" />
+          <Stat v={typeTotal('missed')?.toLocaleString('en-IN') ?? '—'} l="Missed" />
         </div>
         <div className="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-4">
           {types.map((t) => (
