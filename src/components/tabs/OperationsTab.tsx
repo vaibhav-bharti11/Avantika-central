@@ -30,7 +30,6 @@ export function OperationsTab({ feeds, outlet, today, range, onOpenFounderDesk }
   const when = oneDay ? shortDate(range.end) : `${shortDate(range.start)} to ${shortDate(range.end)}`
   const trend = dates.length > 1 ? dates : lastDays(range.end, 14)
   const grid = dates.slice(-14)
-  const rosterGap = feedGap(feeds.roster, SEND_ROSTER)
   const attGap = feedGap(feeds.attendance, SEND_ATT)
   const scheduled = (key: string) => feeds.roster.rows.filter((r) => r.date >= range.start && r.date <= range.end && outletKey(r.outlet_id) === key).length
   const inRange = people.filter((p) => p.date >= range.start && p.date <= range.end)
