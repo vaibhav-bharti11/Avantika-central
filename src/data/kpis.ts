@@ -13,15 +13,22 @@ export interface Place { name: string; km: number | null; google: number | null;
 
 const best = (a: Place, b: Place) => (b.google ?? -1) - (a.google ?? -1) || (b.reviews ?? -1) - (a.reviews ?? -1)
 
-/** Seven from within 3 km and three from further out, up to 10 km, best rated first. Latest snapshot only. */
-export function topCompetitors(rows: Row[]): { near: Place[]; far: Place[] } {
+/**
+ * Seven from within 3 km and three from further out, up to 10 km, best rated first. Latest snapshot only.
+ * A row at distance 0 is us: it is taken out of the competitor pool, returned as `us`, and never competes
+ * for one of the ten slots, so our own card always has a row to stand on.
+ */
+export function topCompetitors(rows: Row[]): { us: Place | null; near: Place[]; far: Place[] } {
   const asOf = rows.reduce((a, r) => ((r.as_of ?? '') > a ? r.as_of : a), '')
   const places = rows
     .filter((r) => (r.as_of ?? '') === asOf && (r.name ?? '').trim())
     .map((r) => ({ name: r.name.trim(), km: amount(r.distance_km), google: amount(r.google_rating), reviews: amount(r.google_reviews), zomato: amount(r.zomato_rating) }))
+  const usRow = places.find((p) => p.km === 0) ?? null
+  const others = places.filter((p) => p !== usRow && p.km !== null)
   return {
-    near: places.filter((p) => p.km !== null && p.km <= 3).sort(best).slice(0, 7),
-    far: places.filter((p) => p.km !== null && p.km > 3 && p.km <= 10).sort(best).slice(0, 3),
+    us: usRow ? { ...usRow, us: true } : null,
+    near: others.filter((p) => p.km! <= 3).sort(best).slice(0, 7),
+    far: others.filter((p) => p.km! > 3 && p.km! <= 10).sort(best).slice(0, 3),
   }
 }
 
@@ -43,13 +50,21 @@ export function zomatoSplit<T extends { name: string; rating: number | null; cou
   return { dineIn: pick(true), delivery: pick(false) }
 }
 
-export const PLATFORMS = ['District', 'Zomato', 'Social media'] as const
+export const PLATFORMS = ['District', 'Zomato', 'Swiggy', 'EazyDiner', 'Social media', 'Other'] as const
 export type Platform = (typeof PLATFORMS)[number]
+/**
+ * Every offer lands in a group. An offer the research agent found must never disappear because its
+ * platform is not one of the named ones, so anything unrecognised goes to "Other" instead of being dropped.
+ */
 export function platformOf(v: string | undefined): Platform | null {
   const s = (v ?? '').trim().toLowerCase()
+  if (!s) return null
   if (s.startsWith('district')) return 'District'
   if (s.startsWith('zomato')) return 'Zomato'
-  return /^(social|social media|instagram|ig|facebook|fb)$/.test(s) ? 'Social media' : null
+  if (s.startsWith('swiggy')) return 'Swiggy'
+  if (/eazy\s*diner/.test(s)) return 'EazyDiner'
+  if (/^(social|social media|instagram|ig|facebook|fb|whatsapp|threads|\bx\b|twitter|linkedin|youtube)$/.test(s)) return 'Social media'
+  return 'Other'
 }
 
 /** Offers that were running at some point in the last 30 days. A blank end date means still running. */

@@ -2,7 +2,6 @@ import { useState } from 'react'
 import { useSheet } from '../context/SheetContext'
 import { useFounderData } from '../hooks/useFounderData'
 import { useFeeds } from '../hooks/useFeeds'
-import { groupHealth } from '../hooks/useBrandHealth'
 import { ratingViews } from '../data/founder'
 import { RESTAURANTS, businessDate, forOutlet, shortDate } from '../data/feeds'
 import { PLATFORMS, isOurOffer, platformOf, rankOf, recentOffers, topCompetitors } from '../data/kpis'
@@ -13,7 +12,10 @@ import { BrandMark } from '../components/Logos'
 
 const SEND_PLACES = 'a Competitors tab (as_of, outlet_id, name, distance_km, google_rating, google_reviews, zomato_rating)'
 const SEND_OFFERS = 'an Offers tab (outlet_id, brand, platform, offer, start_date, end_date), with brand “Us” for your own offers'
-const star = (v: number | null) => (v === null ? '—' : `${v.toFixed(1)} ★`)
+// A missing rating is "not rated", never a dash that reads as zero: a competitor with no Zomato
+// listing has no Zomato rating, and 0.0 would be a different claim.
+const NOT_RATED = <span className="text-[var(--ink-faint)]" title="No rating recorded on this platform">not rated</span>
+const star = (v: number | null) => (v === null ? NOT_RATED : `${v.toFixed(1)} ★`)
 const num = (v: number | null) => (v === null ? '—' : v.toLocaleString('en-IN'))
 
 function Offers({ rows, none }: { rows: Row[]; none: string }) {
@@ -39,18 +41,17 @@ export function CompetitorView() {
 
   const listings = ratingViews(founder.ratings, key)
   const reviews = listings.reduce((t, r) => t + r.count, 0)
-  const zomatoRows = groupHealth(forOutlet(feeds.health.rows, key), 'channel').filter((c) => /zomato/i.test(c.name) && c.rating !== null)
-  const zomatoCount = zomatoRows.reduce((t, c) => t + c.count, 0)
+  const { us: usRow, near, far } = topCompetitors(forOutlet(feeds.competitors.rows, key))
+  // Our own ratings come from our row in the Competitors tab (distance 0), so one number has one source.
+  // The Google figures fall back to the ratings workbook only while that row is missing.
   const us: Place = {
     name: outlet.label,
-    km: null,
-    google: reviews ? listings.reduce((t, r) => t + r.latest * r.count, 0) / reviews : null,
-    reviews: reviews || null,
-    zomato: zomatoCount ? zomatoRows.reduce((t, c) => t + c.rating! * c.count, 0) / zomatoCount : null,
+    km: usRow?.km ?? null,
+    google: usRow?.google ?? (reviews ? listings.reduce((t, r) => t + r.latest * r.count, 0) / reviews : null),
+    reviews: usRow?.reviews ?? (reviews || null),
+    zomato: usRow?.zomato ?? null,
     us: true,
   }
-
-  const { near, far } = topCompetitors(forOutlet(feeds.competitors.rows, key))
   const rivals = [...near, ...far]
   const board = [us, ...rivals].sort((a, b) => (b.google ?? -1) - (a.google ?? -1) || (b.reviews ?? -1) - (a.reviews ?? -1))
   const placesGap = feedGap(feeds.competitors, SEND_PLACES) ?? (rivals.length ? undefined : `No competitors listed for ${outlet.label}: send ${SEND_PLACES}.`)
@@ -94,17 +95,18 @@ export function CompetitorView() {
               rows={board.map((p, i) => [
                 String(i + 1),
                 p.us ? <b className="rounded-full bg-[var(--gold-soft)] px-2.5 py-1">{p.name} (you)</b> : p.name,
-                p.km === null ? '—' : `${p.km.toFixed(1)} km`,
+                p.km === null ? '—' : p.km === 0 ? 'You' : `${p.km.toFixed(1)} km`,
                 star(p.google),
                 num(p.reviews),
-                star(p.zomato),
+                p.zomato === null ? <span className="text-[var(--ink-faint)]" title="No rating recorded on Zomato">not rated</span> : star(p.zomato),
               ])}
             />
+            <p className="mt-2 text-[11px] text-[var(--ink-soft)]">“Not rated” means the competitor has no rating recorded on that platform. It is not a zero.</p>
           </Card>
 
           <Card title="Offers in the last month" sub="Yours against competitors’, platform by platform." empty={offersGap}>
             <div className="grid gap-4 lg:grid-cols-3">
-              {PLATFORMS.map((p) => {
+              {PLATFORMS.filter((p) => offers.some((r) => platformOf(r.platform) === p)).map((p) => {
                 const here = offers.filter((r) => platformOf(r.platform) === p)
                 return (
                   <div key={p} className="rounded-2xl border border-[var(--line)] p-3">

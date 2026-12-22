@@ -1,3 +1,4 @@
+import { Phase2Lock } from '../components/ui'
 import { useEffect, useState } from 'react'
 import { BRAND_LINKS, systemsFor } from '../data/links'
 import type { CompanyId } from '../data/types'
@@ -200,7 +201,7 @@ export function CompanyWorkspace({ companyId, onBackToConstellation, onSelectCom
         <div className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-6 text-sm text-[var(--ink-soft)]">
           <div className="font-['Cormorant_Garamond'] text-2xl font-bold text-[var(--ink)]">No data source yet</div>
           <p className="mt-2">
-            Reach and impressions need Instagram Insights, which is not connected to the sheet. Nothing is shown here until it is.
+            <Phase2Lock />
           </p>
         </div>
       )}

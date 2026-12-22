@@ -11,7 +11,10 @@
 const TIMEOUT_MS = 20000
 
 const base = () => (process.env.CENTRAL_SUPABASE_URL || '').replace(/\/+$/, '')
-const key = () => process.env.CENTRAL_SUPABASE_KEY || ''
+// Server-side only. The service key is what reads these tables once the anon SELECT policies are
+// dropped; the publishable key stays as a fallback for local runs that have no service key yet, and
+// both are read from the function environment, never from the bundle.
+const key = () => process.env.CENTRAL_SUPABASE_SERVICE_KEY || process.env.CENTRAL_SUPABASE_KEY || ''
 export const centralConfigured = () => !!(base() && key())
 
 export function istStamp(value) {
@@ -75,7 +78,12 @@ function merge(rows) {
   for (const row of rows) {
     const id = `${row.date}|${row.outlet}`
     const current = merged.get(id) ?? { date: row.date, outlet: row.outlet, metrics: {}, fetchedAt: row.fetched_at }
-    Object.assign(current.metrics, row.metrics || {})
+    // A row that has nothing for a key carries null, and the apps overlap: the manager snapshot
+    // publishes every contract key, so assigning blindly let its nulls overwrite walk-in's real
+    // walkins for the same outlet and day. Only a real value may win, whatever order the rows come in.
+    for (const [k, v] of Object.entries(row.metrics || {})) {
+      if (v !== null && v !== undefined) current.metrics[k] = v
+    }
     if (Date.parse(row.fetched_at) > Date.parse(current.fetchedAt)) current.fetchedAt = row.fetched_at
     merged.set(id, current)
   }
@@ -162,24 +170,41 @@ export async function liveTab(tab, request) {
   return null
 }
 
-/** Numbers collected per outlet for exactly this window, or {} when the collector has not stored it. */
+/**
+ * Numbers collected per outlet, in two clearly different shapes.
+ *   numbers  — distinct phones for exactly this window, from the collector's stored range. This is the
+ *              only figure that may be shown as "numbers collected" and used in the ratio.
+ *   captures — daily captures that carry a phone, summed over the window, used only when no stored range
+ *              exists. A guest who came on two days counts twice, so this is a different quantity and must
+ *              never be substituted for numbers or labelled as distinct phones.
+ */
 export async function rangeNumbers(from, to) {
-  if (!centralConfigured()) return {}
+  if (!centralConfigured()) return { numbers: {}, captures: {} }
   const url = `${base()}/rest/v1/central_range_metrics?select=outlet,metrics,fetched_at` +
     `&from_date=eq.${from}&to_date=eq.${to}&limit=500`
   const response = await fetch(url, {
     headers: { apikey: key(), authorization: `Bearer ${key()}`, accept: 'application/json' },
     signal: AbortSignal.timeout(TIMEOUT_MS),
   })
-  if (!response.ok) return {}
-  const rows = await response.json()
-  if (!Array.isArray(rows)) return {}
-  const out = {}
-  for (const row of rows) {
-    const value = row.metrics?.customer_numbers_collected
-    if (typeof value === 'number' && Number.isFinite(value)) out[row.outlet] = value
+  const numbers = {}
+  if (response.ok) {
+    const rows = await response.json()
+    if (Array.isArray(rows)) {
+      for (const row of rows) {
+        const value = row.metrics?.customer_numbers_collected
+        if (typeof value === 'number' && Number.isFinite(value)) numbers[row.outlet] = value
+      }
+    }
   }
-  return out
+  const captures = {}
+  const daily = await readCentral(from, to)
+  if (daily) {
+    for (const day of merge(daily)) {
+      const value = day.metrics.customer_numbers_collected
+      if (typeof value === 'number' && Number.isFinite(value)) captures[day.outlet] = (captures[day.outlet] ?? 0) + value
+    }
+  }
+  return { numbers, captures }
 }
 
 /** What the central table holds, for the diagnostics route. */

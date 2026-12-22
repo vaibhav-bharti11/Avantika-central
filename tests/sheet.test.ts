@@ -48,3 +48,20 @@ test('parses old-schema posts with blank counts as undefined', () => {
   assert.equal(p[0].company, 'embassyR')
   assert.equal(p[0].likes, undefined)
 })
+
+test('partial-day flag is read case-insensitively, so "False" never counts as partial', () => {
+  const row = (d: string, partial: string) => ({ outlet_id: '1', business_date: d, currency: 'INR', orders: '2', net_sales: '100', total_sales: '118', total_tax: '10', discount: '0', recorded_expenses: '0', is_partial_day: partial })
+  // The sheet holds both spellings: 622 DailyRevenue rows and 536 FinanceDaily rows say "False".
+  const days = parseFinance([
+    row('2026-12-01', 'False'),
+    row('2026-12-02', 'false'),
+    row('2026-12-03', 'FALSE'),
+    row('2026-12-04', '0'),
+    row('2026-12-05', 'True'),
+    row('2026-12-06', '1'),
+  ])
+  assert.deepEqual(days.map((d) => d.partial), [false, false, false, false, true, true])
+  assert.equal(days.filter((d) => d.partial).length, 2)
+  // Anything that is not a recognisable flag is an error rather than a silent false.
+  assert.throws(() => parseFinance([row('2026-12-07', 'yes')]))
+})

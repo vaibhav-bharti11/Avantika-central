@@ -6,23 +6,26 @@ export type OutletKey = 'kampai' | 'elan' | 'vasantkunj' | 'embassyC' | 'basque'
 export type OutletFilter = OutletKey | 'all'
 
 /*
- * TO CONFIRM: which Petpooja id is Embassy Elan and which is Vasant Kunj.
- * The sheet only names 457511 "Embassy / Flavor Palate". If this is the wrong way round, swap the two ids here,
- * in outletFor (sheet.ts) and in ALIASES below.
+ * Confirmed against the Petpooja outlet list on 22 Dec 2026, by address:
+ *   80706  "The Embassy"        Shop 308, 2nd Floor, DLF Promenade, Vasant Kunj, New Delhi 110037
+ *   457511 "The Embassy Restaurant (A unit of Flavor Palate Private Limited)"
+ *                               Shop 25-26-27 LG floor, Sec 70 Elan PIC Mall, Gurugram 122001
+ * So 80706 is Vasant Kunj and 457511 is Elan. The sheet's own label for 457511 says Flavor Palate, which is
+ * why this was the wrong way round until now.
  */
-export const IDS_UNCONFIRMED = true
+export const IDS_UNCONFIRMED = false
 export const OUTLET_LIST: { key: Exclude<OutletKey, 'embassy'>; label: string; financeId?: string; color: string }[] = [
   { key: 'kampai', label: 'Kampai', financeId: '457505', color: 'var(--gold)' },
-  { key: 'elan', label: 'Embassy Elan', financeId: '80706', color: 'var(--sage)' },
-  { key: 'vasantkunj', label: 'Embassy Vasant Kunj', financeId: '457511', color: 'var(--plum)' },
+  { key: 'elan', label: 'Embassy Elan', financeId: '457511', color: 'var(--sage)' },
+  { key: 'vasantkunj', label: 'Embassy Vasant Kunj', financeId: '80706', color: 'var(--plum)' },
   { key: 'embassyC', label: 'Embassy Catering', color: 'var(--teak)' },
   { key: 'basque', label: 'Basque', financeId: '150385', color: 'var(--ink)' },
 ]
 
 const ALIASES: Record<string, OutletKey> = {
   '457505': 'kampai', kampai: 'kampai',
-  '80706': 'elan', elan: 'elan', 'embassy elan': 'elan',
-  '457511': 'vasantkunj', vasantkunj: 'vasantkunj', 'embassy vasant kunj': 'vasantkunj',
+  '457511': 'elan', elan: 'elan', 'embassy elan': 'elan',
+  '80706': 'vasantkunj', vasantkunj: 'vasantkunj', 'embassy vasant kunj': 'vasantkunj',
   embassyr: 'embassy', embassy: 'embassy', 'embassy restaurant': 'embassy',
   embassyc: 'embassyC', 'embassy catering': 'embassyC',
   '150385': 'basque', basque: 'basque',
@@ -196,7 +199,17 @@ export function personDays(attendance: Row[], roster: Row[], today: string): Per
   })
 }
 
-export interface DayCount { date: string; present: number; absent: number; late: number | null; total: number; source: 'names' | 'counts' }
+export interface DayCount {
+  date: string
+  present: number
+  /** The source's own absent figure. Null when the source has not closed the day yet (today), so nothing is invented. */
+  absent: number | null
+  /** The source's own half-day figure: people who clocked enough hours for a half day, counted apart from present and absent. */
+  halfDay: number | null
+  late: number | null
+  total: number
+  source: 'names' | 'counts'
+}
 
 /** Per outlet and day: named rows when the people workbook has them, otherwise the GeoAttend daily counts. */
 export function dayCount(outlet: OutletKey, date: string, people: PersonDay[], counts: Row[]): DayCount | null {
@@ -204,14 +217,17 @@ export function dayCount(outlet: OutletKey, date: string, people: PersonDay[], c
   if (mine.length && mine.some((p) => p.present || p.absent)) {
     const present = mine.filter((p) => p.present).length
     const absent = mine.filter((p) => p.absent).length
-    return { date, present, absent, late: mine.filter((p) => p.late).length, total: present + absent, source: 'names' }
+    return { date, present, absent, halfDay: null, late: mine.filter((p) => p.late).length, total: present + absent, source: 'names' }
   }
   const c = counts.find((r) => r.date_ist === date && outletKey(r.outlet) === outlet)
   if (!c) return null
   const total = amount(c.staff_total)
   const present = amount(c.present)
   if (total === null || present === null) return null
-  return { date, present, absent: amount(c.absent) ?? total - present, late: amount(c.late), total, source: 'counts' }
+  // Absent, late and half day are the source's own figures. Absent stays null when the source has not
+  // closed the day: subtracting present from total put half days and pending clock-outs in the absent
+  // bucket and read 19 absent on a day the portal calls open.
+  return { date, present, absent: amount(c.absent), halfDay: amount(c.half_day), late: amount(c.late), total, source: 'counts' }
 }
 
 export const attendancePct = (d: DayCount | null) => (d && d.total > 0 ? (100 * d.present) / d.total : null)
@@ -298,11 +314,15 @@ export function rangeCounts(outlet: OutletKey, dates: string[], people: PersonDa
   const named = new Set(people.filter((p) => p.outlet === outlet && dates.includes(p.date)).map((p) => p.name)).size
   const late = found.map((d) => d.late).filter((v): v is number => v !== null)
   const present = found.reduce((t, d) => t + d.present, 0)
-  const absent = found.reduce((t, d) => t + d.absent, 0)
+  const absents = found.map((d) => d.absent).filter((v): v is number => v !== null)
+  const absent = absents.length ? absents.reduce((a, b) => a + b, 0) : null
+  const halves = found.map((d) => d.halfDay).filter((v): v is number => v !== null)
+  const halfDay = halves.length ? halves.reduce((a, b) => a + b, 0) : null
   return {
-    days: found.length, present, absent, late: late.length ? late.reduce((a, b) => a + b, 0) : null,
+    days: found.length, present, absent, halfDay, late: late.length ? late.reduce((a, b) => a + b, 0) : null,
     staff: amount(head?.staff_total) ?? (named || found[found.length - 1].total),
-    pct: present + absent ? (100 * present) / (present + absent) : null,
+    // A rate needs both halves: with absent unknown (an open day) there is no percentage to show.
+    pct: absent !== null && present + absent > 0 ? (100 * present) / (present + absent) : null,
     fromNames: found.some((d) => d.source === 'names'),
   }
 }

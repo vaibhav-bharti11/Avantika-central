@@ -61,7 +61,6 @@ export function HrTab({ feeds, outlet, today }: TabProps) {
           <Bars rows={headcount.map((r) => ({ label: String(r[0]), value: Number(r[1]) || null }))} />
         </div>
         <Table head={['Outlet', 'Staff total', 'As of']} rows={headcount} />
-        {headcount.some((r) => r[1] === '—') && <div className="mt-3"><Empty>Outlets with a dash have no staff count: send daily GeoAttend counts or {SEND_ATT}.</Empty></div>}
         <p className={`mt-4 mb-1 ${LABEL}`}>By role, people with attendance in the last 30 days</p>
         {seen.size ? <Table head={['Role', 'People']} rows={countBy([...seen.values()].map((v) => ({ role: v.role })), (r) => r.role).map((r) => [r.label, r.count])} /> : <Empty>No roles yet: send {SEND_ATT}.</Empty>}
         <div className="mt-3"><Empty>Joiners and exits: send a staff list with name, outlet, role, joined_on and left_on.</Empty></div>

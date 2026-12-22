@@ -113,7 +113,7 @@ export function useTopics(scope: OutletFilter, choice: RangeChoice = { preset: '
     const found = rangeDays.map((d) => dayCount(key, d, people, counts)).filter((d) => d !== null)
     if (!found.length) return null
     const sum = (k: 'present' | 'absent' | 'total') => found.reduce((t, d) => t + d[k], 0)
-    return { days: found.length, present: sum('present'), absent: sum('absent'), late: total(found.map((d) => d.late)), total: sum('total'), first: found[0].date, last: found[found.length - 1].date }
+    return { days: found.length, present: sum('present'), absent: found.reduce((t, d) => t + (d.absent ?? 0), 0), late: total(found.map((d) => d.late)), total: sum('total'), first: found[0].date, last: found[found.length - 1].date }
   }
   const att = floor.map((o) => ({ o, d: overRange(o.key) }))
   // Rows naming only "Embassy" count in company totals, never in one restaurant.

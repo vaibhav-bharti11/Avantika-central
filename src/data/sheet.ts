@@ -7,7 +7,7 @@ const MARKETING_FRESH_MS = 36 * 60 * 60 * 1000
 
 /** Verified Petpooja outlet ids per dashboard company. Embassy Catering has none. */
 export function outletFor(company: CompanyId): string | undefined {
-  return { basque: '150385', kampai: '457505', elan: '80706', vasantkunj: '457511', embassyC: undefined }[company]
+  return { basque: '150385', kampai: '457505', elan: '457511', vasantkunj: '80706', embassyC: undefined }[company]
 }
 
 export type SheetRow = Record<string, string>
@@ -125,7 +125,10 @@ export function parseFinance(rows: SheetRow[]): FinanceDay[] {
         if (!v || !Number.isFinite(Number(v))) throw new Error(`Invalid ${col} for ${key}`)
         return Number(v)
       }
-      if (!['TRUE', 'FALSE', '0', '1'].includes((r.is_partial_day ?? '').toUpperCase()))
+      // A blank flag is what the "Growth Report 7" source writes for a day it cannot classify. Treat it as
+      // a complete day: one blank cell used to throw and empty the whole tab for every outlet.
+      const partialFlag = (r.is_partial_day ?? '').trim().toUpperCase()
+      if (partialFlag !== '' && !['TRUE', 'FALSE', '0', '1'].includes(partialFlag))
         throw new Error(`Invalid partial-day flag for ${key}`)
       const orders = num('orders')
       if (orders < 0 || !Number.isInteger(orders)) throw new Error(`Invalid orders for ${key}`)
@@ -138,7 +141,7 @@ export function parseFinance(rows: SheetRow[]): FinanceDay[] {
         tax: num('total_tax'),
         discount: num('discount'),
         recordedExpenses: num('recorded_expenses'),
-        partial: ['TRUE', '1'].includes(r.is_partial_day.toUpperCase()),
+        partial: ['TRUE', '1'].includes((r.is_partial_day ?? '').trim().toUpperCase()),
       }
     })
     .sort((a, b) => a.date.localeCompare(b.date) || a.outletId.localeCompare(b.outletId))

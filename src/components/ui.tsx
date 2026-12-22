@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import type { ReactNode } from 'react'
 import { OUTLET_LIST } from '../data/feeds'
 import type { OutletFilter } from '../data/feeds'
@@ -11,6 +12,31 @@ export function Empty({ children }: { children: ReactNode }) {
   return <p className="rounded-xl bg-[var(--bg-soft)] px-4 py-3 text-xs text-[var(--ink-soft)]">{children}</p>
 }
 
+/**
+ * The phase 2 lock, reused verbatim from the Founder Desk blocks: content sits frosted behind the
+ * "Phase 2 Feature" tag until asked for, and is labelled as demo data once shown. A block with no real
+ * source renders this instead of a sentence asking for a tab.
+ */
+export function Phase2Lock({ children }: { children?: ReactNode }) {
+  const [shown, setShown] = useState(false)
+  return (
+    <div className="relative min-h-[150px]">
+      <div aria-hidden={!shown} {...(shown ? {} : { inert: '' })} className={shown ? '' : 'select-none opacity-60'}>{children}</div>
+      {shown ? (
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <span className="rounded-full bg-[var(--sky-soft)] px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--sky-ink)]">Demo data · not your figures</span>
+          <button type="button" onClick={() => setShown(false)} className="min-h-[40px] px-2 text-xs text-[var(--ink-soft)] underline">Hide</button>
+        </div>
+      ) : (
+        <div className="ac-veil absolute inset-0 flex flex-col items-center justify-center gap-3 rounded-2xl p-4 text-center">
+          <span className="rounded-full border border-[var(--line)] bg-[var(--surface)] px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.2em] text-[var(--ink)]">Phase 2 Feature</span>
+          <button type="button" onClick={() => setShown(true)} className="ac-demo-cta min-h-[44px] rounded-full px-5 text-sm font-semibold">Click to View DEMO DATA</button>
+        </div>
+      )}
+    </div>
+  )
+}
+
 export function Card({ title, sub, empty, children, right }: { title: string; sub: string; empty?: string; children?: ReactNode; right?: ReactNode }) {
   return (
     <section className={`${CARD} min-w-0`}>
@@ -21,7 +47,9 @@ export function Card({ title, sub, empty, children, right }: { title: string; su
         </div>
         {right}
       </div>
-      <div className="mt-4">{empty ? <Empty>{empty}</Empty> : children}</div>
+      {/* A block with no source is locked, never described: real data where a source exists, the phase 2
+          lock where it does not, and nothing in between. */}
+      <div className="mt-4">{empty ? <Phase2Lock>{children}</Phase2Lock> : children}</div>
     </section>
   )
 }

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useSheet } from '../../context/SheetContext'
 import { RESTAURANTS, datesBetween, namesWith, personDays, rangeCounts, shortDate } from '../../data/feeds'
 import { heading } from '../../data/topRange'
-import { Card, Empty, Table, feedGap } from '../ui'
+import { Card, Empty, Table, feedGap, Phase2Lock } from '../ui'
 import { Ring } from '../visuals'
 import { StaffAreas } from '../StaffAreas'
 import { ViewToggle } from '../ViewToggle'
@@ -53,14 +53,13 @@ export function AttendanceTab({ feeds, outlet, today, range }: TabProps) {
                     </div>
                     <div className="mt-3"><StaffAreas people={inRange.filter((p) => p.outlet === o.key)} /></div>
                   </>
-                ) : <p className="mt-1">No attendance for these dates: send {SEND_ATT}.</p>}
+                ) : <Phase2Lock />}
               </div>
             ))}
           </div>
         ) : (
           <>
             <Table head={['Outlet', 'Present', 'Absent', 'Late', 'Attendance']} rows={rows.map(({ o, cells }) => [o.label, ...cells])} />
-            {rows.some((r) => !r.d) && <div className="mt-3"><Empty>Rows with dashes have no attendance for these dates: send {SEND_ATT}.</Empty></div>}
           </>
         )}
       </Card>

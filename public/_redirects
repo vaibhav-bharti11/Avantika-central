@@ -15,5 +15,7 @@
 /api/competitors     /.netlify/functions/competitors     200
 /api/offers          /.netlify/functions/offers          200
 /api/payroll         /.netlify/functions/payroll    200
+/api/central-status /.netlify/functions/central-status 200
+/api/central-range  /.netlify/functions/central-range  200
 /api/*          /404.html                    404
 /*              /index.html                  200

@@ -5,7 +5,7 @@ import { istToday } from '../../data/sheet'
 import { outletAlerts } from '../../data/outletAlerts'
 import { OUTLET_LIST, RESTAURANTS, amount, datesBetween, dayCount, forOutlet, lastDays, namesWith, outletKey, personDays, rangeCounts, reportState, reportsByType, shortDate } from '../../data/feeds'
 import type { ReportState } from '../../data/feeds'
-import { Card, Empty, LABEL, Lines, Stat, Table, feedGap } from '../ui'
+import { Card, Empty, LABEL, Lines, Stat, Table, feedGap, Phase2Lock } from '../ui'
 import type { TabProps } from './GroupTab'
 
 const SEND_ATT = 'an HRAttendance tab (date, outlet_id, staff_name, role, clock_in, clock_out, status)'
@@ -48,19 +48,19 @@ export function OperationsTab({ feeds, outlet, today, range, onOpenFounderDesk }
 
   return (
     <>
-      <Card title="Manpower" sub={oneDay ? `Staff on ${when}.` : `${when}. Scheduled, present, late and absent count shifts.`}>
-        {rosterGap && <div className="mb-3"><Empty>Roster is not connected, so scheduled shifts are not shown. {rosterGap}</Empty></div>}
+      <Card title="Manpower" sub={oneDay ? `Staff on ${when}. Half day is counted apart from present and absent; absent is the source’s own figure and stays blank until the day is closed.` : `${when}. Scheduled, present, late, half day and absent count shifts.`}>
         {outlets.map((o) => {
           const d = rangeCounts(o.key, dates, people, counts)
           const show = (v: number | null | undefined) => (v == null ? '—' : v.toLocaleString('en-IN'))
           return (
             <div key={o.key}>
               {outlets.length > 1 && <p className="mt-3 mb-1 text-xs font-semibold text-[var(--ink)]">{o.label}</p>}
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-6">
                 <Stat v={show(d?.staff)} l="Total" />
                 <Stat v={show(scheduled(o.key) || null)} l="Scheduled shifts" />
                 <Stat v={show(d?.present)} l="Present" />
                 <Stat v={show(d?.late)} l="Late" />
+                <Stat v={show(d?.halfDay)} l="Half day" />
                 <Stat v={show(d?.absent)} l="Absent" />
               </div>
             </div>
@@ -69,7 +69,7 @@ export function OperationsTab({ feeds, outlet, today, range, onOpenFounderDesk }
         <p className={`mt-4 mb-1 ${LABEL}`}>Present per day</p>
         {outlets.some((o) => trend.some((d) => dayCount(o.key, d, people, counts))) ? (
           <Lines dates={trend.map(shortDate)} series={outlets.map((o) => ({ label: o.label, color: o.color, values: trend.map((d) => dayCount(o.key, d, people, counts)?.present ?? null) }))} />
-        ) : <Empty>No attendance for these dates: send daily GeoAttend counts or {SEND_ATT}.</Empty>}
+        ) : <Phase2Lock />}
       </Card>
 
       <Card title="Present, late and absent" sub={`Names, ${when}.`}>
@@ -89,7 +89,7 @@ export function OperationsTab({ feeds, outlet, today, range, onOpenFounderDesk }
                       </div>
                     ))}
                   </div>
-                ) : <p className="mt-1">No named attendance for these dates: send {SEND_ATT}.</p>}
+                ) : <Phase2Lock />}
               </div>
             )
           })}
