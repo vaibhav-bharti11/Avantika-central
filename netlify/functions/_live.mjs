@@ -11,11 +11,15 @@ import { json, sessionValid } from './_auth.mjs'
 
 const geoBase = () => (process.env.CENTRAL_GEO_URL || '').replace(/\/+$/, '')
 const geoToken = () => process.env.CENTRAL_GEO_TOKEN || ''
-const svcBase = () => (process.env.CENTRAL_SERVICE_URL || '').replace(/\/+$/, '')
-const svcSecret = () => process.env.CENTRAL_SERVICE_SECRET || ''
+/** The service app's own database, read through one function that returns counts only. */
+const mgrBase = () => (process.env.MANAGER_SUPABASE_URL || '').replace(/\/+$/, '')
+const mgrKey = () => process.env.MANAGER_SUPABASE_ANON_KEY || ''
 
 export const geoConfigured = () => !!(geoBase() && geoToken())
-export const serviceConfigured = () => !!(svcBase() && svcSecret())
+export const serviceConfigured = () => !!(mgrBase() && mgrKey())
+
+/** The service app's own outlet ids -> the dashboard's outlet ids. */
+const SERVICE_OUTLETS = { kampai: 'kampai', 'embassy-elan': 'elan', 'embassy-vasant': 'vasantkunj', basque: 'basque' }
 
 /** The attendance app's own organisation acronyms -> the dashboard's outlet ids. */
 const OUTLETS = {
@@ -79,13 +83,45 @@ async function geoSnapshot(from, to) {
   })
 }
 
-/** Per-type service report counts from the service app's project, or null when not configured. */
-async function serviceSnapshot(from, to) {
-  if (!serviceConfigured()) return null
-  return getJson(`${svcBase()}/functions/v1/manager-service-snapshot?from=${from}&to=${to}`, {
-    'x-service-secret': svcSecret(),
-    accept: 'application/json',
-  })
+/**
+ * Per-type scheduled and submitted counts, one call per outlet per day.
+ *
+ * The service app has no endpoint of its own: it is a static app that reads its own database straight
+ * from the browser, behind row level security that gives an anonymous key zero rows. So the dashboard
+ * calls service_report_counts, a security-definer function on that project that returns four rows of
+ * counts for one outlet and one date and nothing else. The alternative, a service-role key on this
+ * host, would be read and write to that whole database and is not worth a card.
+ */
+async function serviceCounts(from, to) {
+  const days = []
+  for (let d = from; d <= to; d = addDays(d, 1)) days.push(d)
+  const jobs = []
+  for (const restaurant of Object.keys(SERVICE_OUTLETS)) for (const date of days) jobs.push({ restaurant, date })
+
+  const out = []
+  let next = 0
+  // Bounded parallelism: a month is a few hundred small calls, not a few hundred open sockets.
+  const worker = async () => {
+    while (next < jobs.length) {
+      const { restaurant, date } = jobs[next++]
+      const response = await fetch(`${mgrBase()}/rest/v1/rpc/service_report_counts`, {
+        method: 'POST',
+        headers: {
+          apikey: mgrKey(),
+          authorization: `Bearer ${mgrKey()}`,
+          'content-type': 'application/json',
+          accept: 'application/json',
+        },
+        body: JSON.stringify({ p_restaurant: restaurant, p_date: date }),
+        signal: AbortSignal.timeout(20000),
+      })
+      if (!response.ok) throw new Error(`upstream ${response.status}`)
+      const rows = await response.json()
+      out.push({ restaurant, date, rows: Array.isArray(rows) ? rows : [] })
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(12, jobs.length) }, worker))
+  return out
 }
 
 /** Attendance and leaves span a wider window than the aggregates: the tabs show a month at a time. */
@@ -141,17 +177,21 @@ export async function liveFeed(tab, req) {
 
   if (tab === 'ServiceReports') {
     if (!serviceConfigured()) return null
-    let snap
-    try { snap = await serviceSnapshot(from, to) } catch { return json({ error: 'upstream' }, 502) }
     const today = istDate()
+    let counted
+    try { counted = await serviceCounts(addDays(today, -WINDOW_DAYS), today) } catch { return json({ error: 'upstream' }, 502) }
     const rows = []
-    for (const day of snap?.days ?? []) {
-      const filed = day.by_type ?? {}
-      for (const type of REPORT_TYPES) {
-        const n = Number(filed[type.toLowerCase()] ?? 0)
-        for (let i = 0; i < n; i += 1) rows.push({ date: day.date, outlet_id: day.outlet, report: type, status: 'filled' })
-        // A type is either filed or missed for a day; only a closed day can be missed.
-        if (n === 0 && day.date < today) rows.push({ date: day.date, outlet_id: day.outlet, report: type, status: 'missed' })
+    for (const day of counted) {
+      for (const t of day.rows) {
+        const scheduled = Number(t.scheduled ?? 0)
+        const submitted = Number(t.submitted ?? 0)
+        // A type the app did not expect that day was not missed; it simply was not asked for.
+        if (!scheduled) continue
+        const kind = String(t.report_type ?? '').toLowerCase()
+        const report = REPORT_TYPES.find((x) => x.toLowerCase() === kind) ?? (kind ? kind[0].toUpperCase() + kind.slice(1) : '')
+        // One row per type per day, so the grid can show awaiting as well as filed and missed.
+        const status = submitted >= scheduled ? 'filled' : day.date < today ? 'missed' : 'awaiting'
+        rows.push({ date: day.date, outlet_id: SERVICE_OUTLETS[day.restaurant], report, status })
       }
     }
     return csv(rows, ['date', 'outlet_id', 'report', 'status'])

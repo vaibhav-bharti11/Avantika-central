@@ -166,7 +166,8 @@ test('spend by category: blank Meta and Google rows are wallet top-ups, others k
 test('report types, Zomato dine-in against delivery, and the removed location', () => {
   const rows = [{ date: '2026-12-02', outlet_id: '457511', report: 'Opening', status: 'filled' }, { date: '2026-12-02', outlet_id: '457511', report: 'Opening', status: 'missed' }]
   const [opening, closing] = reportsByType(rows, 'elan', '2026-12-01', '2026-12-03')
-  assert.deepEqual([opening.filled, opening.missed, closing.filled], [1, 1, null])
+  // One row per type per day, so the row count is what was scheduled and the status says how it went.
+  assert.deepEqual([opening.scheduled, opening.filled, opening.missed, closing.filled, closing.scheduled], [2, 1, 1, null, null])
   const z = zomatoSplit([{ name: 'Zomato Delivery', rating: 3.5, count: 10 }, { name: 'Zomato Dining', rating: 4.4, count: 5 }])
   assert.deepEqual([z.dineIn?.rating, z.delivery?.rating], [4.4, 3.5])
   assert.equal(isRemovedRow({ business: 'Kampai DLF Promenade' }), true)

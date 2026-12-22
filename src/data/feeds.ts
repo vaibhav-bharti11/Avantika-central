@@ -368,13 +368,23 @@ export function spendByCategory(spend: Row[], month: string, outlet: OutletFilte
 
 export const REPORT_TYPES = ['Opening', 'Closing', 'Briefing', 'Incident'] as const
 
-/** Filled and missed per report type between two dates; null for a type with no rows. */
+/**
+ * Filled, missed and scheduled per report type between two dates; null for a type with no rows.
+ *
+ * The feed emits one row per type per day, and only for a day the service app expected that type, so
+ * the number of rows is the number scheduled and the status says how each one went.
+ */
 export function reportsByType(rows: Row[], outlet: OutletFilter, start: string, end: string) {
   const mine = forOutlet(rows, outlet).filter((r) => r.date >= start && r.date <= end)
   return REPORT_TYPES.map((type) => {
     const of = mine.filter((r) => (r.report ?? '').trim().toLowerCase().startsWith(type.toLowerCase()))
     const is = (re: RegExp) => of.filter((r) => re.test((r.status ?? '').trim())).length
-    return { type, filled: of.length ? is(/^(filled|submitted|done|yes)$/i) : null, missed: of.length ? is(/^(missed|no|not filled)$/i) : null }
+    return {
+      type,
+      scheduled: of.length || null,
+      filled: of.length ? is(/^(filled|submitted|done|yes)$/i) : null,
+      missed: of.length ? is(/^(missed|no|not filled)$/i) : null,
+    }
   })
 }
 

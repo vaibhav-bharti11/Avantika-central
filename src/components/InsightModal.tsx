@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { createPortal } from 'react-dom'
+import { useDialogLayer } from '../hooks/useDialogLayer'
 import type { CompanyId } from '../data/types'
 import { useSheet } from '../context/SheetContext'
 import { useFounderData } from '../hooks/useFounderData'
@@ -312,17 +313,10 @@ export function useTopics(scope: OutletFilter, choice: RangeChoice = { preset: '
 export function InsightModal({ panel, onChange, onClose, go }: { panel: Panel; onChange: (p: Panel) => void; onClose: () => void; go: (tab: WorkspaceTab, company?: CompanyId) => void }) {
   const [choice, setChoice] = useState<RangeChoice>({ preset: 'this_month' })
   const { body, loading } = useTopics(panel.scope, choice)
-  const close = useRef<HTMLButtonElement>(null)
-  const closeFn = useRef(onClose)
-  closeFn.current = onClose
-
-  useEffect(() => {
-    close.current?.focus()
-    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') closeFn.current() }
-    document.addEventListener('keydown', esc)
-    document.body.style.overflow = 'hidden'
-    return () => { document.removeEventListener('keydown', esc); document.body.style.overflow = '' }
-  }, [])
+  const panelRef = useRef<HTMLDivElement>(null)
+  // The topic dialog is a dialog layer like the drawer and the shared dialog: inert background, Tab
+  // trapped inside it, Escape closing only this layer, and focus back on whatever opened it.
+  useDialogLayer(panelRef, onClose)
 
   const title = TOPICS.find((t) => t.key === panel.topic)!.label
   const company = panel.scope === 'all' ? undefined : (panel.scope as CompanyId)
@@ -331,7 +325,7 @@ export function InsightModal({ panel, onChange, onClose, go }: { panel: Panel; o
   return createPortal(
     <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-6">
       <div className="ac-backdrop absolute inset-0" onClick={onClose} />
-      <div role="dialog" aria-modal="true" aria-label={title} className="relative flex max-h-full w-full max-w-4xl flex-col overflow-hidden rounded-[28px] border border-[var(--line)] bg-[var(--bg)] shadow-2xl motion-safe:animate-[ac-pop_.2s_ease-out]">
+      <div ref={panelRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title} className="relative flex max-h-full w-full max-w-4xl flex-col overflow-hidden rounded-[28px] border border-[var(--line)] bg-[var(--bg)] shadow-2xl motion-safe:animate-[ac-pop_.2s_ease-out]">
         <div className="min-h-[280px] flex-1 overflow-y-auto">
           {/* Sticky so the frosted bar has content passing under it. */}
           <div className="sticky top-0 z-20 flex items-center gap-2 p-3">
@@ -339,7 +333,7 @@ export function InsightModal({ panel, onChange, onClose, go }: { panel: Panel; o
               <GlassSelect label="Company" value={panel.scope} options={SCOPES} onChange={(scope) => onChange({ ...panel, scope })} />
               <GlassSelect label="Data" value={panel.topic} options={[...TOPICS]} onChange={(topic) => onChange({ ...panel, topic })} />
             </div>
-            <button ref={close} type="button" onClick={onClose} aria-label="Close" className="ac-glass h-12 w-11 shrink-0 rounded-2xl text-[var(--ink)] sm:w-12">✕</button>
+            <button type="button" onClick={onClose} aria-label="Close" className="ac-glass h-12 w-11 shrink-0 rounded-2xl text-[var(--ink)] sm:w-12">✕</button>
           </div>
           <div className="space-y-4 px-3 pb-4">
             {panel.topic !== 'attention' && <RangePicker value={choice} onChange={setChoice} options={['today', 'this_month', '7d', 'custom']} />}
