@@ -26,6 +26,9 @@ const ALIASES: Record<string, OutletKey> = {
   '457505': 'kampai', kampai: 'kampai',
   '457511': 'elan', elan: 'elan', 'embassy elan': 'elan', 'embassy-elan': 'elan',
   '80706': 'vasantkunj', vasantkunj: 'vasantkunj', 'embassy vasant kunj': 'vasantkunj',
+  // The attendance snapshot names the Vasant Kunj restaurant "Embassy2" internally while its own
+  // organisation table shows it as "Embassy Vasant Kunj". Unmapped, its rows belonged to no outlet.
+  embassy2: 'vasantkunj',
   embassyr: 'embassy', embassy: 'embassy', 'embassy restaurant': 'embassy',
   embassyc: 'embassyC', 'embassy catering': 'embassyC',
   '150385': 'basque', basque: 'basque',

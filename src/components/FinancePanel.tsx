@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { CompanyId, DateRangePreset } from '../data/types'
 import type { DateRange } from '../data/sheet'
-import { channelSplit, tenderSplit, SOURCE_TABS, captureLabel, fetchTab, formatINR, outletFor, summarize } from '../data/sheet'
+import { HEARTBEAT_ROW, channelSplit, tenderSplit, SOURCE_TABS, captureLabel, fetchTab, formatINR, outletFor, summarize } from '../data/sheet'
 import type { SheetRow } from '../data/sheet'
 import { useSheet } from '../context/SheetContext'
 
@@ -10,7 +10,8 @@ const CARD = 'rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-5'
 /** One line: when the finance sheet was last captured, and whether that is late. */
 export function SheetBanner() {
   const s = useSheet()
-  const stamp = s.refreshStatus.find((r) => r.module === 'Finance/GST/channel/tender')?.last_successful_capture_local
+  // The heartbeat row, not a per-module capture time: it moves on every hourly cycle.
+  const stamp = (s.refreshStatus.find((r) => r.module === HEARTBEAT_ROW) ?? s.refreshStatus.find((r) => r.module === 'Finance/GST/channel/tender'))?.last_successful_capture_local
   const m = stamp?.match(/(\d{4})-(\d{2})-(\d{2}) (\d{2}:\d{2})/)
   const when = m ? `${new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(`${m[1]}-${m[2]}-${m[3]}T00:00:00Z`))}, ${m[4]}` : stamp
   const late = !s.error && captureLabel(s.refreshStatus) === 'Source snapshot overdue'

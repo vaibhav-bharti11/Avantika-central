@@ -109,7 +109,10 @@ export function GlobalAdminDashboard({ onSelectCompany, onBackToConstellation }:
 
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           {brands.map((b) => {
-            const share = b.sales?.totalSales != null && total > 0 ? Math.round((100 * b.sales.totalSales) / total) : null
+            // The card shows the same net-of-tax figure the headline does, and the share divides the
+            // same measure, so the four shares add to 100 and no card can carry a tax-inclusive number.
+            const cardValue = b.sales ? grossExTax(b as never) : null
+            const share = cardValue != null && total > 0 ? Math.round((100 * cardValue) / total) : null
             return (
               <button key={b.id} type="button" onClick={() => onSelectCompany(b.id)} className="ac-neo ac-frame flex flex-col items-stretch p-5 text-left motion-safe:hover:-translate-y-1" style={tint('var(--gold)')}>
                 <Corners size={16} only={['tr']} />
@@ -121,7 +124,7 @@ export function GlobalAdminDashboard({ onSelectCompany, onBackToConstellation }:
                   </span>
                 </div>
                 <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-                  <span className={`${SERIF} text-3xl font-semibold text-[var(--ink)]`}>{b.sales ? inr(b.sales.totalSales) : feeds.leads.rows.length ? `${events.length} enquiries` : '—'}</span>
+                  <span className={`${SERIF} text-3xl font-semibold text-[var(--ink)]`}>{b.sales ? inr(cardValue) : feeds.leads.rows.length ? `${events.length} enquiries` : '—'}</span>
                   {b.sales && <Delta pct={b.sales.growthPct} />}
                 </div>
                 <div className="mt-3 h-1.5 rounded-full bg-[var(--ring-track)]">

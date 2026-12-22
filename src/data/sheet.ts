@@ -317,8 +317,13 @@ export function formatINR(v: number | null | undefined): string {
  */
 export const STALE_AFTER_MS = { finance: 60 * 60 * 1000, ratings: 4 * 3600 * 1000 } as const
 
+/** The row the sheet writes on every hourly run, whether or not anything was appended. */
+export const HEARTBEAT_ROW = 'Last successful hourly cycle'
+
 export function captureLabel(status: SheetRow[], now = Date.now()): string {
-  const row = status.find((s) => s.module === 'Finance/GST/channel/tender')
+  // The heartbeat first: a per-module capture time sits still whenever a module has nothing new, which
+  // is not the same as the dashboard being stale. Overdue means the heartbeat itself stopped.
+  const row = status.find((s) => s.module === HEARTBEAT_ROW) ?? status.find((s) => s.module === 'Finance/GST/channel/tender')
   const m = row?.last_successful_capture_local?.match(/(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2})/)
   const at = m ? Date.parse(`${m[1]}T${m[2]}:00+05:30`) : NaN
   if (!Number.isFinite(at) || at > now) return 'Source capture time unavailable'

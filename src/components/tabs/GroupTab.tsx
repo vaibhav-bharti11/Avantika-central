@@ -29,7 +29,19 @@ export function GroupTab({ companyId, tab, range, onOpenFounderDesk }: { company
   // Inside a brand, only that brand's rows. The company-wide view is the centre card.
   const outlet: OutletFilter = companyId
   const props: TabProps = { feeds, outlet, today: businessDate(), range }
-  const unknown = Object.values(feeds).reduce((n, f) => n + f.rows.filter((r) => 'outlet_id' in r && !outletKey(r.outlet_id)).length, 0)
+  // Which ids did not map, not just how many: a footnote that says "231 rows" and names nothing makes
+  // the reader do the work and reads like an error even when the rows are a group organisation.
+  const unmapped = new Map<string, number>()
+  for (const f of Object.values(feeds)) {
+    for (const r of f.rows) {
+      if (!('outlet_id' in r)) continue
+      const raw = String(r.outlet_id ?? '').trim()
+      if (!raw || outletKey(raw)) continue
+      unmapped.set(raw, (unmapped.get(raw) ?? 0) + 1)
+    }
+  }
+  const unknown = [...unmapped.values()].reduce((a, b) => a + b, 0)
+  const named = [...unmapped].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k, v]) => `${k} (${v})`).join(', ')
   const shared = isEmbassyRestaurant(companyId) ? Object.values(feeds).reduce((n, f) => n + f.rows.filter((r) => outletKey(r.outlet_id) === 'embassy').length, 0) : 0
   return (
     <div className="space-y-6">
@@ -46,7 +58,7 @@ export function GroupTab({ companyId, tab, range, onOpenFounderDesk }: { company
       {tab === 'hr' && <HrTab {...props} />}
       {/* A data-quality footnote, at the foot of the tab: a red line across the top of every screen is
           something the reader has to get past before any figure. */}
-      {unknown > 0 && <p className="text-[10px] text-[var(--ink-faint)]">{unknown} sheet rows have an outlet_id this dashboard does not map, so they count only in the company-wide view.</p>}
+      {unknown > 0 && <p className="text-[10px] text-[var(--ink-faint)]">{unknown} sheet rows name an outlet id this dashboard does not map: {named}. They count only in the company-wide view.</p>}
     </div>
   )
 }
