@@ -31,6 +31,14 @@ export function OperationsTab({ feeds, outlet, today, range, onOpenFounderDesk }
   const scheduled = (key: string) => feeds.roster.rows.filter((r) => r.date >= range.start && r.date <= range.end && outletKey(r.outlet_id) === key).length
   const inRange = people.filter((p) => p.date >= range.start && p.date <= range.end)
   const filed = service.filter((r) => r.date_ist >= range.start && r.date_ist <= range.end && outlets.some((o) => o.key === outletKey(r.outlet)))
+  /* The portal's own counts for the newest day in range: suspicious pending, on leave, managers present. */
+  const extra = (key: string, col: 'suspicious_pending' | 'on_leave' | 'managers_present') => {
+    const row = counts
+      .filter((r) => outletKey(r.outlet) === key && r.date_ist >= range.start && r.date_ist <= range.end)
+      .sort((a, b) => a.date_ist.localeCompare(b.date_ist))
+      .pop()
+    return row ? amount(row[col]) : null
+  }
   const totalOf = (k: 'submitted' | 'missed') => (filed.length ? filed.reduce((t, r) => t + (amount(r[k]) ?? 0), 0) : null)
   const types = reportsByType(feeds.reports.rows, outlet, range.start, range.end)
   const typeGap = feedGap(feeds.reports)
@@ -51,13 +59,16 @@ export function OperationsTab({ feeds, outlet, today, range, onOpenFounderDesk }
           return (
             <div key={o.key}>
               {outlets.length > 1 && <p className="mt-3 mb-1 text-xs font-semibold text-[var(--ink)]">{o.label}</p>}
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-6">
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-9">
                 <Stat v={show(d?.staff)} l="Total" />
                 <Stat v={show(scheduled(o.key) || null)} l="Scheduled shifts" />
                 <Stat v={show(d?.present)} l="Present" />
                 <Stat v={show(d?.late)} l="Late" />
                 <Stat v={show(d?.halfDay)} l="Half day" />
                 <Stat v={show(d?.absent)} l="Absent" />
+                <Stat v={show(extra(o.key, 'suspicious_pending'))} l="Suspicious pending" />
+                <Stat v={show(extra(o.key, 'on_leave'))} l="On leave" />
+                <Stat v={show(extra(o.key, 'managers_present'))} l="Managers present" />
               </div>
             </div>
           )

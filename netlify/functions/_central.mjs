@@ -56,7 +56,7 @@ export function csvResponse(rows, columns, source) {
 export const TAB_COLUMNS = {
   SysWalkinDaily: ['date_ist', 'outlet', 'guests', 'pax_total', 'repeat_guests', 'src_walkin', 'src_district', 'src_eazydiner', 'src_dineout', 'src_other', 'captured_at_ist'],
   SysFeedbackDaily: ['date_ist', 'outlet', 'responses', 'avg_rating', 'avg_food', 'avg_service', 'captured_at_ist'],
-  SysAttendanceDaily: ['date_ist', 'outlet', 'staff_total', 'present', 'absent', 'late', 'half_day', 'captured_at_ist'],
+  SysAttendanceDaily: ['date_ist', 'outlet', 'staff_total', 'present', 'absent', 'late', 'half_day', 'suspicious_pending', 'on_leave', 'managers_present', 'captured_at_ist'],
   SysServiceDaily: ['date_ist', 'outlet', 'reports_scheduled', 'submitted', 'awaiting', 'missed', 'completion_pct', 'captured_at_ist'],
 }
 
@@ -147,6 +147,11 @@ export async function liveTab(tab, request) {
           absent,
           late: num(d.metrics.staff_late),
           half_day: num(d.metrics.staff_half_day),
+          // The portal's own counts, carried through untouched: pending suspicious clock-ins, people on
+          // approved leave that day, and managers with a clock-in.
+          suspicious_pending: num(d.metrics.staff_suspicious_pending),
+          on_leave: num(d.metrics.staff_on_leave),
+          managers_present: num(d.metrics.staff_managers_present),
           captured_at_ist: stamp(d),
         }
       })
