@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { CompanyId } from '../data/types'
 import type { Topic } from '../components/InsightModal'
 import { useSheet } from '../context/SheetContext'
@@ -22,6 +22,9 @@ const TILLS = OUTLET_LIST.filter((o) => o.financeId) as ((typeof OUTLET_LIST)[nu
 
 export function PortfolioHomeView({ onSelectCompany, onOpenTopic }: { onSelectCompany: (id: CompanyId) => void; onOpenTopic: (t: Topic) => void }) {
   const [choice, setChoice] = useState<RangeChoice>({ preset: 'today' })
+  // The hub opens on the last business date the till has rows for, not on a today that has none yet.
+  // It moves once, when the first sheet lands, and never again: a range the reader picked is theirs.
+  const [autoPicked, setAutoPicked] = useState(false)
   const [typeOpen, setTypeOpen] = useState<string | null>(null)
   const { days, sys, loading } = useSheet()
   const { data: founder } = useFounderData()
@@ -38,6 +41,14 @@ export function PortfolioHomeView({ onSelectCompany, onOpenTopic }: { onSelectCo
   const today = istToday()
   const biz = businessDate()
   const month = biz.slice(0, 7)
+
+  const latestDay = days.length ? days.reduce((a, d) => (d.date > a ? d.date : a), '') : ''
+  useEffect(() => {
+    if (autoPicked || !latestDay) return
+    setAutoPicked(true)
+    if (latestDay < today) setChoice({ preset: 'custom', from: latestDay, to: latestDay })
+  }, [autoPicked, latestDay, today])
+  const showingPastDay = choice.preset === 'custom' && !!choice.from && choice.from === choice.to && choice.from < today
 
   const range = rangeFor(choice, today)
   const { start, end } = range
@@ -121,7 +132,7 @@ export function PortfolioHomeView({ onSelectCompany, onOpenTopic }: { onSelectCo
                 <Delta pct={group.growthPct} />
               </div>
               <p className="mt-1 text-[11px] text-[var(--ink-soft)]">
-                Before tax{others ? `, includes ${others} other outlet${others > 1 ? 's' : ''}` : ''}{group.partialDays ? ', partial days included' : ''}
+                Before tax{others ? `, includes ${others} other outlet${others > 1 ? 's' : ''}` : ''}{group.partialDays ? ', partial days included' : ''}{showingPastDay ? '. Latest day with rows: the till has none for today yet' : ''}
               </p>
             </div>
             <RangePicker value={choice} onChange={setChoice} />

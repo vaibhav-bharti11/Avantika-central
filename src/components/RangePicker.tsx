@@ -11,7 +11,9 @@ export function rangeLabel(c: RangeChoice) {
   if (c.preset === '7d') return 'last 7 days'
   if (c.preset === 'this_month') return 'this month'
   const r = rangeFor(c)
-  return `${shortDate(r.start)} to ${shortDate(r.end)}`
+  // A one-day range says the date once. The hub opens on the last day the till has rows for, and the
+  // label has to say which day that is so nobody reads 22 December's figures as today's.
+  return r.start === r.end ? shortDate(r.start) : `${shortDate(r.start)} to ${shortDate(r.end)}`
 }
 
 export function RangePicker({ value, onChange, options = ['today', 'yesterday', '7d', 'this_month', 'custom'] }: { value: RangeChoice; onChange: (v: RangeChoice) => void; options?: RangeChoice['preset'][] }) {
