@@ -1,7 +1,7 @@
 import type { CompanyId, DateRangePreset } from '../data/types'
 import { periodFor } from '../data/sheet'
 import { useLeadsPipeline } from '../hooks/useLeadsPipeline'
-import { Phase2Lock } from './ui'
+import { NoData } from './ui'
 
 const CARD = 'rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-5'
 
@@ -31,7 +31,7 @@ export function LeadsPipeline({ companyId, preset, start: startProp, end: endPro
   if (companyId !== 'basque')
     return (
       <section className={CARD}>
-        <div className="min-h-[150px]"><Phase2Lock /></div>
+        <div className="min-h-[150px]"><NoData /></div>
       </section>
     )
 

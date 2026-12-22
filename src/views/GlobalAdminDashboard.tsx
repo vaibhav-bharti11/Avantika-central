@@ -109,7 +109,7 @@ export function GlobalAdminDashboard({ onSelectCompany, onBackToConstellation }:
         <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
           {([
             ['Orders', count(orders), 'var(--gold)'],
-            [orders === null ? 'Customer numbers collected' : `Customer numbers for ${count(orders)} bills`, count(info), 'var(--gold)'],
+            [orders === null ? 'Customer info collected' : `Customer numbers for ${count(orders)} bills`, count(info), 'var(--gold)'],
             ['Instagram followers', followers === null ? '—' : formatShortNumber(followers), 'var(--gold)'],
             ['Google rating', rating === null ? '—' : `${rating.toFixed(1)} ★`, 'var(--gold)'],
           ] as const).map(([label, value, accent]) => (

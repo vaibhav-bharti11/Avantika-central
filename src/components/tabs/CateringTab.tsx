@@ -22,7 +22,7 @@ export function CateringTab() {
     <div className="space-y-6">
       <Stats>
         <Stat v={gap ? '—' : String(leads.filter((r) => (r.date ?? '').startsWith(month)).length)} l="Enquiries this month" />
-        <Stat v={gap ? '—' : String(numbersCollected(feeds.leads.rows, `${month}-01`, today, 'embassyC'))} l="Customer numbers collected this month" />
+        <Stat v={gap ? '—' : String(numbersCollected(feeds.leads.rows, `${month}-01`, today, 'embassyC'))} l="Customer info collected this month" />
         <Stat v={gap ? '—' : String(open.length)} l="Open enquiries" />
         <Stat v={gap ? '—' : `${Math.round((100 * booked) / leads.length)}%`} l="Booked, of all enquiries" />
         <Stat v={inr(costPerLead(feeds.spend.rows, feeds.leads.rows, month, 'embassyC'))} l="Cost per lead" />

@@ -1,4 +1,4 @@
-import { Phase2Lock } from '../components/ui'
+import { NoData } from '../components/ui'
 import { useEffect, useState } from 'react'
 import { BRAND_LINKS, systemsFor } from '../data/links'
 import type { CompanyId } from '../data/types'
@@ -204,7 +204,7 @@ export function CompanyWorkspace({ companyId, onBackToConstellation, onSelectCom
 
       {activeTab === 'instagram' && (
         <div className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-6">
-          <Phase2Lock />
+          <NoData />
         </div>
       )}
 

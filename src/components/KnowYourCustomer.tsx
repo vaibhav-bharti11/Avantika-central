@@ -4,15 +4,15 @@ import { outletFor } from '../data/sheet'
 import { KPI_DEFAULTS, kpiBounds } from '../data/kpiTargets'
 import type { KpiKey } from '../data/kpiTargets'
 import { saveKpiTarget, useKpiTargets } from '../hooks/useKpiTargets'
-import { Empty, LABEL, Phase2Lock, SERIF } from './ui'
+import { Empty, LABEL, NoData, SERIF } from './ui'
 import { PANEL } from './Tiles'
 
 const SUBTABS = [{ key: 'profile', label: 'Guest profile' }, { key: 'targets', label: 'Target setting' }] as const
 type Sub = (typeof SUBTABS)[number]['key']
 
 const ROWS: { key: KpiKey; title: string; unit: '%' | '★'; help: string }[] = [
-  { key: 'customer_info_pct', title: 'Customer numbers collected', unit: '%', help: 'Share of bills that should have a guest phone number collected.' },
-  { key: 'feedbacks_pct', title: 'Feedbacks', unit: '%', help: 'Share of bills that should have a guest feedback response.' },
+  { key: 'customer_info_pct', title: 'Customer info collected', unit: '%', help: 'Share of bills that should have a guest phone number collected.' },
+  { key: 'feedbacks_pct', title: 'In-house feedbacks', unit: '%', help: 'Share of bills that should have a guest feedback response.' },
   { key: 'google_rating_bar', title: 'Google rating', unit: '★', help: 'The rating must be above this to count as achieved.' },
   { key: 'zomato_rating_bar', title: 'Zomato rating', unit: '★', help: 'The rating must be above this to count as achieved.' },
 ]
@@ -100,27 +100,11 @@ export function KnowYourCustomer({ companyId }: { companyId: CompanyId }) {
         // leads records and Instagram together: repeat against first-time guests, visits per guest, visits
         // by day and hour from the visit timestamps, feedback scores and loyalty counts, all aggregated.
         // Age and city are not captured by the check-in form, so they are not estimated here.
-        <div className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-6">
-          {/* Two sources, side by side, each showing its own data. Behind the lock until both paths exist. */}
-          <Phase2Lock>
-            <div className="space-y-4">
-              <div className="flex flex-wrap gap-2" role="group" aria-label="Guest profile source">
-                <button type="button" className="min-h-[44px] rounded-full border border-[var(--ink)] bg-[var(--ink)] px-4 text-xs font-medium text-[var(--bg)]">Walk-in leads</button>
-                <button type="button" className="min-h-[44px] rounded-full border border-[var(--line)] bg-[var(--surface)] px-4 text-xs font-medium text-[var(--ink-soft)]">Instagram</button>
-              </div>
-              <div className="grid gap-4 sm:grid-cols-2">
-                <section className="rounded-2xl bg-[var(--bg-soft)] p-4">
-                  <p className={`${LABEL}`}>Walk-in leads</p>
-                  <p className="mt-1 text-xs text-[var(--ink-soft)]">Repeat against first-time guests, visits per guest, visits by day and by hour from the visit timestamps, feedback scores, loyalty member counts.</p>
-                </section>
-                <section className="rounded-2xl bg-[var(--bg-soft)] p-4">
-                  <p className={`${LABEL}`}>Instagram</p>
-                  <p className="mt-1 text-xs text-[var(--ink-soft)]">Reach and impressions, and the audience the account can see, once the Meta app exists.</p>
-                </section>
-              </div>
-            </div>
-          </Phase2Lock>
-        </div>
+        <NoData>
+          Guest profile needs the walk-in leads software, which is not connected yet. Repeat against first-time
+          guests, visits per guest, visits by day and by hour, feedback scores and the loyalty count all come from
+          there. Instagram reach and audience would need the Meta app.
+        </NoData>
       )}
 
       {sub === 'targets' && (

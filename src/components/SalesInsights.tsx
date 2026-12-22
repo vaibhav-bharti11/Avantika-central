@@ -12,7 +12,7 @@ const sum = (xs: (number | null)[]) => {
   return k.length ? k.reduce((a, b) => a + b, 0) : null
 }
 
-/** Customer numbers collected against the target set for each restaurant: a share of its bills. */
+/** Customer info collected against the target set for each restaurant: a share of its bills. */
 export function CollectedCard({ rows, when, empty }: { rows: CollectedRow[]; when: string; empty?: string }) {
   const got = sum(rows.map((r) => r.got))
   const target = sum(rows.map((r) => r.target))

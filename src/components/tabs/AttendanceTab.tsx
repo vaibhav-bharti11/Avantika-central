@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useSheet } from '../../context/SheetContext'
 import { RESTAURANTS, datesBetween, namesWith, personDays, rangeCounts, shortDate } from '../../data/feeds'
 import { heading } from '../../data/topRange'
-import { Card, FeedDown, Table, feedDown, Phase2Lock } from '../ui'
+import { Card, FeedDown, Table, feedDown, NoData } from '../ui'
 import { Ring } from '../visuals'
 import { StaffAreas } from '../StaffAreas'
 import { ViewToggle } from '../ViewToggle'
@@ -53,7 +53,7 @@ export function AttendanceTab({ feeds, outlet, today, range }: TabProps) {
                     </div>
                     <div className="mt-3"><StaffAreas people={inRange.filter((p) => p.outlet === o.key)} /></div>
                   </>
-                ) : <Phase2Lock />}
+                ) : <NoData />}
               </div>
             ))}
           </div>

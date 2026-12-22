@@ -1,6 +1,6 @@
 import { useSheet } from '../../context/SheetContext'
 import { OUTLET_LIST, RESTAURANTS, addDays, amount, consecutiveAbsences, countBy, forOutlet, inr, isDate, onApprovedLeave, outletKey, outletLabel, personDays, shiftFilled, shortDate } from '../../data/feeds'
-import { Card, LABEL, Phase2Lock, Stat, Table, feedDown, feedGap } from '../ui'
+import { Card, LABEL, NoData, Stat, Table, feedDown, feedGap } from '../ui'
 import { Bars } from '../visuals'
 import type { TabProps } from './GroupTab'
 
@@ -58,8 +58,8 @@ export function HrTab({ feeds, outlet, today }: TabProps) {
         </div>
         <Table head={['Outlet', 'Staff total', 'As of']} rows={headcount} />
         <p className={`mt-4 mb-1 ${LABEL}`}>By role, people with attendance in the last 30 days</p>
-        {seen.size ? <Table head={['Role', 'People']} rows={countBy([...seen.values()].map((v) => ({ role: v.role })), (r) => r.role).map((r) => [r.label, r.count])} /> : <Phase2Lock />}
-        <div className="mt-3"><Phase2Lock /></div>
+        {seen.size ? <Table head={['Role', 'People']} rows={countBy([...seen.values()].map((v) => ({ role: v.role })), (r) => r.role).map((r) => [r.label, r.count])} /> : <NoData />}
+        <div className="mt-3"><NoData /></div>
       </Card>
 
       <Card title="Roster coverage" sub="Next 7 days. A gap is a shift with no name, or marked absent." gap={feedDown(feeds.roster)} empty={feedGap(feeds.roster) ?? (roster.some((r) => next.includes(r.date)) ? undefined : 'No shifts are in the roster for the next 7 days.')}>
@@ -100,7 +100,7 @@ export function HrTab({ feeds, outlet, today }: TabProps) {
       </Card>
 
       <Card title="Payroll against sales" sub="Latest salary month as a percentage of that month's net sales." empty={feedGap(feeds.payroll)}>
-        <Table head={['Outlet', 'Month', 'Gross pay', '% of net sales', 'Note']} rows={payRows} />
+        <Table head={['Outlet', 'Month', 'Payroll gross', '% of net sales', 'Note']} rows={payRows} />
       </Card>
 
       <Card title="Staff documents" sub="Contract and ID expiry in the next 60 days." empty="Not connected" />

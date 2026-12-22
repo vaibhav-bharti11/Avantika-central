@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { CompanyWorkspace } from './views/CompanyWorkspace'
 import { GlobalAdminDashboard } from './views/GlobalAdminDashboard'
-import { CompanyComparisonView } from './views/CompanyComparisonView'
 import { PortfolioHomeView } from './views/PortfolioHomeView'
 import { CompanySwitcher } from './components/CompanySwitcher'
 import type { ActiveView } from './components/CompanySwitcher'
@@ -166,13 +165,6 @@ export default function App() {
           />
         )}
 
-        {/* Company Comparison View */}
-        {view === 'comparison' && (
-          <CompanyComparisonView
-            onSelectCompany={handleSelectCompany}
-            onBackToConstellation={() => setView('portfolio')}
-          />
-        )}
       </main>
 
       <footer className="mt-8 py-5 border-t border-[var(--line)] text-center text-[10px] tracking-[0.24em] uppercase text-[var(--ink-faint)]">

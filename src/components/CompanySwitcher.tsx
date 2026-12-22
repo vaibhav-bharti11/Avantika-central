@@ -2,7 +2,7 @@ import { useState, useRef, useEffect } from 'react'
 import type { CompanyId } from '../data/types'
 import { COMPANIES } from '../data/brands'
 
-export type ActiveView = 'portfolio' | 'company' | 'god_view' | 'comparison' | 'health' | 'competitors'
+export type ActiveView = 'portfolio' | 'company' | 'god_view' | 'health' | 'competitors'
 
 interface CompanySwitcherProps {
   currentView: ActiveView
@@ -37,8 +37,6 @@ export function CompanySwitcher({
       ? 'Constellation Hub'
       : currentView === 'god_view'
       ? 'God View'
-      : currentView === 'comparison'
-      ? 'Comparison'
       : currentView === 'health'
       ? 'Brand Health'
       : currentView === 'competitors'
@@ -113,24 +111,6 @@ export function CompanySwitcher({
             <span className="text-[9.5px] text-[var(--gold)] font-semibold">Group</span>
           </button>
 
-          <button
-            type="button"
-            onClick={() => {
-              onSelectView('comparison')
-              setOpen(false)
-            }}
-            className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-xs transition-colors ${
-              currentView === 'comparison'
-                ? 'bg-[#ad8143]/15 text-[#ad8143] font-semibold'
-                : 'hover:bg-[var(--bg-soft)] text-[var(--ink)]'
-            }`}
-          >
-            <span className="flex items-center gap-2">
-              <span>⇄</span>
-              <span>Company Comparison</span>
-            </span>
-            <span className="text-[9.5px] text-[var(--sage)] font-semibold">5 Brands</span>
-          </button>
 
           <button
             type="button"

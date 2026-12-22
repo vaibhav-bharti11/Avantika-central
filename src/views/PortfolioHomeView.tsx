@@ -121,12 +121,11 @@ export function PortfolioHomeView({ onSelectCompany, onOpenTopic }: { onSelectCo
         </section>
       </div>
 
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <Kpi label="Orders" value={group.orders === null ? null : group.orders.toLocaleString('en-IN')} note={when} onClick={() => onOpenTopic('sales')} />
-        <Kpi label="Average order" value={group.avgOrderValue === null ? null : inr(group.avgOrderValue)} note="Net, per order" onClick={() => onOpenTopic('sales')} />
         <Kpi label="Staff present" value={staff.length ? (staff.some((d) => d.total == null) ? `${staff.reduce((t, d) => t + d.present, 0)} present` : `${staff.reduce((t, d) => t + d.present, 0)}/${staff.reduce((t, d) => t + (d.total ?? 0), 0)}`) : null} note="Latest day" onClick={() => onOpenTopic('attendance')} />
         <Kpi label="Brand health" value={health.publicRating === null ? null : `${health.publicRating.toFixed(1)} ★`} note={`${health.reviewCount.toLocaleString('en-IN')} Google reviews`} onClick={() => onOpenTopic('health')} />
-        <Kpi label="Customer numbers collected" value={collected === null ? null : collected.toLocaleString('en-IN')} note={group.orders === null ? `Restaurants, ${when}` : `for ${group.orders.toLocaleString('en-IN')} bills, ${when}`} onClick={() => onOpenTopic('marketing')} />
+        <Kpi label="Customer info collected" value={collected === null ? null : collected.toLocaleString('en-IN')} note={group.orders === null ? `Restaurants, ${when}` : `for ${group.orders.toLocaleString('en-IN')} bills, ${when}`} onClick={() => onOpenTopic('marketing')} />
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">

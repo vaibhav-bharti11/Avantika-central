@@ -20,13 +20,20 @@ export function Empty({ children }: { children: ReactNode }) {
  * A section with no source yet. There is no demo data behind it and no way to reveal any: the owner
  * asked for real figures or a lock, so the lock is the whole thing - a pill over a frosted block.
  */
-export function Phase2Lock({ children }: { children?: ReactNode }) {
+/**
+ * The three states a block can be in, kept apart on purpose because he reads them differently:
+ *
+ *   NoData     no source exists for this at all, so there is nothing to show. Says "No data".
+ *   FeedDown   a source exists but is not connected or not answering, and names what is missing.
+ *   empty      the source answered and had nothing to show, which is a true zero or an empty list.
+ *
+ * A block never uses NoData to stand in for a source that exists.
+ */
+export function NoData({ children }: { children?: ReactNode }) {
   return (
-    <div className="relative min-h-[150px]">
-      <div aria-hidden="true" {...({ inert: '' } as Record<string, string>)} className="select-none opacity-60">{children}</div>
-      <div className="ac-veil absolute inset-0 flex flex-col items-center justify-center gap-3 rounded-2xl p-4 text-center">
-        <span className="rounded-full border border-[var(--line)] bg-[var(--surface)] px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.2em] text-[var(--ink)]">Phase 2 Feature</span>
-      </div>
+    <div className="flex min-h-[72px] flex-col items-start justify-center gap-2 rounded-2xl bg-[var(--bg-soft)] px-4 py-3">
+      <span className="rounded-full border border-[var(--line)] bg-[var(--surface)] px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.2em] text-[var(--ink-soft)]">No data</span>
+      {children && <div className="max-w-md text-xs text-[var(--ink-soft)]">{children}</div>}
     </div>
   )
 }
@@ -41,25 +48,25 @@ export function Card({ title, sub, empty, gap, children, right }: { title: strin
         </div>
         {right}
       </div>
-      {/* A source that exists but is not answering is a different thing from a source that does not
-          exist yet: the first says so in words, the second takes the phase 2 lock. Neither asks the
-          reader for a tab. */}
-      <div className="mt-4">{gap ? <FeedDown>{gap}</FeedDown> : empty ? <Phase2Lock>{children}</Phase2Lock> : children}</div>
+      {/* Three states, kept apart: no source says No data, a source that is not connected says what
+          is missing, and a source that answered with nothing shows its own true zero. None of them
+          asks the reader for a tab. */}
+      <div className="mt-4">{gap ? <FeedDown>{gap}</FeedDown> : empty ? <NoData>{empty === 'locked' ? undefined : children}</NoData> : children}</div>
     </section>
   )
 }
 
 /**
  * Whether a feed is still loading. Nothing here ever asks the reader for a tab or reports missing
- * plumbing: a block either shows its figures or takes the phase 2 lock.
+ * plumbing: a block either shows its figures, says No data, or names the source that is missing.
  */
 export function feedGap(feed: { state: FeedState; rows: unknown[] }): string | undefined {
   return feed.state === 'loading' ? 'Loading…' : undefined
 }
 
 /**
- * A source that is configured but not answering. Deliberately not the phase 2 lock: a broken feed
- * must not read as work that has not been built.
+ * A source that is configured but not answering. Deliberately not No data: a broken feed must not
+ * read as work that does not exist.
  */
 export function FeedDown({ children, label = 'Source not answering' }: { children?: ReactNode; label?: string }) {
   return (

@@ -96,7 +96,7 @@ export function BrandOpening({ companyId, dates, when }: { companyId: CompanyId;
 
       {unsplit && <p className="text-[11px] text-[var(--crimson)]">Staff present: {splitNote('GeoAttend')}</p>}
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
-        <Kpi label="Customer numbers collected" value={numbers === null ? null : numbers.toLocaleString('en-IN')} note={sum.orders === null ? `No bills, ${when}` : `for ${sum.orders.toLocaleString('en-IN')} bills, ${when}`} />
+        <Kpi label="Customer info collected" value={numbers === null ? null : numbers.toLocaleString('en-IN')} note={sum.orders === null ? `No bills, ${when}` : `for ${sum.orders.toLocaleString('en-IN')} bills, ${when}`} />
         <Kpi label="Orders" value={sum.orders === null ? null : sum.orders.toLocaleString('en-IN')} note={when} />
         <Kpi label="Average order" value={sum.avgOrderValue === null ? null : inr(sum.avgOrderValue)} note="Net, per order" />
         <Kpi label="Guest rating" value={mine ? `${mine.value.toFixed(1)} ★` : null} note={mine ? `${mine.count.toLocaleString('en-IN')} Google reviews` : ''} />

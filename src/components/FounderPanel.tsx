@@ -1,16 +1,14 @@
 import { useMemo, useState } from 'react'
 import type { CompanyId } from '../data/types'
-import { forOutlet, outletKey } from '../data/feeds'
+import { outletKey } from '../data/feeds'
 import { channelSplit, formatINR, istToday, outletFor, periodFor } from '../data/sheet'
 import type { SheetRow } from '../data/sheet'
 import { useSheet } from '../context/SheetContext'
 import { saveTarget, useFounderData } from '../hooks/useFounderData'
-import { THRESHOLD_KEYS, marginAfterPurchases, num, pacing, parseThresholds, payables, ratingViews, REVIEW_BUSINESS } from '../data/founder'
-import { groupHealth } from '../hooks/useBrandHealth'
-import { zomatoSplit } from '../data/kpis'
+import { THRESHOLD_KEYS, marginAfterPurchases, pacing, parseThresholds, payables, ratingViews, REVIEW_BUSINESS } from '../data/founder'
 import { outletAlerts } from '../data/outletAlerts'
 import { useFeeds } from '../hooks/useFeeds'
-import { Phase2Lock } from './ui'
+import { NoData } from './ui'
 import { MAX_TARGET, MIN_TARGET, targetInBounds } from '../data/targetBounds'
 
 const CARD = 'rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-5'
@@ -31,7 +29,7 @@ function Card({ title, sub, children, empty, unsourced, flag }: { title: string;
       <h3 className="font-['Cormorant_Garamond'] text-2xl font-bold text-[var(--ink)]">{title}</h3>
       <p className="text-xs text-[var(--ink-soft)]">{sub}</p>
       {/* No source at all takes the shared lock; an empty answer keeps its sentence. */}
-      {unsourced ? <div className="mt-4"><Phase2Lock /></div> : empty ? <p className="mt-4 rounded-xl bg-[var(--bg-soft)] px-4 py-3 text-xs text-[var(--ink-soft)]">{empty}</p> : <div className="mt-4">{children}</div>}
+      {unsourced ? <div className="mt-4"><NoData /></div> : empty ? <p className="mt-4 rounded-xl bg-[var(--bg-soft)] px-4 py-3 text-xs text-[var(--ink-soft)]">{empty}</p> : <div className="mt-4">{children}</div>}
       {flag && !empty && !unsourced && <p className="mt-3 text-[10px] text-[var(--ink-soft)]">{flag}</p>}
     </section>
   )
@@ -48,7 +46,6 @@ function Rows({ rows }: { rows: [string, string][] }) {
 }
 
 const pct = (v: number | null | undefined, d = 0) => (v == null || !Number.isFinite(v) ? '—' : `${v.toFixed(d)}%`)
-const last = <T,>(a: T[], k: number) => a.slice(Math.max(0, a.length - k))
 
 function TargetForm({ outlet, current, onSaved }: { outlet: string; current?: number; onSaved: (r: SheetRow) => void }) {
   const thisMonth = istToday().slice(0, 7)
@@ -105,13 +102,6 @@ function TargetForm({ outlet, current, onSaved }: { outlet: string; current?: nu
   )
 }
 
-function Spark({ v }: { v: number[] }) {
-  if (v.length < 2) return null
-  const min = Math.min(...v)
-  const max = Math.max(...v)
-  const pts = v.map((x, i) => `${(100 * i) / (v.length - 1)},${max === min ? 20 : 40 - (36 * (x - min)) / (max - min)}`).join(' ')
-  return <svg viewBox="0 0 100 44" className="mt-2 h-10 w-full" preserveAspectRatio="none" role="img" aria-label="rating trend"><polyline fill="none" stroke="var(--gold)" strokeWidth="2" points={pts} /></svg>
-}
 
 export function FounderPanel({ companyId, outletId }: { companyId: CompanyId; outletId?: string }) {
   const { days, channels, sys } = useSheet()
@@ -155,7 +145,6 @@ export function FounderPanel({ companyId, outletId }: { companyId: CompanyId; ou
 
   const alerts = outletAlerts(companyId, { founder: f, days, sys, today, spend: feeds.spend.rows, leads: feeds.leads.rows, events: feeds.events.rows, service: feeds.reports.rows })
   const noFin = !outlet
-  const zomato = zomatoSplit(groupHealth(forOutlet(feeds.health.rows, companyId), 'channel'))
 
   return (
     <div className="space-y-6">
@@ -198,71 +187,6 @@ export function FounderPanel({ companyId, outletId }: { companyId: CompanyId; ou
           <p className="rounded-xl bg-[var(--bg-soft)] px-4 py-3 text-xs text-[var(--ink-soft)]">No target is recorded for {today.slice(0, 7)}.</p>
         )}
         {outlet && <TargetForm outlet={outlet} current={m.pace?.target} onSaved={addTarget} />}
-      </Card>
-
-      <Card
-        title="Margin, food cost, stock and purchases"
-        sub="Net sales against purchases, where the purchase money goes, stock on hand and what was thrown away."
-        unsourced
-      />
-
-      <Card
-        title="Channels & aggregators"
-        sub="Where this month's sales came from."
-        empty={noFin ? 'No finance outlet for this business.' : !m.ch.length ? 'No channel rows this month.' : undefined}
-        flag={`${per.start} to ${per.end}. Aggregator commission and settlement payouts are not in the sheet, so true aggregator margin cannot be shown.`}
-      >
-        {(() => {
-          const tot = m.ch.reduce((t, r) => t + r.amount, 0)
-          return <Rows rows={m.ch.map((r) => [`${r.label}${r.orders ? ` (${r.orders} orders)` : ''}`, `${formatINR(r.amount)} (${tot > 0 ? ((100 * r.amount) / tot).toFixed(0) : 0}%)`])} />
-        })()}
-      </Card>
-
-      <Card
-        title="Reputation"
-        sub="Google rating per listing, and Zomato dine-in and delivery ratings. Walk-in feedback is under Systems."
-        flag="Only a few featured reviews per listing are visible without the owner's Google login. Rating and count are accurate."
-      >
-        <div className="mb-4 grid gap-4 sm:grid-cols-2">
-          {([['Zomato dine-in', zomato.dineIn], ['Zomato delivery', zomato.delivery]] as const).map(([name, z]) => (
-            <div key={name} className="rounded-2xl bg-[var(--bg-soft)] px-4 py-3">
-              <div className="flex items-baseline justify-between gap-3">
-                <span className="text-xs text-[var(--ink-soft)]">{name}</span>
-                <span className="font-['Cormorant_Garamond'] text-2xl font-bold text-[var(--ink)]">{z ? `${z.rating.toFixed(1)} ★` : '—'}</span>
-              </div>
-              <div className="text-[10px] text-[var(--ink-soft)]">{z ? `${z.count.toLocaleString('en-IN')} ratings, latest export` : 'Not rated yet'}</div>
-            </div>
-          ))}
-        </div>
-        {!m.ratings.length && <p className="text-xs text-[var(--ink-soft)]">No Google rating history for this business.</p>}
-        <div className="grid gap-4 md:grid-cols-2">
-          {m.ratings.map((r) => (
-            <div key={r.listing} className="rounded-2xl bg-[var(--bg-soft)] px-4 py-3">
-              <div className="flex items-baseline justify-between">
-                <span className="text-xs text-[var(--ink-soft)]">{r.listing}</span>
-                <span className="font-['Cormorant_Garamond'] text-2xl font-bold text-[var(--ink)]">{r.latest.toFixed(1)} ★</span>
-              </div>
-              <div className="text-[10px] text-[var(--ink-soft)]">
-                {r.count} reviews as of {r.date}
-                {r.countWeekAgo != null ? `, ${r.count - r.countWeekAgo >= 0 ? '+' : ''}${r.count - r.countWeekAgo} in 7 days` : ''}
-                {r.weekAgo != null && r.weekAgo !== r.latest ? `, rating was ${r.weekAgo.toFixed(1)} a week ago` : ''}
-              </div>
-              <Spark v={last(r.series, 30)} />
-            </div>
-          ))}
-        </div>
-        {m.reviews.length > 0 && (
-          <>
-            <p className="mt-4 text-[10px] uppercase tracking-[0.14em] text-[var(--ink-faint)]">Featured reviews (names left out)</p>
-            <ul className="mt-2 space-y-2 text-xs text-[var(--ink-soft)]">
-              {m.reviews.map((r: SheetRow) => (
-                <li key={r.dedup_key} className="rounded-xl bg-[var(--bg-soft)] px-3 py-2">
-                  <span className="text-[var(--ink)]">{'★'.repeat(Math.round(num(r.star_rating)))}</span> {r.review_date}: {r.review_text.length > 160 ? `${r.review_text.slice(0, 160)}…` : r.review_text}
-                </li>
-              ))}
-            </ul>
-          </>
-        )}
       </Card>
     </div>
   )

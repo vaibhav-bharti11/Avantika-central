@@ -5,7 +5,7 @@ import { istToday } from '../../data/sheet'
 import { outletAlerts } from '../../data/outletAlerts'
 import { OUTLET_LIST, RESTAURANTS, amount, datesBetween, dayCount, forOutlet, lastDays, namesWith, outletKey, personDays, rangeCounts, reportDayState, reportsByType, shortDate } from '../../data/feeds'
 import type { ReportState } from '../../data/feeds'
-import { Card, Empty, LABEL, Lines, Stat, Table, feedGap, Phase2Lock } from '../ui'
+import { Card, Empty, LABEL, Lines, Stat, Table, feedGap, NoData } from '../ui'
 import type { TabProps } from './GroupTab'
 
 const CELL: Record<ReportState, { mark: string; cls: string }> = {
@@ -76,7 +76,7 @@ export function OperationsTab({ feeds, outlet, today, range, onOpenFounderDesk }
         <p className={`mt-4 mb-1 ${LABEL}`}>Present per day</p>
         {outlets.some((o) => trend.some((d) => dayCount(o.key, d, people, counts))) ? (
           <Lines dates={trend.map(shortDate)} series={outlets.map((o) => ({ label: o.label, color: o.color, values: trend.map((d) => dayCount(o.key, d, people, counts)?.present ?? null) }))} />
-        ) : <Phase2Lock />}
+        ) : <NoData />}
       </Card>
 
       <Card title="Present, late and absent" sub={`Names, ${when}.`}>
@@ -96,7 +96,7 @@ export function OperationsTab({ feeds, outlet, today, range, onOpenFounderDesk }
                       </div>
                     ))}
                   </div>
-                ) : <Phase2Lock />}
+                ) : <NoData />}
               </div>
             )
           })}
@@ -140,7 +140,7 @@ export function OperationsTab({ feeds, outlet, today, range, onOpenFounderDesk }
             </div>
           ))}
         </div>
-        {(typeGap || types.every((t) => t.filled === null)) && <div className="mt-3"><Phase2Lock /></div>}
+        {(typeGap || types.every((t) => t.filled === null)) && <div className="mt-3"><NoData /></div>}
 
         <p className={`mt-4 ${LABEL}`}>Day by day{dates.length > grid.length ? ', last 14 days of the range' : ''}. ✓ submitted, ✕ missed, … awaiting, · no record.</p>
         <div className="mt-2 space-y-2">
@@ -156,7 +156,7 @@ export function OperationsTab({ feeds, outlet, today, range, onOpenFounderDesk }
             </div>
           ))}
         </div>
-        {!feeds.reports.rows.length && <div className="mt-3"><Phase2Lock /></div>}
+        {!feeds.reports.rows.length && <div className="mt-3"><NoData /></div>}
       </Card>
 
       <Card title="Over Set Limits" sub="The same alerts Founder Desk raises.">

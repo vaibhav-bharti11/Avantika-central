@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useSheet } from '../../context/SheetContext'
 import { summarize } from '../../data/sheet'
 import { CHANNELS, OUTLET_LIST, addDays, amount, channelOf, firstSeen, forOutlet, inr, lastDays, outletKey, outletLabel, shortDate } from '../../data/feeds'
-import { Card, Empty, LABEL, Lines, Phase2Lock, Stat, Stats, Table, feedGap } from '../ui'
+import { Card, Empty, LABEL, Lines, NoData, Stat, Stats, Table, feedGap } from '../ui'
 import type { TabProps } from './GroupTab'
 
 const color = (v: string) => OUTLET_LIST.find((o) => o.key === outletKey(v))?.color ?? 'var(--ink-faint)'
@@ -43,8 +43,8 @@ export function SalesTab({ feeds, outlet, today, range }: TabProps) {
 
   return (
     <>
-      <Card title="Customer numbers collected" sub={`Distinct phone numbers first seen, ${range.when}.`} empty={feedGap(feeds.leads)}>
-        <div className="sm:max-w-xs"><Stat v={leadsOk ? collected.length.toLocaleString('en-IN') : '—'} l={`Customer numbers collected ${range.when}`} note={noFinance ? undefined : ordersInRange == null ? 'for — bills' : `for ${ordersInRange.toLocaleString('en-IN')} bills`} /></div>
+      <Card title="Customer info collected" sub={`Distinct phone numbers first seen, ${range.when}.`} empty={feedGap(feeds.leads)}>
+        <div className="sm:max-w-xs"><Stat v={leadsOk ? collected.length.toLocaleString('en-IN') : '—'} l={`Customer info collected ${range.when}`} note={noFinance ? undefined : ordersInRange == null ? 'for — bills' : `for ${ordersInRange.toLocaleString('en-IN')} bills`} /></div>
         <div className="mt-4 grid gap-6 md:grid-cols-2">
           <Table head={['Outlet', 'Numbers']} rows={OUTLET_LIST.filter((o) => outlet === 'all' || o.key === outlet).map((o) => [o.label, leadsOk ? collected.filter((r) => outletKey(r.outlet_id) === o.key).length : '—'])} />
           <Table head={['Channel', 'Numbers']} rows={CHANNELS.map((c) => [c === 'Other' ? 'Other (incl. walk-in)' : c, leadsOk ? collected.filter((r) => channelOf(r.source) === c).length : '—'])} />
@@ -102,7 +102,7 @@ export function SalesTab({ feeds, outlet, today, range }: TabProps) {
             ) : eventsState === 'error' ? (
               <Empty>The events source is not answering right now, so this night is unknown.</Empty>
             ) : (
-              <div className="min-h-[120px]"><Phase2Lock /></div>
+              <div className="min-h-[120px]"><NoData /></div>
             )}
           </div>
         )}

@@ -5,8 +5,8 @@ import { reviewsAbout } from '../data/kpis'
 import { Dialog } from '../components/Dialog'
 import { OUTLET_LIST, amount, isDate, isEmbassyRestaurant, outletKey, shortDate, splitNote } from '../data/feeds'
 import type { OutletFilter } from '../data/feeds'
-import { Card, Empty, LABEL, SERIF, feedGap, Phase2Lock } from '../components/ui'
-import { Bars, Donut } from '../components/visuals'
+import { Card, Empty, LABEL, SERIF, feedGap, NoData } from '../components/ui'
+import { Bars } from '../components/visuals'
 import { BrandMark, ChannelLogo } from '../components/Logos'
 
 const TONE = { Positive: 'var(--sage)', Neutral: 'var(--gold)', Negative: 'var(--crimson)' }
@@ -91,7 +91,6 @@ export function BrandHealthView({ scope, onScope }: { scope: OutletFilter; onSco
   const sum = (k: 'positive' | 'neutral' | 'negative' | 'count') => channels.reduce((t, c) => t + c[k], 0)
   const judged = sum('positive') + sum('neutral') + sum('negative')
   const sentiment = (['Positive', 'Negative', 'Neutral'] as const).map((label) => ({ label, v: sum(label.toLowerCase() as 'positive'), pct: share(sum(label.toLowerCase() as 'positive'), judged) }))
-  const net = judged ? Math.round(share(sum('positive'), judged) - share(sum('negative'), judged)) : null
   const mode = (word: string) => {
     const mine = channels.filter((c) => c.name.toLowerCase().includes(word))
     const count = mine.reduce((t, c) => t + c.count, 0)
@@ -198,11 +197,8 @@ export function BrandHealthView({ scope, onScope }: { scope: OutletFilter; onSco
             </div>
 
             <div className="space-y-5">
-              <Card title="Private reviews" sub="Your own guest feedback form, last 30 days." empty={h.responses ? undefined : isEmbassyRestaurant(scope) ? splitNote('The feedback form') : 'No in-house feedback in the last 30 days.'}>
+              <Card title="In-house reviews" sub="Your own guest feedback form, last 30 days." empty={h.responses ? undefined : isEmbassyRestaurant(scope) ? splitNote('The feedback form') : 'No in-house feedback in the last 30 days.'}>
                 <Rating value={h.privateRating} count={h.responses} noun="Responses" />
-              </Card>
-              <Card title="Total reviews" sub="By channel." empty={gap(channels)}>
-                <Donut label="reviews" slices={channels.map((c) => ({ label: c.name, value: c.count }))} />
               </Card>
             </div>
 
@@ -218,12 +214,6 @@ export function BrandHealthView({ scope, onScope }: { scope: OutletFilter; onSco
                 ))}
               </ul>
             </Card>
-              <Card title="Net promoters" sub="Share positive minus share negative." empty={gap(channels)}>
-                <p className={`${SERIF} text-5xl font-bold text-[var(--ink)]`}>{net === null ? '—' : `${net}%`}</p>
-                <p className="mt-1 text-xs text-[var(--ink-soft)]">
-                  <span className="text-[var(--sage)]">{sentiment[0].pct.toFixed(0)}% positive</span> − <span className="text-[var(--crimson)]">{sentiment[1].pct.toFixed(0)}% negative</span>
-                </p>
-              </Card>
             </div>
           </div>
 
@@ -278,7 +268,7 @@ export function BrandHealthView({ scope, onScope }: { scope: OutletFilter; onSco
               ))}
             </ul>
           ) : (
-            <Phase2Lock />
+            <NoData />
           )}
         </Dialog>
       )}

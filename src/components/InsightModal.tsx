@@ -162,7 +162,7 @@ export function useTopics(scope: OutletFilter, choice: RangeChoice = { preset: '
       case 'health': return { value: publicRating === null ? null : `${publicRating.toFixed(1)} ★`, note: publicRating === null ? 'Google ratings' : `${reviewCount.toLocaleString('en-IN')} Google reviews` }
       case 'sales': return { value: dayNet === null ? null : inr(dayNet), note: latest ? `Net sales ${shortDate(latest)}` : 'Net sales' }
       case 'finance': return { value: mtd === null ? null : inr(mtd), note: vsPace === null ? 'Net sales this month' : `Month to date, ${vsPace > 0 ? '+' : ''}${vsPace}% vs target`, bad: (vsPace ?? 0) < 0 }
-      case 'marketing': return { value: monthLeads === null ? null : monthLeads.toLocaleString('en-IN'), note: 'Customer numbers collected this month' }
+      case 'marketing': return { value: monthLeads === null ? null : monthLeads.toLocaleString('en-IN'), note: 'Customer info collected this month' }
       case 'attendance': return { value: presentNow === null ? null : `${presentNow} / ${rollNow}`, note: 'Staff present, latest day' }
       case 'people': return { value: employees === null ? null : String(employees), note: 'Total employees' }
       case 'operations': return { value: missedWeek === null ? null : String(missedWeek), note: 'Reports missed, 7 days', bad: !!missedWeek }
@@ -218,7 +218,7 @@ export function useTopics(scope: OutletFilter, choice: RangeChoice = { preset: '
             </Card>
             <Card title="Customer numbers and cost" sub={`Info: ${when}. Cost per lead: ${monthName}.`}>
               <div className="grid grid-cols-2 gap-3">
-                <Stat v={fromGuests === null ? '—' : fromGuests.toLocaleString('en-IN')} l="Customer numbers collected" note={bills === null ? (catering ? 'Catering raises no bills' : 'No bills for these dates') : `for ${bills.toLocaleString('en-IN')} bills`} />
+                <Stat v={fromGuests === null ? '—' : fromGuests.toLocaleString('en-IN')} l="Customer info collected" note={bills === null ? (catering ? 'Catering raises no bills' : 'No bills for these dates') : `for ${bills.toLocaleString('en-IN')} bills`} />
                 <Stat v={inr(cpl)} l="Cost per lead" />
               </div>
             </Card>

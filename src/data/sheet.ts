@@ -268,12 +268,18 @@ export function formatINR(v: number | null | undefined): string {
     : new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 2 }).format(v)
 }
 
+/**
+ * How old a capture may be before it counts as stale. The finance core refreshes hourly, so an hour is
+ * the tolerance for sales. Ratings refresh every four hours, so they keep their own, longer one.
+ */
+export const STALE_AFTER_MS = { finance: 60 * 60 * 1000, ratings: 4 * 3600 * 1000 } as const
+
 export function captureLabel(status: SheetRow[], now = Date.now()): string {
   const row = status.find((s) => s.module === 'Finance/GST/channel/tender')
   const m = row?.last_successful_capture_local?.match(/(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2})/)
   const at = m ? Date.parse(`${m[1]}T${m[2]}:00+05:30`) : NaN
   if (!Number.isFinite(at) || at > now) return 'Source capture time unavailable'
-  return now - at > 4.5 * 3600 * 1000 ? 'Source snapshot overdue' : 'Current source snapshot'
+  return now - at > STALE_AFTER_MS.finance ? 'Source snapshot overdue' : 'Current source snapshot'
 }
 
 /** Every tab the "source tables" viewer can open. */
