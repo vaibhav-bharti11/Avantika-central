@@ -206,7 +206,9 @@ export async function liveFeed(tab, req) {
       staff_name: r.staff_name ?? '',
       status: String(r.status ?? '').toLowerCase().replace('_', ' '),
     })).filter((r) => /^\d{4}-\d{2}-\d{2}$/.test(r.date))
-    if (!rows.length) return json({ error: 'roster_not_published' }, 503)
+    // The attendance app keeps the roster; until it publishes one there is no such data to serve, which is
+    // a source that does not exist yet rather than a server that failed. 404 says that; 503 does not.
+    if (!rows.length) return json({ error: 'roster_not_published' }, 404)
     return csv(rows, ['date', 'outlet_id', 'role', 'shift_start', 'shift_end', 'staff_name', 'status'])
   }
 

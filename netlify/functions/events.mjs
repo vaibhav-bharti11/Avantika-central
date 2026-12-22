@@ -53,7 +53,9 @@ async function liveEvents(req) {
   }
   // Not written yet on the manager side: no source, so the page shows No data and not an empty month.
   if (response.status === 404 || response.status === 400) {
-    return new Response(JSON.stringify({ error: 'not_configured' }), { status: 503, headers: { 'content-type': 'application/json' } })
+    // Not built on the manager side yet: there is no such source, which is what 404 says. A 503 would
+    // tell the page a server failed, and nothing did.
+    return new Response(JSON.stringify({ error: 'not_built' }), { status: 404, headers: { 'content-type': 'application/json' } })
   }
   if (!response.ok) return null
   const rows = await response.json()

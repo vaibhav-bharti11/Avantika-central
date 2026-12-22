@@ -69,7 +69,7 @@ export function HrTab({ feeds, outlet, today, range }: TabProps) {
         title="Roster coverage"
         source="geo"
         sub="Next 7 days. A gap is a shift with no name, or marked absent."
-        gap={feedDown(feeds.roster) ?? (feeds.roster.state === 'not_configured'
+        gap={feedDown(feeds.roster) ?? (feeds.roster.state === 'not_configured' || feeds.roster.state === 'no_tab'
           ? 'The attendance app keeps the roster, and it is not reaching this dashboard yet, so there are no shifts to show rather than an empty week.'
           : undefined)}
         empty={feedGap(feeds.roster) ?? (roster.some((r) => next.includes(r.date)) ? undefined : 'No shifts are in the roster for the next 7 days.')}
