@@ -156,7 +156,12 @@ export function minutes(v: string | undefined): number | null {
 /** Signed gap a − b in minutes, taking the short way round midnight. */
 const gap = (a: number, b: number) => ((((a - b) % 1440) + 2160) % 1440) - 720
 
-const personKey = (r: Row) => `${outletKey(r.outlet_id) ?? r.outlet_id}|${(r.staff_name ?? '').trim().toLowerCase()}`
+/**
+ * A name as the source wrote it, with the spacing normalised. The attendance export pads names and
+ * sometimes runs two together with extra spaces, which read as one merged name in a list of people.
+ */
+export const cleanName = (v: string | undefined) => (v ?? '').replace(/\s+/g, ' ').trim()
+const personKey = (r: Row) => `${outletKey(r.outlet_id) ?? r.outlet_id}|${cleanName(r.staff_name).toLowerCase()}`
 
 export interface PersonDay {
   date: string; outlet: OutletKey | undefined; name: string; role: string
@@ -187,7 +192,7 @@ export function personDays(attendance: Row[], roster: Row[], today: string): Per
     const present = !!(a?.clock_in ?? '').trim()
     const leave = status === 'leave'
     return {
-      date: base.date, outlet: outletKey(base.outlet_id), name: base.staff_name.trim(), role: (a?.role || s?.role || '').trim(),
+      date: base.date, outlet: outletKey(base.outlet_id), name: cleanName(base.staff_name), role: (a?.role || s?.role || '').trim(),
       clockIn: a?.clock_in ?? '', clockOut: a?.clock_out ?? '', department: (a?.department || s?.department || '').trim(),
       rostered: !!s, present, leave,
       // Only an explicit absent row makes someone absent, and only once the day is behind us. Deriving

@@ -125,7 +125,22 @@ a dashboard that does not read them is unaffected. GeoAttend publishes them when
   carried at punch time.
 - `leaves` is every approved leave overlapping the window, one row per request.
 - `outlet` here is the app's own organisation acronym, not the dashboard's name: the reader maps it.
-- Roster and payroll are **not** part of this contract yet. They need their own shape decision.
+- **Roster** travels the same way, and the dashboard asks for it today: an app that owns shifts adds a
+  top-level `roster` array when its own flag is on, one row per person per day:
+
+  ```json
+  "roster": [
+    { "date": "2026-12-21", "outlet": "KAMPAI", "staff_name": "Asha", "role": "EMPLOYEE",
+      "shift_start": "2026-12-21T06:30:00.000Z", "shift_end": "2026-12-21T15:00:00.000Z", "status": "SCHEDULED" }
+  ]
+  ```
+
+  `date` is the business date, `outlet` the app's own organisation acronym (the reader maps it), and
+  `shift_start`/`shift_end` ISO instants the reader turns into the outlet's local clock time. Until an
+  app sends `roster`, the dashboard's HR tab says the roster is not connected - it never shows a week
+  with no shifts. Why the snapshot and not the app's admin route: that route needs an admin session,
+  and this dashboard must not hold a person's login.
+- Payroll is **not** part of this contract yet. It needs its own shape decision.
 
 These arrays are read at request time by the dashboard's own function and are never written into the
 central table, which holds aggregates only.

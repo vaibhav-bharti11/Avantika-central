@@ -8,11 +8,13 @@ import { useBrandHealth } from '../hooks/useBrandHealth'
 import { istToday, rangeFor, summarize } from '../data/sheet'
 import type { RangeChoice } from '../data/sheet'
 import { RangePicker, rangeLabel } from '../components/RangePicker'
-import { pacing, ratingViews } from '../data/founder'
+import { pacing } from '../data/founder'
 import { outletAlerts } from '../data/outletAlerts'
-import { OUTLET_LIST, RESTAURANTS, businessDate, outletKey, dayCount, forOutlet, inr, lastDays, numbersCollected, personDays, shortDate, stages } from '../data/feeds'
+import { OUTLET_LIST, RESTAURANTS, businessDate, outletKey, forOutlet, inr, lastDays, numbersCollected, shortDate, stages } from '../data/feeds'
 import { Delta, Kpi, LIFT, PANEL, Photo } from '../components/Tiles'
 import { useCentralNumbers } from '../hooks/useCentralNumbers'
+import { useLeadsCentral } from '../hooks/useLeadsCentral'
+import { leadRowFor, leadValue } from '../data/leadsCentral'
 import { AreaChart, Ring } from '../components/visuals'
 import { LABEL, SERIF, Stat } from '../components/ui'
 
@@ -48,26 +50,32 @@ export function PortfolioHomeView({ onSelectCompany, onOpenTopic }: { onSelectCo
   const due = paces.reduce((t, p) => t + p.paceTargetToDate, 0)
   // Section 2: the month read as a rate, company-wide. Days left counts today as spent, so the
   // average is over the days that actually ran and the requirement is over the days that remain.
-  const monthDays = new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0)).getUTCDate()
-  const elapsed = Number(today.slice(8, 10))
-  const daysLeft = Math.max(0, monthDays - elapsed)
-  const avgDaily = elapsed > 0 ? done / elapsed : null
+  // One date drives the whole card, the same one pacing uses, so the card and the Founder Desk cannot
+  // describe two different months. The average divides by the days that actually have rows, not by the
+  // calendar day: dividing a 22-day sum by the 23rd understates the projection and disagrees with the
+  // run-rate on the Founder Desk.
+  const monthDays = new Date(Date.UTC(Number(today.slice(0, 4)), Number(today.slice(5, 7)), 0)).getUTCDate()
+  const calendarDay = Number(today.slice(8, 10))
+  const observed = paces.length ? Math.max(...paces.map((p) => p.daysObserved)) : 0
+  const daysLeft = Math.max(0, monthDays - calendarDay)
+  const avgDaily = observed > 0 ? done / observed : null
   const projected = avgDaily === null ? null : done + avgDaily * daysLeft
   const needed = target > 0 && daysLeft > 0 ? Math.max(0, target - done) / daysLeft : null
 
-  const people = personDays(feeds.attendance.rows, feeds.roster.rows, biz)
-  const counts = sys.SysAttendanceDaily ?? []
-  const attendance = (key: (typeof RESTAURANTS)[number]['key'] | 'embassy') => [...lastDays(biz, 7)].reverse().map((d) => dayCount(key, d, people, counts)).find(Boolean) ?? null
-  const staff = [...RESTAURANTS.map((o) => attendance(o.key)), ...(attendance('elan') || attendance('vasantkunj') ? [] : [attendance('embassy')])].filter((d) => d !== null)
   const leads = feeds.leads.rows
   const enquiries = forOutlet(leads, 'embassyC')
 
   // Section 7: which outlets filed each report type in the dates chosen.
   const svcTypes = (['Opening', 'Closing', 'Briefing', 'Incident'] as const).map((type) => {
-    const filed = TILLS.filter((o) =>
-      feeds.reports.rows.some((r) => r.report === type && /^(filled|submitted|done|yes)$/i.test((r.status ?? '').trim()) && r.date >= start && r.date <= end && outletKey(r.outlet_id) === o.key),
-    )
-    return { type, filed: filed.length, of: TILLS.length, missing: TILLS.filter((o) => !filed.includes(o)) }
+    const inRange = (o: (typeof TILLS)[number], re: RegExp) =>
+      feeds.reports.rows.some((r) => r.report === type && re.test((r.status ?? '').trim()) && r.date >= start && r.date <= end && outletKey(r.outlet_id) === o.key)
+    const filed = TILLS.filter((o) => inRange(o, /^(filled|submitted|done|yes)$/i))
+    const missed = TILLS.filter((o) => inRange(o, /^(missed|no|not filled)$/i))
+    const awaiting = TILLS.filter((o) => inRange(o, /^awaiting$/i))
+    // An open day has not been missed: it is still waiting. Only a real miss turns a tile red, or the
+    // card cries wolf every night and stops meaning anything.
+    const tone = filed.length === TILLS.length ? 'done' : missed.length ? 'missed' : 'waiting'
+    return { type, filed: filed.length, missed: missed.length, awaiting: awaiting.length, tone, of: TILLS.length, missing: TILLS.filter((o) => !filed.includes(o)) }
   })
 
   const flags = OUTLET_LIST.flatMap((o) =>
@@ -76,11 +84,15 @@ export function PortfolioHomeView({ onSelectCompany, onOpenTopic }: { onSelectCo
       .map((a) => ({ ...a, o })),
   )
 
-  // Numbers collected in the range, from the walk-in app through the central table.
+  // Numbers collected in the range. The walk-in app's own snapshot is the source of record: its group
+  // row is a distinct count for the window, where the outlet rows must never be added together. The
+  // central table is the fallback while the app is not connected.
   const centralNumbers = useCentralNumbers(start, end)
+  const leadsApp = useLeadsCentral(start, end)
+  const fromApp = leadValue(leadRowFor(leadsApp.snapshot, 'all'), 'customer_numbers_collected')
   // Restaurants only, so it can be read against their bills.
   const guestInfo = RESTAURANTS.map((o) => centralNumbers[o.key] ?? numbersCollected(leads, start, end, o.key))
-  const collected = guestInfo.some((v) => v !== null) ? guestInfo.reduce<number>((t, v) => t + (v ?? 0), 0) : null
+  const collected = fromApp ?? (guestInfo.some((v) => v !== null) ? guestInfo.reduce<number>((t, v) => t + (v ?? 0), 0) : null)
 
   if (loading) return <p className="mx-auto max-w-7xl px-6 py-16 text-sm text-[var(--ink-soft)]">Reading the sheet…</p>
 
@@ -118,8 +130,8 @@ export function PortfolioHomeView({ onSelectCompany, onOpenTopic }: { onSelectCo
           </div>
           {target > 0 && (
             <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-3">
-              <Stat v={avgDaily === null ? '—' : inr(avgDaily)} l="Average per day" note={`over ${elapsed} day${elapsed === 1 ? '' : 's'}`} />
-              <Stat v={projected === null ? '—' : inr(projected)} l="Projected month end" note={`at this rate, ${daysLeft} day${daysLeft === 1 ? '' : 's'} left`} />
+              <Stat v={avgDaily === null ? '—' : inr(avgDaily)} l="Average per day" note={`over ${observed} day${observed === 1 ? '' : 's'} with rows`} />
+              <Stat v={projected === null ? '—' : inr(projected)} l="Projected month end" note={`at this rate, with ${daysLeft} of ${monthDays} days left`} />
               <Stat v={needed === null ? '—' : inr(needed)} l="Needed per day" note={daysLeft ? `to reach ${inr(target)}` : 'month is over'} />
             </div>
           )}
@@ -147,7 +159,14 @@ export function PortfolioHomeView({ onSelectCompany, onOpenTopic }: { onSelectCo
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <Kpi label="Orders" value={group.orders === null ? null : group.orders.toLocaleString('en-IN')} note={when} onClick={() => onOpenTopic('sales')} />
-        <Kpi label="Staff present" value={staff.length ? (staff.some((d) => d.total == null) ? `${staff.reduce((t, d) => t + d.present, 0)} present` : `${staff.reduce((t, d) => t + d.present, 0)}/${staff.reduce((t, d) => t + (d.total ?? 0), 0)}`) : null} note="Latest day" onClick={() => onOpenTopic('attendance')} />
+        {/* Section 3: APC replaces the staff present card. Net sales over guests on the bill, both sides
+            from the days that carry a cover count, so a day without one cannot flatter the figure. */}
+        <Kpi
+          label="APC"
+          value={group.apc === null ? null : inr(group.apc)}
+          note={group.covers === null ? 'No cover count for these dates' : `per cover, on ${group.covers.toLocaleString('en-IN')} covers, ${when}`}
+          onClick={() => onOpenTopic('sales')}
+        />
         <Kpi label="Brand health" value={health.publicRating === null ? null : `${health.publicRating.toFixed(1)} ★`} note={`${health.reviewCount.toLocaleString('en-IN')} Google reviews`} onClick={() => onOpenTopic('health')} />
         <Kpi label="Customer info collected" value={collected === null ? null : collected.toLocaleString('en-IN')} note={group.orders === null ? `Restaurants, ${when}` : `for ${group.orders.toLocaleString('en-IN')} bills, ${when}`} onClick={() => onOpenTopic('marketing')} />
       </div>
@@ -170,8 +189,8 @@ export function PortfolioHomeView({ onSelectCompany, onOpenTopic }: { onSelectCo
             >
               <span className={`${LABEL} block`}>{t.type}</span>
               <span className="mt-1 flex items-baseline gap-2">
-                <b className={`${SERIF} text-2xl font-bold tabular-nums ${t.filed === t.of ? 'text-[var(--sage)]' : 'text-[var(--crimson)]'}`}>{t.filed}</b>
-                <span className="text-xs text-[var(--ink-soft)]">of {t.of} outlets</span>
+                <b className={`${SERIF} text-2xl font-bold tabular-nums ${t.tone === 'done' ? 'text-[var(--sage)]' : t.tone === 'missed' ? 'text-[var(--crimson)]' : 'text-[var(--ink-soft)]'}`}>{t.filed}</b>
+                <span className="text-xs text-[var(--ink-soft)]">of {t.of} outlets{t.tone === 'waiting' ? ' · awaiting' : ''}</span>
               </span>
             </button>
           ))}
@@ -180,9 +199,9 @@ export function PortfolioHomeView({ onSelectCompany, onOpenTopic }: { onSelectCo
           <p className="mt-3 rounded-2xl bg-[var(--bg-soft)] px-4 py-2 text-xs text-[var(--ink-soft)]">
             {(() => {
               const t = svcTypes.find((x) => x.type === typeOpen)!
-              return t.missing.length
-                ? `${t.type} not filed by ${t.missing.map((m) => m.label).join(', ')}.`
-                : `All four outlets filed ${t.type.toLowerCase()} reports in ${when}.`
+              if (t.tone === 'done') return `All four outlets filed ${t.type.toLowerCase()} reports in ${when}.`
+              if (t.tone === 'waiting') return `${t.type} reports are still awaiting their deadline in ${when}: ${t.missing.map((m) => m.label).join(', ')} ${t.missing.length === 1 ? 'has' : 'have'} not filed yet.`
+              return `${t.type} missed by ${t.missing.map((m) => m.label).join(', ')} in ${when}.`
             })()}
           </p>
         )}
@@ -191,16 +210,17 @@ export function PortfolioHomeView({ onSelectCompany, onOpenTopic }: { onSelectCo
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
         {TILLS.map((o) => {
           const p = pacing(founder.targets, days, o.financeId, today)
-          const ratings = ratingViews(founder.ratings, o.key)
-          const n = ratings.reduce((t, r) => t + r.count, 0)
-          const nums = centralNumbers[o.key] ?? numbersCollected(leads, start, end, o.key)
+          const apc = summarize(days, o.financeId, range, today).apc
+          const nums = leadValue(leadRowFor(leadsApp.snapshot, o.key), 'customer_numbers_collected') ?? centralNumbers[o.key] ?? numbersCollected(leads, start, end, o.key)
           return (
             <button key={o.key} type="button" onClick={() => onSelectCompany(o.key as CompanyId)} className={`${PANEL} ${LIFT} group flex flex-col items-stretch overflow-hidden text-left`}>
-              <Photo brand={o.key} name={o.label.replace('Embassy ', '')}>
-                {n > 0 && <span className="shrink-0 text-xs font-semibold">{(ratings.reduce((t, r) => t + r.latest * r.count, 0) / n).toFixed(1)} ★</span>}
-              </Photo>
-              {/* Section 17: three things only. APC joins them once covers are read for the card. */}
+              <Photo brand={o.key} name={o.label.replace('Embassy ', '')} />
+              {/* Section 17: three things only, and nothing else: APC, customer info collected, achievement. */}
               <div className="space-y-2 p-4">
+                <div className="flex items-baseline justify-between gap-2">
+                  <span className={`${SERIF} text-2xl font-bold tabular-nums text-[var(--ink)]`}>{apc === null ? '—' : inr(apc)}</span>
+                  <span className="text-[11px] text-[var(--ink-soft)]">APC</span>
+                </div>
                 <p className="text-xs text-[var(--ink-soft)]"><b className="text-[var(--ink)]">{nums === null ? '—' : nums.toLocaleString('en-IN')}</b> customer info collected</p>
                 <div>
                   <div className="flex items-baseline justify-between gap-2">

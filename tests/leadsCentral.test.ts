@@ -1,0 +1,61 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { normaliseLeadsSnapshot, leadRowFor, leadValue, sharePct, sourceSplit } from '../src/data/leadsCentral.ts'
+import { spendAgainstSales, MARKETING_SPEND_PCT } from '../src/data/marketing.ts'
+
+const snapshot = {
+  ok: true,
+  contract: 2,
+  from: '2026-12-01',
+  to: '2026-12-22',
+  generatedAt: '2026-12-22T20:00:00+05:30',
+  days: [{ date: '2026-12-20', outlet: 'Kampai', metrics: { walkins: 15 } }],
+  totals: [
+    { outlet: 'Kampai', metrics: { customer_numbers_collected: 122, repeat_customers: 1, loyalty_members_complete: 1, source_walkin: 79, source_eazydiner: 11 } },
+    { outlet: 'Embassy Elan', metrics: { customer_numbers_collected: 40 } },
+  ],
+  group: { outlet: 'All', metrics: { customer_numbers_collected: 482, repeat_customers: 3, loyalty_members_total: 285, loyalty_members_complete: 2 } },
+}
+
+test('reads the snapshot without inventing a figure', () => {
+  const s = normaliseLeadsSnapshot(snapshot)!
+  assert.equal(s.contract, 2)
+  assert.equal(leadValue(leadRowFor(s, 'kampai'), 'customer_numbers_collected'), 122)
+  assert.equal(leadValue(leadRowFor(s, 'elan'), 'customer_numbers_collected'), 40)
+  // A company figure comes from the group row, never from adding the outlets up.
+  assert.equal(leadValue(leadRowFor(s, 'all'), 'customer_numbers_collected'), 482)
+  // A key the app does not send is null, not zero.
+  assert.equal(leadValue(leadRowFor(s, 'kampai'), 'source_zomato'), null)
+  assert.equal(leadValue(leadRowFor(s, 'vasantkunj'), 'customer_numbers_collected'), null)
+})
+
+test('contract 1 and junk are refused rather than half-read', () => {
+  assert.equal(normaliseLeadsSnapshot({ ok: false }), null)
+  assert.equal(normaliseLeadsSnapshot(null), null)
+  assert.equal(normaliseLeadsSnapshot({ ok: true }), null)
+  const v1 = normaliseLeadsSnapshot({ ok: true, totals: [{ outlet: 'Basque', metrics: { walkins: 3 } }] })!
+  assert.equal(v1.contract, 1)
+  assert.equal(v1.group, null)
+  assert.equal(leadValue(leadRowFor(v1, 'all'), 'walkins'), null)
+})
+
+test('sources keep their own buckets and a share of nothing stays null', () => {
+  const s = normaliseLeadsSnapshot(snapshot)!
+  const split = sourceSplit(leadRowFor(s, 'kampai'))
+  assert.equal(split.length, 9)
+  assert.equal(split.find((x) => x.label === 'Walk-in')!.count, 79)
+  assert.equal(sharePct(1, 0), null)
+  assert.equal(sharePct(null, 10), null)
+  assert.equal(sharePct(1, 4), 25)
+})
+
+test('the 3% bar needs both a spend figure and sales', () => {
+  assert.equal(spendAgainstSales(null, 1000000), null)
+  assert.equal(spendAgainstSales(20000, null), null)
+  assert.equal(spendAgainstSales(20000, 0), null)
+  const under = spendAgainstSales(20000, 1000000)!
+  assert.equal(under.pct, 2)
+  assert.equal(under.crossed, false)
+  assert.equal(under.at, (MARKETING_SPEND_PCT * 1000000) / 100)
+  assert.equal(spendAgainstSales(30000, 1000000)!.crossed, true)
+})

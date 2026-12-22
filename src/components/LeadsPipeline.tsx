@@ -1,7 +1,9 @@
 import type { CompanyId, DateRangePreset } from '../data/types'
 import { periodFor } from '../data/sheet'
 import { useLeadsPipeline } from '../hooks/useLeadsPipeline'
-import { NoData } from './ui'
+import { useLeadsCentral } from '../hooks/useLeadsCentral'
+import { leadOutletKey, leadRowFor, leadValue, sharePct, sourceSplit } from '../data/leadsCentral'
+import { FeedDown, NoData } from './ui'
 
 const CARD = 'rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-5'
 
@@ -27,30 +29,102 @@ export function LeadsPipeline({ companyId, preset, start: startProp, end: endPro
   const start = startProp ?? period.start
   const end = endProp ?? period.end
   const { data, loading, error } = useLeadsPipeline(start, end)
+  // The walk-in app is the lead source for every outlet now; the enquiry workbook behind the stage
+  // funnel is still only Basque's, so the two are shown as what they are.
+  const { snapshot, state: leadsState } = useLeadsCentral(start, end)
+  const row = leadRowFor(snapshot, companyId)
+  const sources = sourceSplit(row)
+  const sourceTotal = sources.some((s) => s.count !== null) ? sources.reduce((t, s) => t + (s.count ?? 0), 0) : null
+  const dayRows = (snapshot?.days ?? []).filter((d) => leadOutletKey(d.outlet) === companyId && d.date)
+  const busiest = dayRows.length ? dayRows.reduce((a, b) => ((leadValue(b, 'walkins') ?? 0) > (leadValue(a, 'walkins') ?? 0) ? b : a)) : null
+  const num = (v: number | null) => (v === null ? '—' : v.toLocaleString('en-IN'))
+  const hasWorkbook = companyId === 'basque'
 
-  if (companyId !== 'basque')
-    return (
-      <section className={CARD}>
-        <div className="min-h-[150px]"><NoData /></div>
-      </section>
-    )
-
-  if (loading && !data) return <p className={`${CARD} text-sm text-[var(--ink-soft)]`}>Reading the lead workbook…</p>
-  if (!data)
-    return (
-      <p className={`${CARD} text-sm text-[var(--ink-soft)]`}>
-        The lead workbook could not be read{error ? `: ${error}` : ''}. Nothing is shown rather than a made-up pipeline.
-      </p>
-    )
-
-  const maxNature = Math.max(1, ...data.byNature.map((n) => n.count))
-  const funnelTop = Math.max(1, ...data.funnel.map((f) => f.count))
-  const stamped = data.generatedAt
+  const maxNature = Math.max(1, ...(data?.byNature ?? []).map((n) => n.count))
+  const funnelTop = Math.max(1, ...(data?.funnel ?? []).map((f) => f.count))
+  const stamped = data?.generatedAt
     ? new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Kolkata' }).format(new Date(data.generatedAt))
     : null
 
   return (
     <div className="space-y-6 animate-in fade-in duration-200">
+      <section className={CARD}>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h3 className="font-['Cormorant_Garamond'] text-2xl font-bold text-[var(--ink)]">Leads from the walk-in app</h3>
+            <p className="text-xs text-[var(--ink-soft)]">
+              {start} to {end}. Every outlet's own figures, from the software the hostess uses at the door.
+            </p>
+          </div>
+          <a href="https://walk-in-leads.antideploy.com/admin" target="_blank" rel="noreferrer" className="text-[10px] uppercase tracking-[0.14em] text-[var(--ink-faint)] underline-offset-2 hover:underline">
+            From Walk-in Leads <span aria-hidden="true">↗</span>
+          </a>
+        </div>
+        {leadsState === 'not_configured' || leadsState === 'error' ? (
+          <div className="mt-4">
+            <FeedDown label={leadsState === 'not_configured' ? 'Source not connected' : 'Source not answering'}>
+              {leadsState === 'not_configured'
+                ? 'The walk-in leads app is not connected to this dashboard yet, so there are no lead figures for this outlet.'
+                : 'The walk-in leads app is not answering right now, so these figures are blank rather than zero.'}
+            </FeedDown>
+          </div>
+        ) : (
+          <>
+            <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
+              <Tile value={num(leadValue(row, 'walkins'))} label="Walk-ins" note="Check-ins at the door" />
+              <Tile value={num(leadValue(row, 'walkin_guests'))} label="Guests" note="People on those check-ins" />
+              <Tile value={num(leadValue(row, 'reservations'))} label="Reservations" note="Booked ahead" />
+              <Tile value={num(leadValue(row, 'repeat_customers'))} label="Repeat customers" note={sharePct(leadValue(row, 'repeat_customers'), leadValue(row, 'customer_numbers_collected')) === null ? 'Two or more visits in this window' : `${Math.round(sharePct(leadValue(row, 'repeat_customers'), leadValue(row, 'customer_numbers_collected')) as number)}% of the customers in this window`} />
+            </div>
+            <div className="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-4">
+              <Tile value={num(leadValue(row, 'customer_numbers_collected'))} label="Customer info collected" note="Distinct guests in this window" />
+              <Tile value={num(leadValue(row, 'feedback_responses'))} label="Feedback responses" note={leadValue(row, 'rating') === null ? 'No average rating yet' : `${(leadValue(row, 'rating') as number).toFixed(1)} ★ average`} />
+              <Tile value={num(leadValue(row, 'loyalty_members_new'))} label="Loyalty members joined" note="New in this window" />
+              <Tile value={num(leadValue(row, 'loyalty_members_complete'))} label="Loyalty members" note="Name, number and birth date" />
+            </div>
+            {dayRows.length > 1 && busiest && (
+              <p className="mt-3 text-[11px] text-[var(--ink-faint)]">
+                {dayRows.length} days with check-ins, busiest {busiest.date} with {num(leadValue(busiest, 'walkins'))}.
+              </p>
+            )}
+            <div className="mt-4">
+              <p className="text-[10px] uppercase tracking-[0.14em] text-[var(--ink-faint)]">Where they came from</p>
+              <div className="mt-2 space-y-1">
+                {sources.filter((s) => s.count !== null && s.count > 0).map((s) => (
+                  <div key={s.label} className="flex items-center gap-3 text-xs">
+                    <span className="w-24 shrink-0 text-[var(--ink-soft)]">{s.label}</span>
+                    <span className="h-2 flex-1 overflow-hidden rounded-full bg-[var(--bg-soft)]">
+                      <span className="block h-2 rounded-full bg-[var(--gold)]" style={{ width: `${sharePct(s.count, sourceTotal) ?? 0}%` }} />
+                    </span>
+                    <span className="w-16 shrink-0 text-right tabular-nums text-[var(--ink-soft)]">{num(s.count)}</span>
+                  </div>
+                ))}
+                {!sources.some((s) => s.count !== null) && <p className="text-xs text-[var(--ink-soft)]">The app is not reporting sources for this window yet.</p>}
+              </div>
+            </div>
+          </>
+        )}
+      </section>
+
+      {hasWorkbook && loading && !data && <p className={`${CARD} text-sm text-[var(--ink-soft)]`}>Reading the enquiry workbook…</p>}
+      {hasWorkbook && !loading && !data && (
+        <p className={`${CARD} text-sm text-[var(--ink-soft)]`}>
+          The enquiry workbook could not be read{error ? `: ${error}` : ''}. Nothing is shown rather than a made-up pipeline.
+        </p>
+      )}
+      {!hasWorkbook && (
+        <section className={CARD}>
+          <h3 className="font-['Cormorant_Garamond'] text-2xl font-bold text-[var(--ink)]">Pipeline by stage</h3>
+          <div className="mt-3">
+            <NoData>
+              Enquiry stages are recorded in the enquiry workbook, which only Basque has. The walk-in app records the
+              check-in, not a stage, so there is no stage funnel for this outlet rather than an empty one.
+            </NoData>
+          </div>
+        </section>
+      )}
+
+      {hasWorkbook && data && (<>
       <section className={CARD}>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
@@ -224,6 +298,7 @@ export function LeadsPipeline({ companyId, preset, start: startProp, end: endPro
           </ul>
         )}
       </section>
+      </>)}
     </div>
   )
 }

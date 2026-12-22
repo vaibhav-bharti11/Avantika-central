@@ -40,7 +40,17 @@ export function NoData({ children }: { children?: ReactNode }) {
   )
 }
 
-export function Card({ title, sub, empty, gap, children, right, source }: { title: string; sub: string; empty?: string; gap?: string; children?: ReactNode; right?: ReactNode; source?: SourceKey }) {
+/**
+ * The four states a block can be in, kept apart because they say different things:
+ *
+ *   unsourced (or empty === 'locked')  no source exists for this at all -> No data, with its pill
+ *   gap                                a source exists but is not connected or not answering -> FeedDown
+ *   empty                              the source answered and had nothing -> the caller's own sentence
+ *   children                           the figures
+ *
+ * The caller's sentence is never replaced by a pill, and a pill is never drawn over live children.
+ */
+export function Card({ title, sub, empty, gap, unsourced, children, right, source }: { title: string; sub: string; empty?: string; gap?: string; unsourced?: boolean; children?: ReactNode; right?: ReactNode; source?: SourceKey }) {
   const from = source ? SOURCES[source] : null
   return (
     <section className={`${CARD} min-w-0`}>
@@ -59,7 +69,17 @@ export function Card({ title, sub, empty, gap, children, right, source }: { titl
       {/* Three states, kept apart: no source says No data, a source that is not connected says what
           is missing, and a source that answered with nothing shows its own true zero. None of them
           asks the reader for a tab. */}
-      <div className="mt-4">{gap ? <FeedDown>{gap}</FeedDown> : empty ? <NoData>{empty === 'locked' ? undefined : children}</NoData> : children}</div>
+      <div className="mt-4">
+        {gap ? (
+          <FeedDown>{gap}</FeedDown>
+        ) : unsourced || empty === 'locked' ? (
+          <NoData />
+        ) : empty ? (
+          <Empty>{empty}</Empty>
+        ) : (
+          children
+        )}
+      </div>
     </section>
   )
 }

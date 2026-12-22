@@ -2,18 +2,19 @@ import { istToday, rangeFor } from '../data/sheet'
 import type { RangeChoice } from '../data/sheet'
 import { shortDate } from '../data/feeds'
 
-const NAMES: Record<RangeChoice['preset'], string> = { today: 'Today', '7d': '7 days', this_month: 'Month', custom: 'Custom' }
+const NAMES: Record<RangeChoice['preset'], string> = { today: 'Today', yesterday: 'Yesterday', '7d': '7 days', this_month: 'Month', custom: 'Custom' }
 
 /** Words for a heading: "this month", "last 7 days" or "1 Dec to 7 Dec". */
 export function rangeLabel(c: RangeChoice) {
   if (c.preset === 'today') return 'today'
+  if (c.preset === 'yesterday') return 'yesterday'
   if (c.preset === '7d') return 'last 7 days'
   if (c.preset === 'this_month') return 'this month'
   const r = rangeFor(c)
   return `${shortDate(r.start)} to ${shortDate(r.end)}`
 }
 
-export function RangePicker({ value, onChange, options = ['today', '7d', 'this_month', 'custom'] }: { value: RangeChoice; onChange: (v: RangeChoice) => void; options?: RangeChoice['preset'][] }) {
+export function RangePicker({ value, onChange, options = ['today', 'yesterday', '7d', 'this_month', 'custom'] }: { value: RangeChoice; onChange: (v: RangeChoice) => void; options?: RangeChoice['preset'][] }) {
   const today = istToday()
   const r = rangeFor(value, today)
   const pick = (preset: RangeChoice['preset']) => onChange(preset === 'custom' ? { preset, from: r.start, to: r.end } : { preset })

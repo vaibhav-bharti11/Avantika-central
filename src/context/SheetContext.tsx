@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import type { AccountId } from '../data/types'
-import { SHEET_POLL_MS, fetchTab, parseFinance, parseMarketing, parsePosts } from '../data/sheet'
+import { SHEET_POLL_MS, fetchTab, parseCovers, parseFinance, parseMarketing, parsePosts, withCovers } from '../data/sheet'
 import type { FinanceDay, MarketingRow, PublicPost, SheetRow } from '../data/sheet'
 
 interface SheetState {
@@ -60,11 +60,18 @@ export function SheetProvider({ children }: { children: ReactNode }) {
         ),
       )
       const [fin, mkt, chn, tnd, pst, sysR] = await Promise.allSettled([
-        Promise.all([fetchTab('FinanceDaily'), fetchTab('Outlets'), fetchTab('RefreshStatus')]).then(
-          ([finance, outlets, refreshStatus]) => {
+        Promise.all([
+          fetchTab('FinanceDaily'),
+          fetchTab('Outlets'),
+          fetchTab('RefreshStatus'),
+          // The cover count APC divides by. A missing or unreadable tab leaves every day's covers null,
+          // which reads as No data on the card, never as zero covers.
+          fetchTab('DailyRevenue').catch(() => [] as SheetRow[]),
+        ]).then(
+          ([finance, outlets, refreshStatus, revenue]) => {
             if (!finance.length || !outlets.length)
               throw new Error('Sheet returned no finance data; keeping the previous snapshot')
-            return { days: parseFinance(finance), outlets, refreshStatus, fetchedAt: new Date().toISOString() }
+            return { days: withCovers(parseFinance(finance), parseCovers(revenue)), outlets, refreshStatus, fetchedAt: new Date().toISOString() }
           },
         ),
         fetchTab('MarketingSnapshot').then(parseMarketing),

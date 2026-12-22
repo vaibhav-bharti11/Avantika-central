@@ -19,7 +19,8 @@ export default function App() {
   const [selectedCompanyId, setSelectedCompanyId] = useState<CompanyId>('basque')
   const [jump, setJump] = useState<{ tab: WorkspaceTab; n: number } | null>(null)
   const [panel, setPanel] = useState<Panel | null>(null)
-  const [healthScope, setHealthScope] = useState<OutletFilter>('all')
+  // Section 9: brand health keeps the outlets only, so it opens on one of them rather than on all brands.
+  const [healthScope, setHealthScope] = useState<OutletFilter>('kampai')
   /** Brand Health is a full page; every other topic opens in the centre card. */
   const showPanel = (p: Panel) => {
     if (p.topic !== 'health') return setPanel(p)

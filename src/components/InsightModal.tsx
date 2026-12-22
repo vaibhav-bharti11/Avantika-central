@@ -38,7 +38,7 @@ export interface Panel { topic: Topic; scope: OutletFilter }
 
 const SCOPES: { key: OutletFilter; label: string }[] = [{ key: 'all', label: 'All company' }, ...OUTLET_LIST]
 const FLOOR_ONLY: Topic[] = ['sales', 'finance', 'attendance', 'people', 'operations']
-const OPENS: Record<Topic, WorkspaceTab> = { health: 'founder', sales: 'revenue', finance: 'revenue', marketing: 'marketing', attendance: 'attendance', people: 'hr', operations: 'operations', attention: 'founder' }
+const OPENS: Record<Topic, WorkspaceTab> = { health: 'founder', sales: 'revenue', finance: 'revenue', marketing: 'marketing', attendance: 'hr', people: 'hr', operations: 'operations', attention: 'founder' }
 
 const total = (xs: (number | null)[]) => {
   const k = xs.filter((x): x is number => x !== null)
@@ -163,7 +163,10 @@ export function useTopics(scope: OutletFilter, choice: RangeChoice = { preset: '
       case 'sales': return { value: dayNet === null ? null : inr(dayNet), note: latest ? `Net sales ${shortDate(latest)}` : 'Net sales' }
       case 'finance': return { value: mtd === null ? null : inr(mtd), note: vsPace === null ? 'Net sales this month' : `Month to date, ${vsPace > 0 ? '+' : ''}${vsPace}% vs target`, bad: (vsPace ?? 0) < 0 }
       case 'marketing': return { value: monthLeads === null ? null : monthLeads.toLocaleString('en-IN'), note: 'Customer info collected this month' }
-      case 'attendance': return { value: presentNow === null ? null : `${presentNow} / ${rollNow}`, note: 'Staff present, latest day' }
+      // A missing denominator is not a number: print "18 present", never "18 / null".
+      case 'attendance': return presentNow === null
+        ? { value: null, note: 'Staff present, latest day' }
+        : { value: rollNow === null ? `${presentNow} present` : `${presentNow} / ${rollNow}`, note: 'Staff present, latest day' }
       case 'people': return { value: employees === null ? null : String(employees), note: 'Total employees' }
       case 'operations': return { value: missedWeek === null ? null : String(missedWeek), note: 'Reports missed, 7 days', bad: !!missedWeek }
       case 'attention': return { value: String(warnings.length), note: 'Flags to act on', bad: warnings.length > 0 }

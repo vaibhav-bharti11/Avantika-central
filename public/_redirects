@@ -3,6 +3,7 @@
 /api/sheet      /.netlify/functions/sheet    200
 /api/target     /.netlify/functions/target   200
 /api/kpi-target /.netlify/functions/kpi-target 200
+/api/founder-limit /.netlify/functions/founder-limit 200
 /api/marketing-spend /.netlify/functions/marketing-spend    200
 /api/leads           /.netlify/functions/leads    200
 /api/events          /.netlify/functions/events    200
@@ -17,6 +18,7 @@
 /api/payroll         /.netlify/functions/payroll    200
 /api/marketing-snapshot /.netlify/functions/marketing-snapshot 200
 /api/leads-pipeline /.netlify/functions/leads-pipeline 200
+/api/leads-central /.netlify/functions/leads-central 200
 /api/central-status /.netlify/functions/central-status 200
 /api/central-range  /.netlify/functions/central-range  200
 /api/*          /404.html                    404

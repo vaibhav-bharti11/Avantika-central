@@ -33,6 +33,7 @@ export function AttendanceTab({ feeds, outlet, today, range }: TabProps) {
         title={heading(range.when)}
         sub={oneDay ? `Business date ${shortDate(range.end)}.` : `${shortDate(range.start)} to ${shortDate(range.end)}. Total staff is the headcount; present, late and absent count shifts.`}
         right={<ViewToggle viewMode={view} setViewMode={setView} />}
+        source="geo"
       >
         {view === 'grid' ? (
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -64,7 +65,7 @@ export function AttendanceTab({ feeds, outlet, today, range }: TabProps) {
         )}
       </Card>
 
-      <Card title={`Absent ${range.when}`} sub="Marked absent, or on the roster with no clock-in." gap={feedDown(feeds.attendance)}>
+      <Card title={`Absent ${range.when}`} sub="Marked absent, or on the roster with no clock-in." gap={feedDown(feeds.attendance)} source="geo">
         {!absent.length && mine.length ? (
           /* The roster exists in the attendance app, it is just not reaching this dashboard: that is a
              source that is not connected, not a block that has no source. */

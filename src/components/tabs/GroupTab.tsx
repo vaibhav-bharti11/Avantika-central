@@ -4,16 +4,18 @@ import type { OutletFilter } from '../../data/feeds'
 import { useFeeds } from '../../hooks/useFeeds'
 import type { Feeds } from '../../hooks/useFeeds'
 import { MarketingTab } from './MarketingTab'
-import { SalesTab } from './SalesTab'
+import { EventsTab } from './EventsTab'
 import { OperationsTab } from './OperationsTab'
-import { AttendanceTab } from './AttendanceTab'
 import { HrTab } from './HrTab'
+import { SystemsPanel } from '../SystemsPanel'
 
 export const GROUP_TABS = [
   { key: 'marketing', label: 'Marketing' },
-  { key: 'sales', label: 'Events and Customer Data' },
+  // Section 18: events is its own section and holds only the calendar. The customer figures it used
+  // to carry are Know Your Customer now (section 19).
+  { key: 'events', label: 'Events' },
+  // Section 11: Operations and Systems are one tab. Section 20: HR and Attendance are one tab.
   { key: 'operations', label: 'Operations' },
-  { key: 'attendance', label: 'Attendance' },
   { key: 'hr', label: 'HR' },
 ] as const
 export type GroupTabKey = (typeof GROUP_TABS)[number]['key']
@@ -33,9 +35,14 @@ export function GroupTab({ companyId, tab, range, onOpenFounderDesk }: { company
     <div className="space-y-6">
       {shared > 0 && <p className="text-xs text-[var(--crimson)]">{shared} sheet rows say only “Embassy”. They count in company totals but in neither restaurant.</p>}
       {tab === 'marketing' && <MarketingTab {...props} />}
-      {tab === 'sales' && <SalesTab {...props} />}
-      {tab === 'operations' && <OperationsTab {...props} onOpenFounderDesk={onOpenFounderDesk} />}
-      {tab === 'attendance' && <AttendanceTab {...props} />}
+      {tab === 'events' && <EventsTab {...props} />}
+      {tab === 'operations' && (
+        <>
+          <OperationsTab {...props} onOpenFounderDesk={onOpenFounderDesk} />
+          {/* The green and red indicators that used to be their own tab, at the foot of Operations. */}
+          <SystemsPanel companyId={companyId} />
+        </>
+      )}
       {tab === 'hr' && <HrTab {...props} />}
       {/* A data-quality footnote, at the foot of the tab: a red line across the top of every screen is
           something the reader has to get past before any figure. */}

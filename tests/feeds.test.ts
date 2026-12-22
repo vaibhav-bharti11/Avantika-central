@@ -245,3 +245,12 @@ test('the completion warning counts only due reports and stays silent when nothi
   // 2 due, none filed: a real failure.
   assert.equal(alerts([service(4, 0, 2, 2)]).some((a) => a.key === 'service'), true)
 })
+
+test('a name is normalised, so padding and doubled spaces do not read as one merged person', () => {
+  const people = personDays(
+    [{ date: '2026-12-20', outlet_id: 'kampai', staff_name: '  Asha   Kumari ', clock_in: '18:00', status: 'present' }],
+    [],
+    '2026-12-21',
+  )
+  assert.equal(people[0].name, 'Asha Kumari')
+})

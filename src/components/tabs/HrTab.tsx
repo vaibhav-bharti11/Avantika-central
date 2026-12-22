@@ -3,10 +3,11 @@ import { OUTLET_LIST, RESTAURANTS, addDays, amount, consecutiveAbsences, countBy
 import { Card, LABEL, NoData, Stat, Table, feedDown, feedGap } from '../ui'
 import { Bars } from '../visuals'
 import type { TabProps } from './GroupTab'
+import { AttendanceTab } from './AttendanceTab'
 
 const nameOf = (k: string | undefined) => OUTLET_LIST.find((o) => o.key === k)?.label ?? 'Unrecognised outlet'
 
-export function HrTab({ feeds, outlet, today }: TabProps) {
+export function HrTab({ feeds, outlet, today, range }: TabProps) {
   const { days, sys } = useSheet()
   const outlets = RESTAURANTS.filter((o) => outlet === 'all' || o.key === outlet)
   const attendance = forOutlet(feeds.attendance.rows, outlet)
@@ -49,7 +50,9 @@ export function HrTab({ feeds, outlet, today }: TabProps) {
 
   return (
     <>
-      <Card title="Headcount" sub="By outlet and role.">
+      {/* Section 20: attendance lives inside HR now, and the staff attendance card moved here from Systems. */}
+      <AttendanceTab feeds={feeds} outlet={outlet} today={today} range={range} />
+      <Card title="Headcount" sub="By outlet and role." source="geo">
         <div className="mb-4 grid gap-6 md:grid-cols-2">
           <div>
             <Stat v={headcount.some((r) => r[1] !== '—') ? String(headcount.reduce((t, r) => t + (Number(r[1]) || 0), 0)) : '—'} l="Total employees" />
@@ -62,7 +65,7 @@ export function HrTab({ feeds, outlet, today }: TabProps) {
         <div className="mt-3"><NoData /></div>
       </Card>
 
-      <Card title="Roster coverage" sub="Next 7 days. A gap is a shift with no name, or marked absent." gap={feedDown(feeds.roster)} empty={feedGap(feeds.roster) ?? (roster.some((r) => next.includes(r.date)) ? undefined : 'No shifts are in the roster for the next 7 days.')}>
+      <Card title="Roster coverage" source="geo" sub="Next 7 days. A gap is a shift with no name, or marked absent." gap={feedDown(feeds.roster)} empty={feedGap(feeds.roster) ?? (roster.some((r) => next.includes(r.date)) ? undefined : 'No shifts are in the roster for the next 7 days.')}>
         <Table
           head={['Day · outlet', 'Scheduled', 'Filled', 'Gaps', 'On approved leave']}
           rows={next.flatMap((d) =>
@@ -77,7 +80,7 @@ export function HrTab({ feeds, outlet, today }: TabProps) {
         />
       </Card>
 
-      <Card title="Leaves" sub="All rows applied, approved and pending, then approved leave in the next 7 days." gap={feedDown(feeds.leaves)} empty={feedGap(feeds.leaves)}>
+      <Card title="Leaves" source="geo" sub="All rows applied, approved and pending, then approved leave in the next 7 days." gap={feedDown(feeds.leaves)} empty={feedGap(feeds.leaves)}>
         <Table
           head={['Outlet', 'Applied', 'Approved', 'Pending']}
           rows={outlets.map((o) => {
@@ -92,7 +95,7 @@ export function HrTab({ feeds, outlet, today }: TabProps) {
         </div>
       </Card>
 
-      <Card title="Repeat patterns" sub="Late 3 or more times this month, or absent 2 or more rostered days in a row." gap={feedDown(feeds.attendance)} empty={feedGap(feeds.attendance) ?? (lateBy.length || absences.length ? undefined : 'No repeat late-comers or consecutive absences in the rows so far.')}>
+      <Card title="Repeat patterns" source="geo" sub="Late 3 or more times this month, or absent 2 or more rostered days in a row." gap={feedDown(feeds.attendance)} empty={feedGap(feeds.attendance) ?? (lateBy.length || absences.length ? undefined : 'No repeat late-comers or consecutive absences in the rows so far.')}>
         <div className="grid gap-6 md:grid-cols-2">
           <Table head={['Late this month', 'Times']} rows={lateBy.map((r) => { const [n, k] = r.label.split('|'); return [`${n} · ${nameOf(k)}`, r.count] })} />
           <Table head={['Absent in a row', 'Days']} rows={absences.map((a) => [`${a.name} · ${nameOf(a.outlet)}`, a.days])} />

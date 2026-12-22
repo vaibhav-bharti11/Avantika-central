@@ -175,6 +175,29 @@ export async function liveFeed(tab, req) {
     return csv(rows, ['applied_on', 'staff_name', 'outlet_id', 'from_date', 'to_date', 'type', 'status'])
   }
 
+  /**
+   * The roster the HR tab needs: who is on shift, when, and in what role. The attendance app keeps one
+   * (its own admin route answers /api/admin/roster/:weekStart, behind an admin session this dashboard
+   * must not hold), so the snapshot is where it can travel: same token, same shape as names and leaves.
+   * Until the app publishes `roster`, this says so instead of showing a week with no shifts.
+   */
+  if (tab === 'HRRoster') {
+    if (!geoConfigured()) return null
+    let snap
+    try { snap = await geoSnapshot(from, to) } catch { return json({ error: 'upstream' }, 502) }
+    const rows = (snap?.roster ?? []).map((r) => ({
+      date: String(r.date ?? '').slice(0, 10),
+      outlet_id: outletId(r.outlet),
+      role: r.role ?? '',
+      shift_start: istTime(r.shift_start),
+      shift_end: istTime(r.shift_end),
+      staff_name: r.staff_name ?? '',
+      status: String(r.status ?? '').toLowerCase().replace('_', ' '),
+    })).filter((r) => /^\d{4}-\d{2}-\d{2}$/.test(r.date))
+    if (!rows.length) return json({ error: 'roster_not_published' }, 503)
+    return csv(rows, ['date', 'outlet_id', 'role', 'shift_start', 'shift_end', 'staff_name', 'status'])
+  }
+
   if (tab === 'ServiceReports') {
     if (!serviceConfigured()) return null
     const today = istDate()

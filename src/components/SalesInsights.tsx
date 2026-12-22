@@ -18,7 +18,7 @@ export function CollectedCard({ rows, when, empty }: { rows: CollectedRow[]; whe
   const target = sum(rows.map((r) => r.target))
   const met = got !== null && target !== null && target > 0 ? got >= target : null
   return (
-    <Card title="Numbers collected" sub={`Against the target, ${when}.`} empty={empty}>
+    <Card title="Numbers collected" source="leads" sub={`Against the target, ${when}.`} empty={empty}>
       <div className="grid grid-cols-2 gap-3">
         <Stat v={n(got)} l="Achieved" />
         <Stat v={n(target)} l="Target" />
@@ -49,7 +49,7 @@ export function IncidentsCard({ rows, outlets, scope, start, end, when, empty }:
   const label = (id: string) => outlets.find((o) => o.key === outletKey(id))?.label ?? id
   return (
     <>
-      <Card title="Incidents" sub={`Incident reports filled, ${when}.`} empty={empty}>
+      <Card title="Incidents" source="service" sub={`Incident reports filled, ${when}.`} empty={empty}>
         <button type="button" onClick={() => setOpen(true)} className="min-h-[40px] w-full rounded-2xl bg-[var(--bg-soft)] px-4 py-3 text-left transition hover:bg-[var(--line)]" aria-label="Open the incident detail">
           <p className={`${SERIF} text-4xl font-bold tabular-nums text-[var(--ink)]`}>{list.length.toLocaleString('en-IN')}</p>
           <p className={LABEL}>Incidents reported</p>

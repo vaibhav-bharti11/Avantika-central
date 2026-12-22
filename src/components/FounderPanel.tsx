@@ -4,8 +4,8 @@ import { outletKey } from '../data/feeds'
 import { channelSplit, formatINR, istToday, outletFor, periodFor } from '../data/sheet'
 import type { SheetRow } from '../data/sheet'
 import { useSheet } from '../context/SheetContext'
-import { saveTarget, useFounderData } from '../hooks/useFounderData'
-import { THRESHOLD_KEYS, marginAfterPurchases, pacing, parseThresholds, payables, ratingViews, REVIEW_BUSINESS } from '../data/founder'
+import { saveLimit, saveTarget, useFounderData } from '../hooks/useFounderData'
+import { THRESHOLD_KEYS, pacing, parseThresholds, ratingViews, REVIEW_BUSINESS } from '../data/founder'
 import { outletAlerts } from '../data/outletAlerts'
 import { useFeeds } from '../hooks/useFeeds'
 import { NoData } from './ui'
@@ -35,17 +35,75 @@ function Card({ title, sub, children, empty, unsourced, flag }: { title: string;
   )
 }
 
-function Rows({ rows }: { rows: [string, string][] }) {
+const pct = (v: number | null | undefined, d = 0) => (v == null || !Number.isFinite(v) ? '—' : `${v.toFixed(d)}%`)
+
+/**
+ * One limit, with the subtle edit the brief asks for: the value is text until Edit is pressed, then a
+ * small field saves on Enter or Save. Nothing changes on screen until the server confirms the row.
+ */
+function LimitRow({ k, value, gap, onSaved }: { k: { key: string; label: string; unit: string }; value?: number; gap: string; onSaved: (row: SheetRow) => void }) {
+  const [open, setOpen] = useState(false)
+  const [draft, setDraft] = useState(value != null ? String(value) : '')
+  const [busy, setBusy] = useState(false)
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
+  const decimals = k.key === 'min_google_rating' ? 2 : 0
+  const text = draft.trim()
+  const shaped = decimals ? /^\d{1,6}(\.\d{1,2})?$/ : /^\d{1,6}$/
+  const floor = k.key.startsWith('max_') ? 0 : 1
+  const valid = shaped.test(text) && Number(text) >= floor
+  const save = async () => {
+    setBusy(true)
+    setMsg(null)
+    const r = await saveLimit({ key: k.key, value: Number(text) })
+    setBusy(false)
+    if (r.ok) {
+      onSaved(r.row)
+      setMsg({ ok: true, text: `Saved: ${r.row.value} ${k.unit}.` })
+      setOpen(false)
+    } else setMsg({ ok: false, text: r.message })
+  }
   return (
-    <div className="mt-3 space-y-1 text-xs text-[var(--ink-soft)]">
-      {rows.map(([a, b]) => (
-        <div key={a} className="flex justify-between gap-3"><span className="truncate">{a}</span><span className="shrink-0 text-[var(--ink)]">{b}</span></div>
-      ))}
+    <div className="rounded-xl px-1 py-1">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <span className="min-w-0 truncate">{k.label}</span>
+        <span className="flex shrink-0 items-center gap-2 text-[var(--ink)]">
+          {value != null ? `${value} ${k.unit}` : 'not set'}
+          <button
+            type="button"
+            onClick={() => { setOpen(!open); setDraft(value != null ? String(value) : ''); setMsg(null) }}
+            className="rounded-lg border border-[var(--line)] px-2 py-0.5 text-[10px] uppercase tracking-[0.14em] text-[var(--ink-soft)] hover:border-[var(--gold)] hover:text-[var(--ink)]"
+            aria-expanded={open}
+          >
+            {open ? 'Close' : 'Edit'}
+          </button>
+        </span>
+      </div>
+      {open && (
+        <form
+          className="mt-2 flex flex-wrap items-center gap-2"
+          onSubmit={(e) => { e.preventDefault(); if (valid && !busy) void save() }}
+        >
+          <input
+            inputMode="decimal"
+            value={draft}
+            onChange={(e) => { setDraft(e.target.value); setMsg(null) }}
+            aria-label={`${k.label} in ${k.unit}`}
+            aria-invalid={!valid}
+            placeholder={k.unit === 'INR' ? 'e.g. 1200' : k.unit === 'stars' ? 'e.g. 4.2' : 'e.g. 90'}
+            className="w-28 rounded-lg border border-[var(--line)] bg-[var(--bg)] px-2 py-1 text-sm tabular-nums text-[var(--ink)]"
+          />
+          <span className="text-[10px] uppercase tracking-[0.14em] text-[var(--ink-faint)]">{k.unit}</span>
+          <button type="submit" disabled={!valid || busy} className="rounded-lg bg-[var(--ink)] px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--bg)] disabled:opacity-40">
+            {busy ? 'Saving…' : 'Save'}
+          </button>
+          {!valid && text !== '' && <span className="text-[10px] text-[var(--crimson)]">A number{decimals ? ' with up to two decimals' : ''}{floor ? `, at least ${floor}` : ''}.</span>}
+        </form>
+      )}
+      {msg && <p role="status" className={`mt-1 text-[10px] font-semibold ${msg.ok ? 'text-[var(--sage)]' : 'text-[var(--crimson)]'}`}>{msg.text}</p>}
+      {gap && <p className="mt-1 text-[10px] text-[var(--ink-faint)]">{gap}</p>}
     </div>
   )
 }
-
-const pct = (v: number | null | undefined, d = 0) => (v == null || !Number.isFinite(v) ? '—' : `${v.toFixed(d)}%`)
 
 function TargetForm({ outlet, current, onSaved }: { outlet: string; current?: number; onSaved: (r: SheetRow) => void }) {
   const thisMonth = istToday().slice(0, 7)
@@ -105,7 +163,7 @@ function TargetForm({ outlet, current, onSaved }: { outlet: string; current?: nu
 
 export function FounderPanel({ companyId, outletId }: { companyId: CompanyId; outletId?: string }) {
   const { days, channels, sys } = useSheet()
-  const { data: f, loading, failed, addTarget } = useFounderData()
+  const { data: f, loading, failed, addTarget, addLimit } = useFounderData()
   const feeds = useFeeds()
   const outlet = outletId ?? outletFor(companyId)
   const today = istToday()
@@ -115,7 +173,8 @@ export function FounderPanel({ companyId, outletId }: { companyId: CompanyId; ou
     const ratings = ratingViews(f.ratings, companyId)
     return {
       ratings,
-      thr: parseThresholds(f.thresholds),
+      // A limit saved from this page wins over the workbook row, so the newest edit is what is checked.
+      thr: parseThresholds([...f.thresholds, ...f.limits]),
       pace: outlet ? pacing(f.targets, days, outlet, today) : null,
       ch: channelSplit(channels, outlet, per.start, per.end),
       reviews: f.reviews.filter((r) => r.business === REVIEW_BUSINESS[companyId]).slice(0, 3),
@@ -127,16 +186,13 @@ export function FounderPanel({ companyId, outletId }: { companyId: CompanyId; ou
   const limitGap = (key: string) => {
     const svc = feeds.reports.rows.length > 0
     switch (key) {
-      case 'sales_drop_pct': return days.length ? '' : ' — not running: no finance days'
+      case 'min_apc': return days.some((d) => d.covers !== null) ? '' : ' — not running: no cover count in the sheet'
       case 'min_google_rating': return m.ratings.length ? '' : ' — not running: no rating rows'
       case 'max_absent_pct':
         return (sys.SysAttendanceDaily ?? []).some((r) => outletKey(r.outlet) === companyId && String(r.absent ?? '').trim() !== '')
           ? ''
           : ' — not running: no closed day with an absence figure'
       case 'min_service_completion_pct': return svc ? '' : ' — not running: no service report rows'
-      case 'max_purchase_pct': return outlet && marginAfterPurchases(f.purchases, days, outlet)?.coverageOk ? '' : ' — not running: purchase data is older than the sales window'
-      case 'max_open_payables': return outlet && payables(f.purchases, f.suppliers, outlet) ? '' : ' — not running: no supplier balances for this business'
-      case 'max_cost_per_lead': return feeds.leads.rows.length && feeds.spend.rows.length ? '' : ' — not running: no leads or marketing spend'
       case 'max_missed_reports_7d': return svc ? '' : ' — not running: no service report rows'
       case 'max_empty_event_nights_7d': return feeds.events.rows.length ? '' : ' — not running: no events source'
       default: return ''
@@ -166,7 +222,11 @@ export function FounderPanel({ companyId, outletId }: { companyId: CompanyId; ou
           <p className="rounded-xl bg-[var(--bg-soft)] px-4 py-3 text-xs text-[var(--ink-soft)]">Nothing flagged on the checks that can run.</p>
         )}
         <p className="mt-4 text-[10px] uppercase tracking-[0.14em] text-[var(--ink-faint)]">Set limits</p>
-        <Rows rows={THRESHOLD_KEYS.map((k) => [k.label, `${m.thr[k.key] != null ? `${m.thr[k.key]} ${k.unit}` : 'not set'}${limitGap(k.key)}`])} />
+        <div className="mt-1 space-y-1 text-xs text-[var(--ink-soft)]">
+          {THRESHOLD_KEYS.map((k) => (
+            <LimitRow key={`${k.key}-${m.thr[k.key] ?? 'unset'}`} k={k} value={m.thr[k.key]} gap={limitGap(k.key)} onSaved={addLimit} />
+          ))}
+        </div>
         <p className="mt-2 text-[10px] text-[var(--ink-faint)]">A limit marked “not running” has no source to check against yet, so it is not saying all is well.</p>
       </Card>
 

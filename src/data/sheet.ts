@@ -104,6 +104,8 @@ export interface FinanceDay {
   discount: number
   recordedExpenses: number
   partial: boolean
+  /** Guests on the bill that day, from the DailyRevenue tab's pax column. Null when the day has no figure. */
+  covers: number | null
 }
 
 function validDate(s: string): boolean {
@@ -142,9 +144,34 @@ export function parseFinance(rows: SheetRow[]): FinanceDay[] {
         discount: num('discount'),
         recordedExpenses: num('recorded_expenses'),
         partial: ['TRUE', '1'].includes((r.is_partial_day ?? '').trim().toUpperCase()),
+        covers: null,
       }
     })
     .sort((a, b) => a.date.localeCompare(b.date) || a.outletId.localeCompare(b.outletId))
+}
+
+/**
+ * Guests on the bill per outlet and business date, from the DailyRevenue tab: its pax column is the
+ * number of guests on the bills, not the number of bills. FinanceDaily carries no cover count, so the
+ * two tabs are joined on outlet and date and a day without a figure stays unknown.
+ */
+export function parseCovers(rows: SheetRow[]): Map<string, number> {
+  const out = new Map<string, number>()
+  for (const r of rows) {
+    if (!/^\d+$/.test((r.outlet_id ?? '').trim()) || !validDate((r.business_date ?? '').trim())) continue
+    const raw = (r.pax ?? '').trim()
+    if (raw === '') continue
+    const pax = Number(raw)
+    if (!Number.isFinite(pax) || pax < 0 || !Number.isInteger(pax)) continue
+    out.set(`${r.outlet_id.trim()}/${r.business_date.trim()}`, pax)
+  }
+  return out
+}
+
+/** Attaches the cover count to each finance day. A day the covers tab does not hold keeps null. */
+export function withCovers(days: FinanceDay[], covers: Map<string, number>): FinanceDay[] {
+  if (!covers.size) return days
+  return days.map((d) => ({ ...d, covers: covers.get(`${d.outletId}/${d.date}`) ?? null }))
 }
 
 export function istToday(now = new Date()): string {
@@ -198,6 +225,13 @@ export interface FinanceSummary {
   recordedExpenses: number | null
   chargesAndRounding: number | null
   avgOrderValue: number | null
+  /** Guests on the bill, over the days in range that carry a cover count. */
+  covers: number | null
+  /** Net sales over exactly those same days, so APC is one set of rows over another. */
+  coveredNet: number | null
+  coveredDays: number
+  /** Net sales per guest on the bill. Null where there is no cover count, or it is zero. */
+  apc: number | null
   observedDays: number
   expectedDays: number
   partialDays: number
@@ -206,7 +240,7 @@ export interface FinanceSummary {
 }
 
 export type DateRange = ReturnType<typeof periodFor>
-export type RangeChoice = { preset: 'today' | '7d' | 'this_month' | 'custom'; from?: string; to?: string }
+export type RangeChoice = { preset: 'today' | 'yesterday' | '7d' | 'this_month' | 'custom'; from?: string; to?: string }
 
 /** The dates a range choice covers, with the equal stretch before it for comparison. */
 export function rangeFor(c: RangeChoice, today = istToday()): DateRange {
@@ -239,6 +273,11 @@ export function summarize(
   const prevNet = sum(prev, 'netSales')
   const orders = sum(cur, 'orders')
   const tax = sum(cur, 'tax')
+  // APC is net sales over guests on the bill. Only days that carry a cover count go in, on both sides
+  // of the division, so a day without a figure cannot flatter the ratio.
+  const covered = cur.filter((d) => d.covers !== null && d.covers > 0)
+  const covers = covered.length ? covered.reduce((t, d) => t + (d.covers as number), 0) : null
+  const coveredNet = covered.length ? covered.reduce((t, d) => t + d.netSales, 0) : null
   return {
     start: p.start,
     end: p.end,
@@ -251,6 +290,10 @@ export function summarize(
     recordedExpenses: sum(cur, 'recordedExpenses'),
     chargesAndRounding: total !== null && net !== null ? total - net - (tax ?? 0) : null,
     avgOrderValue: net !== null && orders !== null && orders > 0 ? net / orders : null,
+    covers,
+    coveredNet,
+    coveredDays: covered.length,
+    apc: covers !== null && covers > 0 && coveredNet !== null ? coveredNet / covers : null,
     observedDays: new Set(cur.map((d) => d.date)).size,
     expectedDays: span,
     partialDays,

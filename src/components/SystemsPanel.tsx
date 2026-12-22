@@ -103,7 +103,7 @@ export function SystemsPanel({ companyId }: { companyId: CompanyId }) {
       </p>
       {isEmbassyRestaurant(companyId) && !m.att.length && !m.svc.length && !m.walk.length && <p className="text-xs text-[var(--crimson)]">{splitNote('Each group app')}</p>}
       <div className="grid gap-6 lg:grid-cols-2">
-        <Card title="Walk-in guests" sub="Guest check-ins from the walk-in leads app" asOf={asOf(m.walk)} empty={m.walk.length ? undefined : 'No walk-in data in the sheet yet.'}>
+        <Card title="Walk-in guests" source="leads" sub="Guest check-ins from the walk-in leads app" asOf={asOf(m.walk)} empty={m.walk.length ? undefined : 'No walk-in data in the sheet yet.'}>
           <div className="grid grid-cols-3 gap-3">
             <Stat v={String(walkTotal)} l="Guests recorded" />
             <Stat v={String(sum(w14, 'guests'))} l="Last 14 active days" />
@@ -117,7 +117,7 @@ export function SystemsPanel({ companyId }: { companyId: CompanyId }) {
           </ul>
         </Card>
 
-        <Card title="Guest feedback" sub="Ratings from the feedback form" asOf={asOf(m.fb)} empty={m.fb.length ? undefined : 'No feedback responses recorded for this outlet yet.'}>
+        <Card title="Guest feedback" source="leads" sub="Ratings from the feedback form" asOf={asOf(m.fb)} empty={m.fb.length ? undefined : 'No feedback responses recorded for this outlet yet.'}>
           <div className="grid grid-cols-2 gap-3">
             <Stat v={String(fbN)} l="Responses" />
             <Stat v={`${fbAvg.toFixed(1)} / 5`} l="Average rating" />

@@ -14,7 +14,6 @@ import { isMarketingFresh } from '../data/sheet'
 import { FinancePanel } from '../components/FinancePanel'
 import { TargetKpis } from '../components/TargetKpis'
 import { KnowYourCustomer } from '../components/KnowYourCustomer'
-import { SystemsPanel } from '../components/SystemsPanel'
 import { FounderPanel } from '../components/FounderPanel'
 import { LeadsPipeline } from '../components/LeadsPipeline'
 import { BrandOpening } from '../components/BrandOpening'
@@ -158,7 +157,6 @@ export function CompanyWorkspace({ companyId, onBackToConstellation, onSelectCom
           { key: 'overview', label: 'Overview' },
           { key: 'founder', label: 'Founder Desk' },
           ...GROUP_TABS,
-          { key: 'systems', label: 'Systems' },
           { key: 'revenue', label: 'Sales' },
           { key: 'instagram', label: 'Instagram Reach' },
           { key: 'leads', label: 'Leads Pipeline' },
@@ -198,7 +196,7 @@ export function CompanyWorkspace({ companyId, onBackToConstellation, onSelectCom
 
       {activeTab === 'audience' && (
         <div className="animate-in fade-in duration-200">
-          <KnowYourCustomer key={companyId} companyId={companyId} />
+          <KnowYourCustomer key={companyId} companyId={companyId} from={dates.start} to={dates.end} />
         </div>
       )}
 
@@ -225,12 +223,6 @@ export function CompanyWorkspace({ companyId, onBackToConstellation, onSelectCom
       )}
 
       {activeTab === 'catering' && <CateringTab />}
-
-      {activeTab === 'systems' && (
-        <div className="animate-in fade-in duration-200">
-          <SystemsPanel companyId={companyId} />
-        </div>
-      )}
 
     </div>
   )

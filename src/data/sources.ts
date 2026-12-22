@@ -16,6 +16,8 @@ export const SOURCES = {
   leads: { name: 'Walk-in Leads', url: 'https://walk-in-leads.antideploy.com/' },
   petpooja: { name: 'Petpooja', url: 'https://www.petpooja.com/' },
   google: { name: 'Google reviews', url: 'https://www.google.com/maps' },
+  zomato: { name: 'Zomato', url: 'https://www.zomato.com' },
+  tripadvisor: { name: 'TripAdvisor', url: 'https://www.tripadvisor.in' },
   instagram: { name: 'Instagram', url: 'https://www.instagram.com/' },
 } as const satisfies Record<string, Source>
 

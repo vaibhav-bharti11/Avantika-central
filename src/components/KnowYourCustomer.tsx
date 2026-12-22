@@ -4,10 +4,15 @@ import { outletFor } from '../data/sheet'
 import { KPI_DEFAULTS, kpiBounds } from '../data/kpiTargets'
 import type { KpiKey } from '../data/kpiTargets'
 import { saveKpiTarget, useKpiTargets } from '../hooks/useKpiTargets'
-import { Empty, LABEL, NoData, SERIF } from './ui'
+import { Card, Empty, FeedDown, LABEL, NoData, SERIF } from './ui'
 import { PANEL } from './Tiles'
+import { useLeadsCentral } from '../hooks/useLeadsCentral'
+import { leadRowFor, leadValue, sharePct, sourceSplit } from '../data/leadsCentral'
+import { OUTLET_LIST } from '../data/feeds'
+import type { OutletFilter } from '../data/feeds'
 
-const SUBTABS = [{ key: 'profile', label: 'Guest profile' }, { key: 'targets', label: 'Target setting' }] as const
+// Section 19: the section is Know Your Customer and it opens on the customers, not on a lock.
+const SUBTABS = [{ key: 'customers', label: 'Customers' }, { key: 'targets', label: 'Target setting' }] as const
 type Sub = (typeof SUBTABS)[number]['key']
 
 const ROWS: { key: KpiKey; title: string; unit: '%' | '★'; help: string }[] = [
@@ -73,9 +78,125 @@ function TargetRow({ outletId, row, current, setAt, add }: { outletId: string; r
   )
 }
 
-/** Know Your Customer: guest profile (no feed yet) and the targets the Overview scorecard is judged against. */
-export function KnowYourCustomer({ companyId }: { companyId: CompanyId }) {
-  const [sub, setSub] = useState<Sub>('targets')
+const n = (v: number) => v.toLocaleString('en-IN')
+
+/**
+ * One figure with its own honest empty state. A key the feed does not carry yet is No data with the
+ * reason; a key that is present and zero shows a real zero.
+ */
+function Figure({ label, value, note, missing, wide }: { label: string; value: string | null; note?: string; missing: string; wide?: boolean }) {
+  return (
+    <section className={`${PANEL} ${wide ? 'sm:col-span-2' : ''} p-5`}>
+      <p className={LABEL}>{label}</p>
+      {value === null ? (
+        <div className="mt-2"><NoData>{missing}</NoData></div>
+      ) : (
+        <>
+          <p className={`${SERIF} mt-1 text-4xl font-bold tabular-nums text-[var(--ink)]`}>{value}</p>
+          {note && <p className="mt-1 text-[11px] text-[var(--ink-soft)]">{note}</p>}
+        </>
+      )}
+    </section>
+  )
+}
+
+/**
+ * Section 19. Every figure is the walk-in leads app's own range figure for this outlet, never a sum of
+ * daily rows and never a sum of the outlet rows. The app is on contract 1 in production, so the repeat
+ * and loyalty figures show No data until its next deploy rather than a zero that would read as none.
+ */
+function Customers({ companyId, from, to }: { companyId: CompanyId; from: string; to: string }) {
+  const outlet: OutletFilter = companyId
+  const { snapshot, state } = useLeadsCentral(from, to)
+  const row = leadRowFor(snapshot, outlet)
+  const visited = leadValue(row, 'customer_numbers_collected')
+  const repeat = leadValue(row, 'repeat_customers')
+  const loyalty = leadValue(row, 'loyalty_members_complete')
+  const loyaltyAll = leadValue(row, 'loyalty_members_total')
+  const named = leadValue(row, 'customers_named')
+  const onFile = leadValue(row, 'customer_numbers_collected_running')
+  const sources = sourceSplit(row)
+  const known = sources.filter((s) => s.count !== null)
+  const bucketTotal = known.length ? known.reduce((t, s) => t + (s.count ?? 0), 0) : null
+  const where = OUTLET_LIST.find((o) => o.key === outlet)?.label ?? 'the group'
+
+  if (state === 'not_configured' || state === 'error') {
+    return (
+      <Card title="Customers" sub={`${where}, ${from} to ${to}.`} source="leads">
+        <FeedDown label={state === 'not_configured' ? 'Source not connected' : 'Source not answering'}>
+          {state === 'not_configured'
+            ? 'Know Your Customer reads the walk-in leads software, which is not connected to this dashboard yet, so there is no customer figure to show.'
+            : 'The walk-in leads software is not answering right now, so these figures are blank rather than zero.'}
+        </FeedDown>
+      </Card>
+    )
+  }
+  if (state === 'loading' && !snapshot) return <p className="text-sm text-[var(--ink-soft)]">Reading the walk-in leads app…</p>
+
+  const later = 'The leads app is on its first contract in production, so this figure arrives with its next deploy.'
+
+  return (
+    <div className="space-y-4">
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Figure
+          label={`Customers visited, ${from} to ${to}`}
+          value={visited === null ? null : n(visited)}
+          note={named === null || visited === null ? 'Distinct guests checked in, from the walk-in leads app.' : `${n(named)} of them named, ${n(visited)} distinct in the window.`}
+          missing="The leads app is not reporting customers for this window yet."
+        />
+        <Figure
+          label="Repeat customers"
+          value={repeat === null ? null : `${n(repeat)}${sharePct(repeat, visited) === null ? '' : ` (${Math.round(sharePct(repeat, visited) as number)}%)`}`}
+          note="Guests with two or more visits inside this window."
+          missing={later}
+        />
+        <Figure
+          label="Loyalty members"
+          value={loyalty === null ? null : n(loyalty)}
+          note={loyaltyAll === null ? 'Members with a name, a number and a birth date.' : `Members with a name, a number and a birth date. ${n(loyaltyAll)} are on the roster in all, so this is his rule and not the roster size.`}
+          missing={later}
+        />
+        <Figure
+          label="Guests on file up to now"
+          value={onFile === null ? null : n(onFile)}
+          note="Everyone the group holds a number for, up to the end of this window."
+          missing={later}
+        />
+      </div>
+
+      <Card
+        title="Where customers come from"
+        sub="Every check-in in the window, by the source it was captured with."
+        source="leads"
+        empty={known.length ? undefined : 'The leads app is not reporting sources for this window yet.'}
+      >
+        <ul className="space-y-2">
+          {sources.map((s) => {
+            const share = sharePct(s.count, bucketTotal)
+            return (
+              <li key={s.label} className="flex items-center gap-3">
+                <span className="w-28 shrink-0 text-xs text-[var(--ink)]">{s.label}</span>
+                <span className="h-2 flex-1 overflow-hidden rounded-full bg-[var(--bg-soft)]">
+                  <span className="block h-2 rounded-full bg-[var(--gold)]" style={{ width: `${share ?? 0}%` }} />
+                </span>
+                <span className="w-24 shrink-0 text-right text-xs tabular-nums text-[var(--ink-soft)]">
+                  {s.count === null ? '—' : `${n(s.count)}${share === null ? '' : ` · ${Math.round(share)}%`}`}
+                </span>
+              </li>
+            )
+          })}
+        </ul>
+        <p className="mt-3 text-[10px] text-[var(--ink-soft)]">
+          “Not recorded” is a check-in captured before the app asked for a source: a gap in the record, not a channel.
+        </p>
+      </Card>
+    </div>
+  )
+}
+
+/** Know Your Customer: the customers the group has met, and the targets the Overview scorecard is judged against. */
+export function KnowYourCustomer({ companyId, from, to }: { companyId: CompanyId; from: string; to: string }) {
+  const [sub, setSub] = useState<Sub>('customers')
   const outletId = outletFor(companyId)
   const { targets, setAt, loading, add } = useKpiTargets(outletId ?? '')
   return (
@@ -95,17 +216,7 @@ export function KnowYourCustomer({ companyId }: { companyId: CompanyId }) {
         ))}
       </div>
 
-      {sub === 'profile' && (
-        // Phase 2, locked exactly like Margin after purchases. When it is built it draws on the walk-in
-        // leads records and Instagram together: repeat against first-time guests, visits per guest, visits
-        // by day and hour from the visit timestamps, feedback scores and loyalty counts, all aggregated.
-        // Age and city are not captured by the check-in form, so they are not estimated here.
-        <NoData>
-          Guest profile needs the walk-in leads software, which is not connected yet. Repeat against first-time
-          guests, visits per guest, visits by day and by hour, feedback scores and the loyalty count all come from
-          there. Instagram reach and audience would need the Meta app.
-        </NoData>
-      )}
+      {sub === 'customers' && <Customers companyId={companyId} from={from} to={to} />}
 
       {sub === 'targets' && (
         <div className="space-y-3">

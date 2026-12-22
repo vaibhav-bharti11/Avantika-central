@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { parseCsv, parseMarketing, parseFinance, summarize, periodFor, parseProfileDaily, parsePosts } from '../src/data/sheet.ts'
+import { parseCsv, parseCovers, withCovers, parseMarketing, parseFinance, summarize, periodFor, parseProfileDaily, parsePosts } from '../src/data/sheet.ts'
 
 const mk = (ts: string) => [
   { business: 'Kampai', instagram_handle: '@experiencekampai', instagram_followers: '9604', instagram_posts: '1812', google_rating: '4.2', google_review_count: '578', captured_at_ist: ts },
@@ -64,4 +64,33 @@ test('partial-day flag is read case-insensitively, so "False" never counts as pa
   assert.equal(days.filter((d) => d.partial).length, 2)
   // Anything that is not a recognisable flag is an error rather than a silent false.
   assert.throws(() => parseFinance([row('2026-12-07', 'yes')]))
+})
+
+test('covers join to finance days from the pax column, and APC is net sales over guests', () => {
+  const row = (d: string, net: string) => ({ outlet_id: '1', business_date: d, currency: 'INR', orders: '2', net_sales: net, total_sales: net, total_tax: '0', discount: '0', recorded_expenses: '0', is_partial_day: 'FALSE' })
+  const days = withCovers(parseFinance([row('2026-12-02', '1000'), row('2026-12-03', '2000')]), parseCovers([
+    { outlet_id: '1', business_date: '2026-12-02', pax: '4' },
+    { outlet_id: '1', business_date: '2026-12-03', pax: '' },
+    { outlet_id: '1', business_date: '2026-12-03', pax: '1.5' },
+  ]))
+  assert.equal(days[0].covers, 4)
+  assert.equal(days[1].covers, null)
+  const s = summarize(days, '1', { start: '2026-12-02', end: '2026-12-03', prevStart: '2026-11-30', prevEnd: '2026-12-01' }, '2026-12-03')
+  // Only the day that carries a cover count goes in, on both sides of the division.
+  assert.equal(s.covers, 4)
+  assert.equal(s.coveredNet, 1000)
+  assert.equal(s.coveredDays, 1)
+  assert.equal(s.apc, 250)
+  assert.equal(s.netSales, 3000)
+})
+
+test('APC is blank when covers are zero or missing, and never a zero', () => {
+  const row = (d: string) => ({ outlet_id: '1', business_date: d, currency: 'INR', orders: '2', net_sales: '900', total_sales: '900', total_tax: '0', discount: '0', recorded_expenses: '0', is_partial_day: 'FALSE' })
+  const zero = withCovers(parseFinance([row('2026-12-02')]), parseCovers([{ outlet_id: '1', business_date: '2026-12-02', pax: '0' }]))
+  assert.equal(summarize(zero, '1', 'today', '2026-12-02').apc, null)
+  const missing = parseFinance([row('2026-12-02')])
+  assert.equal(summarize(missing, '1', 'today', '2026-12-02').covers, null)
+  assert.equal(summarize(missing, '1', 'today', '2026-12-02').apc, null)
+  // A covers tab that is absent leaves the day unknown rather than zero.
+  assert.equal(withCovers(missing, new Map())[0].covers, null)
 })

@@ -52,79 +52,11 @@ export function OperationsTab({ feeds, outlet, today, range, onOpenFounderDesk }
 
   return (
     <>
-      <Card title="Manpower" source="geo" sub={oneDay ? `Staff on ${when}. Half day is counted apart from present and absent; absent is the source’s own figure and stays blank until the day is closed.` : `${when}. Scheduled, present, late, half day and absent count shifts.`}>
-        {outlets.map((o) => {
-          const d = rangeCounts(o.key, dates, people, counts)
-          const show = (v: number | null | undefined) => (v == null ? '—' : v.toLocaleString('en-IN'))
-          return (
-            <div key={o.key}>
-              {outlets.length > 1 && <p className="mt-3 mb-1 text-xs font-semibold text-[var(--ink)]">{o.label}</p>}
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-9">
-                <Stat v={show(d?.staff)} l="Total" />
-                <Stat v={show(scheduled(o.key) || null)} l="Scheduled shifts" />
-                <Stat v={show(d?.present)} l="Present" />
-                <Stat v={show(d?.late)} l="Late" />
-                <Stat v={show(d?.halfDay)} l="Half day" />
-                <Stat v={show(d?.absent)} l="Absent" />
-                <Stat v={show(extra(o.key, 'suspicious_pending'))} l="Suspicious pending" />
-                <Stat v={show(extra(o.key, 'on_leave'))} l="On leave" />
-                <Stat v={show(extra(o.key, 'managers_present'))} l="Managers present" />
-              </div>
-            </div>
-          )
-        })}
-        <p className={`mt-4 mb-1 ${LABEL}`}>Present per day</p>
-        {outlets.some((o) => trend.some((d) => dayCount(o.key, d, people, counts))) ? (
-          <Lines dates={trend.map(shortDate)} series={outlets.map((o) => ({ label: o.label, color: o.color, values: trend.map((d) => dayCount(o.key, d, people, counts)?.present ?? null) }))} />
-        ) : <NoData />}
-      </Card>
-
-      <Card title="Present, late and absent" sub={`Names, ${when}.`}>
-        <div className="space-y-3">
-          {outlets.map((o) => {
-            const mine = inRange.filter((p) => p.outlet === o.key)
-            const groups = [['Present', namesWith(mine, 'present')], ['Late', namesWith(mine, 'late')], ['Absent', namesWith(mine, 'absent')]] as const
-            return (
-              <div key={o.key} className="rounded-2xl bg-[var(--bg-soft)] px-4 py-3 text-xs text-[var(--ink-soft)]">
-                <p className="font-semibold text-[var(--ink)]">{o.label}</p>
-                {mine.length ? (
-                  <div className="mt-2 grid gap-3 md:grid-cols-3">
-                    {groups.map(([label, names]) => (
-                      <div key={label}>
-                        <p className={LABEL}>{label} ({names.length} {names.length === 1 ? 'person' : 'people'})</p>
-                        <p className="mt-1 text-[var(--ink)]">{names.join(', ') || 'None'}</p>
-                      </div>
-                    ))}
-                  </div>
-                ) : <NoData />}
-              </div>
-            )
-          })}
-        </div>
-      </Card>
-
-      <Card title="Managers" sub="Last clock-in and clock-out, for anyone whose role contains “manager”." empty={attGap ?? (managerKeys.length ? undefined : 'No attendance row has a role containing “manager”.')}>
-        <Table
-          head={['Name', 'Outlet', 'Last clock-in', 'Last clock-out', 'Status']}
-          rows={managerKeys.map((k) => {
-            const [key, name] = k.split('|')
-            const mine = managers.filter((r) => `${outletKey(r.outlet_id)}|${r.staff_name.trim()}` === k).sort((a, b) => b.date.localeCompare(a.date))
-            const lastIn = mine.find((r) => r.clock_in)
-            const lastOut = mine.find((r) => r.clock_out)
-            const now = mine.find((r) => r.date === today)
-            const status = !now?.clock_in ? 'not clocked today' : now.clock_out ? 'out' : 'in'
-            return [
-              name,
-              OUTLET_LIST.find((o) => o.key === key)?.label ?? '—',
-              lastIn ? `${shortDate(lastIn.date)} ${lastIn.clock_in}` : '—',
-              lastOut ? `${shortDate(lastOut.date)} ${lastOut.clock_out}` : '—',
-              <span className={`whitespace-nowrap rounded-full px-2 py-1 text-[10px] uppercase tracking-[0.12em] ${status === 'in' ? 'bg-[var(--sage-soft)]' : status === 'out' ? 'bg-[var(--bg-soft)]' : 'bg-[var(--gold-soft)]'}`}>{status}</span>,
-            ]
-          })}
-        />
-      </Card>
-
+      {/* Section 11: the tab starts with service reports, and the count of them leads the card. */}
       <Card title="Service reports" sub={`Filled and missed, ${when}.`} source="service">
+        <p className="mb-3 text-xs text-[var(--ink-soft)]">
+          <b className="font-semibold text-[var(--ink)]">{types.reduce((t, x) => t + (x.scheduled ?? 0), 0)}</b> reports expected in {when}
+        </p>
         <div className="grid grid-cols-2 gap-3">
           <Stat v={typeTotal('filled')?.toLocaleString('en-IN') ?? '—'} l="Filled" />
           <Stat v={typeTotal('missed')?.toLocaleString('en-IN') ?? '—'} l="Missed" />
@@ -157,6 +89,80 @@ export function OperationsTab({ feeds, outlet, today, range, onOpenFounderDesk }
           ))}
         </div>
         {!feeds.reports.rows.length && <div className="mt-3"><NoData /></div>}
+      </Card>
+
+      <Card title="Manpower" source="geo" sub={oneDay ? `Staff on ${when}. Half day is counted apart from present and absent; absent is the source’s own figure and stays blank until the day is closed.` : `${when}. Scheduled, present, late, half day and absent count shifts.`}>
+        {outlets.map((o) => {
+          const d = rangeCounts(o.key, dates, people, counts)
+          const show = (v: number | null | undefined) => (v == null ? '—' : v.toLocaleString('en-IN'))
+          return (
+            <div key={o.key}>
+              {outlets.length > 1 && <p className="mt-3 mb-1 text-xs font-semibold text-[var(--ink)]">{o.label}</p>}
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-9">
+                <Stat v={show(d?.staff)} l="Total" />
+                {/* A shift count of zero is a real zero once the roster has answered; a roster that is
+                    not connected shows a dash, because no shifts and no roster are not the same thing. */}
+                <Stat v={feeds.roster.state === 'ok' ? show(scheduled(o.key)) : '—'} l="Scheduled shifts" />
+                <Stat v={show(d?.present)} l="Present" />
+                <Stat v={show(d?.late)} l="Late" />
+                <Stat v={show(d?.halfDay)} l="Half day" />
+                <Stat v={show(d?.absent)} l="Absent" />
+                <Stat v={show(extra(o.key, 'suspicious_pending'))} l="Suspicious pending" />
+                <Stat v={show(extra(o.key, 'on_leave'))} l="On leave" />
+                <Stat v={show(extra(o.key, 'managers_present'))} l="Managers present" />
+              </div>
+            </div>
+          )
+        })}
+        <p className={`mt-4 mb-1 ${LABEL}`}>Present per day</p>
+        {outlets.some((o) => trend.some((d) => dayCount(o.key, d, people, counts))) ? (
+          <Lines dates={trend.map(shortDate)} series={outlets.map((o) => ({ label: o.label, color: o.color, values: trend.map((d) => dayCount(o.key, d, people, counts)?.present ?? null) }))} />
+        ) : <NoData />}
+      </Card>
+
+      <Card title="Present, late and absent" source="geo" sub={`Names, ${when}.`}>
+        <div className="space-y-3">
+          {outlets.map((o) => {
+            const mine = inRange.filter((p) => p.outlet === o.key)
+            const groups = [['Present', namesWith(mine, 'present')], ['Late', namesWith(mine, 'late')], ['Absent', namesWith(mine, 'absent')]] as const
+            return (
+              <div key={o.key} className="rounded-2xl bg-[var(--bg-soft)] px-4 py-3 text-xs text-[var(--ink-soft)]">
+                <p className="font-semibold text-[var(--ink)]">{o.label}</p>
+                {mine.length ? (
+                  <div className="mt-2 grid gap-3 md:grid-cols-3">
+                    {groups.map(([label, names]) => (
+                      <div key={label}>
+                        <p className={LABEL}>{label} ({names.length} {names.length === 1 ? 'person' : 'people'})</p>
+                        <p className="mt-1 text-[var(--ink)]">{names.join(', ') || 'None'}</p>
+                      </div>
+                    ))}
+                  </div>
+                ) : <NoData />}
+              </div>
+            )
+          })}
+        </div>
+      </Card>
+
+      <Card title="Managers" source="geo" sub="Last clock-in and clock-out, for anyone whose role contains “manager”." empty={attGap ?? (managerKeys.length ? undefined : 'No attendance row has a role containing “manager”.')}>
+        <Table
+          head={['Name', 'Outlet', 'Last clock-in', 'Last clock-out', 'Status']}
+          rows={managerKeys.map((k) => {
+            const [key, name] = k.split('|')
+            const mine = managers.filter((r) => `${outletKey(r.outlet_id)}|${r.staff_name.trim()}` === k).sort((a, b) => b.date.localeCompare(a.date))
+            const lastIn = mine.find((r) => r.clock_in)
+            const lastOut = mine.find((r) => r.clock_out)
+            const now = mine.find((r) => r.date === today)
+            const status = !now?.clock_in ? 'not clocked today' : now.clock_out ? 'out' : 'in'
+            return [
+              name,
+              OUTLET_LIST.find((o) => o.key === key)?.label ?? '—',
+              lastIn ? `${shortDate(lastIn.date)} ${lastIn.clock_in}` : '—',
+              lastOut ? `${shortDate(lastOut.date)} ${lastOut.clock_out}` : '—',
+              <span className={`whitespace-nowrap rounded-full px-2 py-1 text-[10px] uppercase tracking-[0.12em] ${status === 'in' ? 'bg-[var(--sage-soft)]' : status === 'out' ? 'bg-[var(--bg-soft)]' : 'bg-[var(--gold-soft)]'}`}>{status}</span>,
+            ]
+          })}
+        />
       </Card>
 
       <Card title="Over Set Limits" sub="The same alerts Founder Desk raises.">

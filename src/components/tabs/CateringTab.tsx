@@ -28,16 +28,16 @@ export function CateringTab() {
         <Stat v={inr(costPerLead(feeds.spend.rows, feeds.leads.rows, month, 'embassyC'))} l="Cost per lead" />
       </Stats>
       <div className="grid gap-6 lg:grid-cols-2">
-        <Card title="Enquiry pipeline" sub="By stage, with average days in that stage." empty={gap}>
+        <Card title="Enquiry pipeline" source="leads" sub="By stage, with average days in that stage." empty={gap}>
           <Bars rows={stages(leads, today).map((s) => ({ label: s.label, value: s.count, note: s.avgDays === null ? undefined : `${s.avgDays.toFixed(0)} days` }))} />
         </Card>
-        <Card title="Where enquiries come from" sub="All enquiries by channel." empty={gap}>
+        <Card title="Where enquiries come from" source="leads" sub="All enquiries by channel." empty={gap}>
           <Donut label="enquiries" slices={countBy(leads, (r) => channelOf(r.source)).map((r) => ({ label: r.label, value: r.count }))} />
         </Card>
-        <Card title="Upcoming event dates" sub="Next dates asked for, soonest first." empty={gap}>
+        <Card title="Upcoming event dates" source="leads" sub="Next dates asked for, soonest first." empty={gap}>
           {upcoming.length ? <Table head={['Date', 'Name', 'Nature', 'Stage']} rows={upcoming.map((r) => [shortDate(r.event_date), r.name || '—', r.nature || '—', r.stage || '—'])} /> : <Empty>No enquiry has an event_date from today onward.</Empty>}
         </Card>
-        <Card title="Follow up now" sub="Open enquiries unchanged for more than 3 days." empty={gap}>
+        <Card title="Follow up now" source="leads" sub="Open enquiries unchanged for more than 3 days." empty={gap}>
           {stale.length ? <Table head={['Name', 'Stage', 'Days']} rows={stale.map((x) => [x.r.name || '—', x.r.stage || '—', x.days])} /> : <Empty>Nothing is waiting.</Empty>}
         </Card>
       </div>

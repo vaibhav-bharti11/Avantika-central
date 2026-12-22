@@ -77,3 +77,36 @@ export function kpiHeaderOk(values) {
   const first = (values && values[0]) || []
   return KPI_HEADER.every((h, i) => String(first[i] ?? '').trim() === h)
 }
+
+// Founder limits (section 15). One row per change in the same private workbook; the newest row for a
+// key wins. A value is digits and at most one dot, so a cell can never hold a formula.
+export const LIMIT_HEADER = ['key', 'value', 'set_at']
+export const LIMITS = {
+  min_apc: { min: 1, max: 100000, decimals: 0 },
+  min_google_rating: { min: 1, max: 5, decimals: 2 },
+  max_absent_pct: { min: 1, max: 100, decimals: 0 },
+  min_service_completion_pct: { min: 1, max: 100, decimals: 0 },
+  max_missed_reports_7d: { min: 0, max: 1000, decimals: 0 },
+  max_empty_event_nights_7d: { min: 0, max: 31, decimals: 0 },
+}
+
+/** Returns { ok: true, row } or { ok: false, error }. */
+export function validateLimit(body, now = new Date()) {
+  if (!body || typeof body !== 'object') return { ok: false, error: 'bad_body' }
+  const key = String(body.key ?? '')
+  if (!Object.hasOwn(LIMITS, key)) return { ok: false, error: 'bad_key' }
+  const spec = LIMITS[key]
+  const raw = body.value
+  const text = typeof raw === 'number' ? String(raw) : raw
+  const shape = new RegExp(`^\\d{1,6}${spec.decimals ? `(\\.\\d{1,${spec.decimals}})?` : ''}$`)
+  if (typeof text !== 'string' || !shape.test(text)) return { ok: false, error: 'bad_value' }
+  const value = Number(text)
+  if (!Number.isFinite(value) || value < spec.min || value > spec.max) return { ok: false, error: 'value_out_of_range' }
+  const setAt = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Kolkata', dateStyle: 'short', timeStyle: 'medium' }).format(now).replace(' ', 'T') + '+05:30'
+  return { ok: true, row: [key, String(value), setAt] }
+}
+
+export function limitHeaderOk(values) {
+  const first = (values && values[0]) || []
+  return LIMIT_HEADER.every((h, i) => String(first[i] ?? '').trim() === h)
+}

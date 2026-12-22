@@ -18,14 +18,18 @@ export interface FounderTabs {
   stock: SheetRow[]
   dayEnd: SheetRow[]
   ratings: SheetRow[]
+  zomato: SheetRow[]
+  tripadvisor: SheetRow[]
   reviews: SheetRow[]
   targets: SheetRow[]
   thresholds: SheetRow[]
+  /** Limits saved from the Founder Desk itself, oldest first. A saved row wins over the workbook. */
+  limits: SheetRow[]
 }
 
 export const EMPTY_FOUNDER: FounderTabs = {
   purchases: [], purchaseLines: [], materials: [], expenseCats: [], cashCats: [], suppliers: [],
-  stock: [], dayEnd: [], ratings: [], reviews: [], targets: [], thresholds: [],
+  stock: [], dayEnd: [], ratings: [], zomato: [], tripadvisor: [], reviews: [], targets: [], thresholds: [], limits: [],
 }
 
 /* ───────────── margin after purchases ───────────── */
@@ -229,7 +233,7 @@ export const isRemovedRow = (r: SheetRow) => [r.business, r.listing, r.location]
 
 export const REVIEW_BUSINESS: Record<string, string | undefined> = { basque: 'Basque', kampai: 'Kampai', embassyC: undefined }
 
-export interface RatingView { listing: string; latest: number; count: number; date: string; first: number; firstDate: string; weekAgo: number | null; countWeekAgo: number | null; series: number[] }
+export interface RatingView { listing: string; latest: number; count: number; date: string; first: number; firstDate: string; weekAgo: number | null; countWeekAgo: number | null; series: number[]; /** The listing's own Google URL, as the daily reading records it. Empty when it has none. */ url: string }
 
 export function ratingViews(ratings: SheetRow[], company: string): RatingView[] {
   return (RATING_LISTINGS[company] ?? []).flatMap((listing) => {
@@ -243,6 +247,7 @@ export function ratingViews(ratings: SheetRow[], company: string): RatingView[] 
       first: num(rs[0].avg_rating), firstDate: rs[0].date_ist,
       weekAgo: wk ? num(wk.avg_rating) : null, countWeekAgo: wk ? num(wk.total_review_count) : null,
       series: rs.map((r) => num(r.avg_rating)),
+      url: (last.listing_url ?? '').trim(),
     }]
   })
 }
@@ -291,13 +296,11 @@ export interface Alert { key: string; severity: Severity; text: string }
 export interface Threshold { key: string; value: number }
 
 export const THRESHOLD_KEYS: { key: string; label: string; unit: string }[] = [
-  { key: 'sales_drop_pct', label: 'Sales drop vs same weekday average', unit: '%' },
+  // Section 15: APC joins the limits, and the four that went are named in the change log.
+  { key: 'min_apc', label: 'Lowest acceptable APC', unit: 'INR' },
   { key: 'min_google_rating', label: 'Lowest acceptable Google rating', unit: 'stars' },
   { key: 'max_absent_pct', label: 'Highest acceptable staff absence', unit: '%' },
   { key: 'min_service_completion_pct', label: 'Lowest service report completion', unit: '%' },
-  { key: 'max_purchase_pct', label: 'Highest purchases as % of net sales', unit: '%' },
-  { key: 'max_open_payables', label: 'Highest open supplier payables', unit: 'INR' },
-  { key: 'max_cost_per_lead', label: 'Highest cost per lead this month', unit: 'INR' },
   { key: 'max_missed_reports_7d', label: 'Most missed service reports in 7 days', unit: 'reports' },
   { key: 'max_empty_event_nights_7d', label: 'Most event-free nights in the next 7', unit: 'nights' },
 ]
@@ -324,8 +327,6 @@ export interface AlertInput {
   emptyNights?: number | null
 }
 
-const dow = (d: string) => new Date(`${d}T00:00:00Z`).getUTCDay()
-
 export function buildAlerts(i: AlertInput): Alert[] {
   const out: Alert[] = []
   const t = i.thresholds
@@ -343,17 +344,14 @@ export function buildAlerts(i: AlertInput): Alert[] {
     if (i.margin && Math.round((Date.parse(i.today) - Date.parse(i.margin.end)) / 864e5) > 7)
       out.push({ key: 'stale-purchases', severity: 'info', text: `Purchase data ends ${i.margin.end}, so margin after purchases is not current.` })
   }
-  // Sales drop: latest complete day vs average of same weekday over the previous 4 weeks.
-  if (i.outletId && t.sales_drop_pct != null) {
-    const complete = i.days.filter((d) => d.outletId === i.outletId && !d.partial && d.date <= i.today)
-    const latest = complete[complete.length - 1]
-    if (latest && Date.parse(i.today) - Date.parse(latest.date) <= 3 * 864e5) {
-      const same = complete.filter((d) => d.date < latest.date && dow(d.date) === dow(latest.date)).slice(-4)
-      if (same.length >= 3) {
-        const avg = same.reduce((s, d) => s + d.netSales, 0) / same.length
-        const drop = avg > 0 ? ((avg - latest.netSales) / avg) * 100 : 0
-        if (drop >= t.sales_drop_pct) out.push({ key: 'sales-drop', severity: 'warn', text: `Net sales on ${latest.date} were ${drop.toFixed(0)}% below the average of the last ${same.length} same weekdays.` })
-      }
+  // APC: the latest complete day with a cover count, against the limit he set. A day with no cover
+  // count cannot be judged, so it is skipped rather than read as zero.
+  if (i.outletId && t.min_apc != null) {
+    const rated = i.days.filter((d) => d.outletId === i.outletId && !d.partial && d.covers !== null && d.covers > 0 && d.date <= i.today)
+    const last = rated[rated.length - 1]
+    if (last) {
+      const apc = last.netSales / (last.covers as number)
+      if (apc < t.min_apc) out.push({ key: 'apc', severity: 'warn', text: `APC on ${last.date} was ₹${Math.round(apc).toLocaleString('en-IN')}, under the set limit of ₹${Math.round(t.min_apc).toLocaleString('en-IN')}.` })
     }
   }
   if (t.min_google_rating != null)
@@ -376,12 +374,6 @@ export function buildAlerts(i: AlertInput): Alert[] {
     // No due report, no failure: a day where everything is still awaiting cannot be behind.
     if (due > 0 && sub < due && (100 * sub) / due < t.min_service_completion_pct) out.push({ key: 'service', severity: 'warn', text: `Only ${sub} of ${due} due service reports done on ${date}; ${awaiting} still awaiting.` })
   }
-  if (t.max_purchase_pct != null && i.margin?.purchasePct != null && i.margin.coverageOk && i.margin.purchasePct > t.max_purchase_pct)
-    out.push({ key: 'purchase-pct', severity: 'warn', text: `Purchases are ${i.margin.purchasePct.toFixed(0)}% of net sales (${i.margin.start} to ${i.margin.end}).` })
-  if (t.max_open_payables != null && i.pay && i.pay.invoiceOutstanding > t.max_open_payables)
-    out.push({ key: 'payables', severity: 'warn', text: `Open supplier payables are above the set limit.` })
-  if (t.max_cost_per_lead != null && i.costPerLead != null && i.costPerLead > t.max_cost_per_lead)
-    out.push({ key: 'cpl', severity: 'warn', text: `Cost per lead this month is ₹${Math.round(i.costPerLead).toLocaleString('en-IN')}, over the set limit.` })
   if (t.max_missed_reports_7d != null && i.missedReports != null && i.missedReports > t.max_missed_reports_7d)
     out.push({ key: 'missed-reports', severity: 'warn', text: `${i.missedReports} service reports missed in the last 7 days.` })
   if (t.max_empty_event_nights_7d != null && i.emptyNights != null && i.emptyNights > t.max_empty_event_nights_7d)
