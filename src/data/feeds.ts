@@ -261,6 +261,23 @@ export const onApprovedLeave = (leaves: Row[], date: string) =>
 
 export type ReportState = 'submitted' | 'missed' | 'awaiting' | 'none'
 
+/**
+ * One outlet on one day, from the service app's own rows: each type is a row, so a day is submitted
+ * only when every type expected that day came in.
+ */
+export function reportDayState(rows: Row[], outlet: OutletKey, date: string): { state: ReportState; note: string } {
+  const of = forOutlet(rows, outlet).filter((r) => r.date === date)
+  if (!of.length) return { state: 'none', note: 'no record' }
+  const is = (re: RegExp) => of.filter((r) => re.test((r.status ?? '').trim())).length
+  const submitted = is(/^(filled|submitted|done|yes)$/i)
+  const missed = is(/^(missed|no|not filled)$/i)
+  const waiting = is(/^awaiting$/i)
+  return {
+    state: waiting > 0 ? 'awaiting' : missed > 0 ? 'missed' : submitted > 0 ? 'submitted' : 'none',
+    note: `${submitted} submitted, ${missed} missed, ${waiting} awaiting`,
+  }
+}
+
 export function reportState(service: Row[], outlet: OutletKey, date: string): { state: ReportState; note: string } {
   const r = service.find((x) => x.date_ist === date && outletKey(x.outlet) === outlet)
   if (!r) return { state: 'none', note: 'no record' }

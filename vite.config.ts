@@ -6,7 +6,8 @@ export default defineConfig({
   plugins: [
     react(),
     VitePWA({
-      registerType: 'autoUpdate',
+      registerType: 'prompt',
+      injectRegister: null,
       manifest: {
         name: 'Avantika Central Intelligence',
         short_name: 'Avantika CI',

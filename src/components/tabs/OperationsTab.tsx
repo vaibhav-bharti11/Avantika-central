@@ -3,7 +3,7 @@ import { useSheet } from '../../context/SheetContext'
 import { useFounderData } from '../../hooks/useFounderData'
 import { istToday } from '../../data/sheet'
 import { outletAlerts } from '../../data/outletAlerts'
-import { OUTLET_LIST, RESTAURANTS, amount, datesBetween, dayCount, forOutlet, lastDays, namesWith, outletKey, personDays, rangeCounts, reportState, reportsByType, shortDate } from '../../data/feeds'
+import { OUTLET_LIST, RESTAURANTS, amount, datesBetween, dayCount, forOutlet, lastDays, namesWith, outletKey, personDays, rangeCounts, reportDayState, reportsByType, shortDate } from '../../data/feeds'
 import type { ReportState } from '../../data/feeds'
 import { Card, Empty, LABEL, Lines, Stat, Table, feedGap, Phase2Lock } from '../ui'
 import type { TabProps } from './GroupTab'
@@ -21,7 +21,6 @@ export function OperationsTab({ feeds, outlet, today, range, onOpenFounderDesk }
   const outlets = RESTAURANTS.filter((o) => outlet === 'all' || o.key === outlet)
   const people = personDays(feeds.attendance.rows, feeds.roster.rows, today)
   const counts = sys.SysAttendanceDaily ?? []
-  const service = sys.SysServiceDaily ?? []
   const dates = datesBetween(range.start, range.end)
   const oneDay = dates.length === 1
   const when = oneDay ? shortDate(range.end) : `${shortDate(range.start)} to ${shortDate(range.end)}`
@@ -150,14 +149,14 @@ export function OperationsTab({ feeds, outlet, today, range, onOpenFounderDesk }
               <span className="w-36">{o.label}</span>
               <div className="flex flex-wrap gap-1">
                 {grid.map((d) => {
-                  const r = reportState(service, o.key, d)
+                  const r = reportDayState(feeds.reports.rows, o.key, d)
                   return <span key={d} title={`${shortDate(d)}: ${r.note}`} aria-label={`${shortDate(d)} ${r.state}`} className={`flex h-5 w-5 items-center justify-center rounded ${CELL[r.state].cls}`}>{CELL[r.state].mark}</span>
                 })}
               </div>
             </div>
           ))}
         </div>
-        {!service.length && <div className="mt-3"><Phase2Lock /></div>}
+        {!feeds.reports.rows.length && <div className="mt-3"><Phase2Lock /></div>}
       </Card>
 
       <Card title="Over Set Limits" sub="The same alerts Founder Desk raises.">

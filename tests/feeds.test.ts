@@ -174,6 +174,18 @@ test('report types, Zomato dine-in against delivery, and the removed location', 
   assert.equal(isRemovedRow({ business: 'Embassy Promenade Mall' }), false)
 })
 
+test('a day is submitted only when every type expected that day came in', async () => {
+  const { reportDayState } = await import('../src/data/feeds.ts')
+  const r = (date: string, report: string, status: string) => ({ date, outlet_id: 'kampai', report, status })
+  const closed = [r('2026-12-21', 'Opening', 'filled'), r('2026-12-21', 'Closing', 'missed'), r('2026-12-21', 'Briefing', 'filled'), r('2026-12-21', 'Incident', 'filled')]
+  const open = [r('2026-12-22', 'Opening', 'filled'), r('2026-12-22', 'Closing', 'awaiting')]
+  assert.equal(reportDayState(closed, 'kampai', '2026-12-21').state, 'missed')
+  assert.equal(reportDayState(closed, 'kampai', '2026-12-21').note, '3 submitted, 1 missed, 0 awaiting')
+  assert.equal(reportDayState(open, 'kampai', '2026-12-22').state, 'awaiting')
+  // A day the source said nothing about is no record, not a zero.
+  assert.equal(reportDayState(closed, 'kampai', '2026-12-20').state, 'none')
+})
+
 test('incidents are the filled Incident reports in the dates, newest first', async () => {
   const { incidentRows } = await import('../src/data/feeds.ts')
   const r = (date: string, report: string, status: string) => ({ date, outlet_id: '457511', report, status })
