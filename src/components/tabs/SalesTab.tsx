@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useSheet } from '../../context/SheetContext'
 import { summarize } from '../../data/sheet'
 import { CHANNELS, OUTLET_LIST, addDays, amount, channelOf, firstSeen, forOutlet, inr, lastDays, outletKey, outletLabel, shortDate } from '../../data/feeds'
-import { Card, Empty, LABEL, Lines, Stat, Stats, Table, feedGap } from '../ui'
+import { Card, Empty, LABEL, Lines, Phase2Lock, Stat, Stats, Table, feedGap } from '../ui'
 import type { TabProps } from './GroupTab'
 
 const color = (v: string) => OUTLET_LIST.find((o) => o.key === outletKey(v))?.color ?? 'var(--ink-faint)'
@@ -27,6 +27,11 @@ export function SalesTab({ feeds, outlet, today, range }: TabProps) {
   const trend = lastDays(today, 14)
   const events = forOutlet(feeds.events.rows, outlet)
   const eventsGap = feedGap(feeds.events)
+  // QA-011: only a feed that answered can call a night empty. A source that does not exist takes the
+  // lock; one that is not answering says so. Neither is reported as "no event".
+  const eventsState = feeds.events.state
+  const eventsAnswered = eventsState === 'ok'
+  const eventsDown = eventsState === 'error' ? 'The events source is not answering right now, so no night can be called empty.' : undefined
   const open = night ? events.filter((e) => e.date === night) : []
   const till = OUTLET_LIST.find((o) => o.key === outlet)?.financeId
   const noFinance = outlet !== 'all' && !till
@@ -64,6 +69,7 @@ export function SalesTab({ feeds, outlet, today, range }: TabProps) {
         }
       >
         {eventsGap && <div className="mb-3"><Empty>{eventsGap}</Empty></div>}
+        {eventsDown && <div className="mb-3"><Empty>{eventsDown}</Empty></div>}
         <div className="grid grid-cols-7 gap-1">
           {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d) => <div key={d} className={`text-center ${LABEL}`}>{d}</div>)}
           {monthGrid(month).map((d, i) =>
@@ -72,7 +78,7 @@ export function SalesTab({ feeds, outlet, today, range }: TabProps) {
                 key={d}
                 type="button"
                 onClick={() => setNight(d)}
-                aria-label={`${shortDate(d)}: ${events.filter((e) => e.date === d).length} events`}
+                aria-label={eventsAnswered ? `${shortDate(d)}: ${events.filter((e) => e.date === d).length} events` : shortDate(d)}
                 className={`flex min-h-[48px] flex-col items-center gap-1 rounded-lg border py-1 text-xs text-[var(--ink)] ${night === d ? 'border-[var(--ink)]' : d === today ? 'border-[var(--gold)]' : 'border-[var(--line)]'}`}
               >
                 <span>{Number(d.slice(8))}</span>
@@ -91,7 +97,13 @@ export function SalesTab({ feeds, outlet, today, range }: TabProps) {
             <p className="mb-1 text-xs font-semibold text-[var(--ink)]">{shortDate(night)}</p>
             {open.length ? (
               <Table head={['Event', 'Outlet', 'Covers', 'Start', 'Value', 'Status']} rows={open.map((e) => [e.event_name || '—', outletLabel(e.outlet_id), e.covers || '—', e.start_time || '—', inr(amount(e.value_inr)), e.status || '—'])} />
-            ) : <Empty>No event on this night in the sheet.</Empty>}
+            ) : eventsAnswered ? (
+              <Empty>No event on this night in the sheet.</Empty>
+            ) : eventsState === 'error' ? (
+              <Empty>The events source is not answering right now, so this night is unknown.</Empty>
+            ) : (
+              <div className="min-h-[120px]"><Phase2Lock /></div>
+            )}
           </div>
         )}
       </Card>
