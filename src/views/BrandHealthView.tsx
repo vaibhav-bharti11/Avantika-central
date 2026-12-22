@@ -3,6 +3,7 @@ import { useBrandHealth } from '../hooks/useBrandHealth'
 import { useFeeds } from '../hooks/useFeeds'
 import { useLeadsCentral } from '../hooks/useLeadsCentral'
 import { leadRowFor, leadValue } from '../data/leadsCentral'
+import { leadsSentence, leadsVerdict } from '../data/leadsSource'
 import { OUTLET_LIST, businessDate, isDate, outletKey, shortDate } from '../data/feeds'
 import type { OutletFilter } from '../data/feeds'
 import { Card, FeedDown, LABEL, NoData, SERIF, feedGap } from '../components/ui'
@@ -147,6 +148,8 @@ export function BrandHealthView({ scope, onScope }: { scope: OutletFilter; onSco
   const month = businessDate().slice(0, 7)
   const monthStart = `${month}-01`
   const leadsApp = useLeadsCentral(monthStart, businessDate())
+  const leadsState = leadsApp.state
+  const walkRows = (feeds.leads.rows ?? []).filter((r) => (r.date ?? '') >= monthStart).length
   const leadRow = leadRowFor(leadsApp.snapshot, outlet.key)
   const [stars, setStars] = useState<'5' | '4' | '3' | ''>('')
 
@@ -234,12 +237,12 @@ export function BrandHealthView({ scope, onScope }: { scope: OutletFilter; onSco
                     Food {appFood === null ? '—' : `${appFood.toFixed(1)} ★`} · Service {appService === null ? '—' : `${appService.toFixed(1)} ★`}
                   </p>
                 )}
-                {inHouse.from === 'sheet' && <p className="mt-2 text-[10px] text-[var(--ink-faint)]">From the sheet’s copy of the feedback form, while the leads app is not connected.</p>}
+                {inHouse.from === 'sheet' && <p className="mt-2 text-[10px] text-[var(--ink-faint)]">From the sheet’s copy of the feedback form: the leads app reports no feedback responses for this month.</p>}
               </>
             ) : (
-              <FeedDown label="Not connected">
-                In-house feedback comes from the walk-in leads app, which is not connected to this dashboard yet, so
-                there is no in-house rating to show.
+              <FeedDown label={leadsVerdict(leadsState, walkRows) === 'not_connected' ? 'Not connected' : 'No data'}>
+                {leadsSentence(leadsVerdict(leadsState, walkRows))} Neither it nor the dashboard’s copy of the
+                feedback form holds a response for this month, so there is no in-house rating to show.
               </FeedDown>
             )}
           </Card>

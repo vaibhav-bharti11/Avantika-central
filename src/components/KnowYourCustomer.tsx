@@ -10,6 +10,7 @@ import { useLeadsCentral } from '../hooks/useLeadsCentral'
 import { useFeeds } from '../hooks/useFeeds'
 import { useSheet } from '../context/SheetContext'
 import { leadRowFor, leadValue, sharePct, sourceSplit } from '../data/leadsCentral'
+import { leadsSentence, leadsVerdict } from '../data/leadsSource'
 import { OUTLET_LIST, forOutlet, outletKey } from '../data/feeds'
 import type { OutletFilter } from '../data/feeds'
 
@@ -163,6 +164,7 @@ function Customers({ companyId, from, to }: { companyId: CompanyId; from: string
   const bucketTotal = known.length ? known.reduce((t, s) => t + (s.count ?? 0), 0) : null
   const fromSheet = !appKnown.length && sheetSources.length > 0
   const where = OUTLET_LIST.find((o) => o.key === outlet)?.label ?? 'the group'
+  const verdict = leadsVerdict(state, walk.length)
 
   // The same source answers on Operations and Brand Health through the sheet copy. This section must
   // not call it dead on its own: when the app does not answer, it counts what the dashboard holds and
@@ -171,10 +173,9 @@ function Customers({ companyId, from, to }: { companyId: CompanyId; from: string
     if (!held.length) {
       return (
         <Card title="Customers" sub={`${where}, ${from} to ${to}.`} source="leads">
-          <FeedDown label={state === 'not_configured' ? 'Source not connected' : 'Source not answering'}>
-            {state === 'not_configured'
-              ? 'Know Your Customer reads the walk-in leads software, which is not connected to this dashboard yet, and the dashboard holds no copy of the leads sheet for this window either, so there is no customer figure to show.'
-              : 'The walk-in leads software is not answering right now, and the dashboard holds no copy of the leads sheet for this window either, so these figures are blank rather than zero.'}
+          <FeedDown label={verdict === 'not_connected' ? 'Source not connected' : 'Source not answering'}>
+            {leadsSentence(verdict)} Neither it nor the dashboard&rsquo;s own copy of the walk-in tab holds a check-in
+            for this window, so there is no customer figure to show.
           </FeedDown>
         </Card>
       )
@@ -188,7 +189,7 @@ function Customers({ companyId, from, to }: { companyId: CompanyId; from: string
     return (
       <Card title="Customers" sub={`${where}, ${from} to ${to}.`} source="leads">
         <p className="mb-3 text-xs text-[var(--ink-soft)]">
-          {state === 'not_configured' ? 'The walk-in leads app is not connected to this dashboard.' : 'The walk-in leads app is not answering right now.'}{' '}
+          {leadsSentence(verdict)}{' '}
           These figures are counted from the dashboard's own copy of the leads sheet: <b className="text-[var(--ink)]">{held.length.toLocaleString('en-IN')}</b> check-ins in the window,{' '}
           <b className="text-[var(--ink)]">{named.toLocaleString('en-IN')}</b> of them named. Repeat customers and loyalty members live only in the app, so they are blank here rather than zero.
         </p>
