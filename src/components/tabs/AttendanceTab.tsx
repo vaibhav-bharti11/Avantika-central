@@ -37,7 +37,7 @@ export function AttendanceTab({ feeds, outlet, today, range }: TabProps) {
       >
         {view === 'grid' ? (
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {rows.map(({ o, d, cells }) => (
+            {rows.map(({ o, d }) => (
               <div key={o.key} className="rounded-2xl bg-[var(--bg-soft)] px-4 py-3 text-xs text-[var(--ink-soft)]">
                 <p className="font-semibold text-[var(--ink)]">{o.label}</p>
                 {d ? (
