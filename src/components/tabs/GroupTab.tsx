@@ -24,7 +24,7 @@ export type GroupTabKey = (typeof GROUP_TABS)[number]['key']
 export interface TabRange { start: string; end: string; when: string }
 export interface TabProps { feeds: Feeds; outlet: OutletFilter; today: string; range: TabRange }
 
-export function GroupTab({ companyId, tab, range, onOpenFounderDesk }: { companyId: CompanyId; tab: GroupTabKey; range: TabRange; onOpenFounderDesk: (id: CompanyId) => void }) {
+export function GroupTab({ companyId, tab, range, walkRange, onOpenFounderDesk }: { companyId: CompanyId; tab: GroupTabKey; range: TabRange; /** The calendar window the page's date pills set, which Know Your Customer reads. */ walkRange?: { start: string; end: string }; onOpenFounderDesk: (id: CompanyId) => void }) {
   const feeds = useFeeds()
   // Inside a brand, only that brand's rows. The company-wide view is the centre card.
   const outlet: OutletFilter = companyId
@@ -52,7 +52,7 @@ export function GroupTab({ companyId, tab, range, onOpenFounderDesk }: { company
         <>
           <OperationsTab {...props} onOpenFounderDesk={onOpenFounderDesk} />
           {/* The green and red indicators that used to be their own tab, at the foot of Operations. */}
-          <SystemsPanel companyId={companyId} range={range} />
+          <SystemsPanel companyId={companyId} range={range} walkRange={walkRange} />
         </>
       )}
       {tab === 'hr' && <HrTab {...props} />}

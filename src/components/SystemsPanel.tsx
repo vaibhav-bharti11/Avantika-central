@@ -3,9 +3,13 @@ import { SOURCES } from '../data/sources'
 import type { SourceKey } from '../data/sources'
 import type { CompanyId } from '../data/types'
 import { isEmbassyRestaurant, outletKey, splitNote } from '../data/feeds'
+import type { OutletFilter, OutletKey } from '../data/feeds'
 import type { SheetRow } from '../data/sheet'
 import { istToday } from '../data/sheet'
 import { useSheet } from '../context/SheetContext'
+import { useLeadsCentral } from '../hooks/useLeadsCentral'
+import { leadOutletKey, sumDays } from '../data/leadsCentral'
+import { leadsSentence, leadsVerdict } from '../data/leadsSource'
 
 const CARD = 'rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-5'
 const OUTLET: Partial<Record<CompanyId, string>> = { basque: 'Basque', kampai: 'Kampai', elan: 'Embassy Elan', vasantkunj: 'Embassy Vasant Kunj' }
@@ -60,7 +64,7 @@ function Card({ title, sub, children, empty, asOf, source }: { title: string; su
 
 const last = <T,>(a: T[], k: number) => a.slice(Math.max(0, a.length - k))
 
-export function SystemsPanel({ companyId, range }: { companyId: CompanyId; range?: { start: string; end: string; when: string } }) {
+export function SystemsPanel({ companyId, range, walkRange }: { companyId: CompanyId; range?: { start: string; end: string; when: string }; /** The calendar window Know Your Customer reads, so the walk-in card and that card cannot differ by the 6 AM business-date turnover. */ walkRange?: { start: string; end: string } }) {
   const { sys } = useSheet()
   const outlet = OUTLET[companyId]
   // Scoped to the dates on screen. The tab is a backfill that stopped in early December, so summing it
@@ -79,14 +83,32 @@ export function SystemsPanel({ companyId, range }: { companyId: CompanyId; range
     stamp: Object.values(sys).flat().map((r) => r.captured_at_ist).filter(Boolean).sort().pop(),
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }), [sys, companyId])
+  // The walk-in figures read the app's own day rows for the window on screen, through the same helper
+  // and the same window Know Your Customer reads, so the two cards cannot show two totals for one
+  // window. The dashboard's copy of the walk-in tab answers only for what the app does not report.
+  const walk = walkRange ?? range
+  const { snapshot, state: leadsState } = useLeadsCentral(walk?.start ?? '', walk?.end ?? '')
 
   if (!outlet)
     return <p className={`${CARD} text-sm`}>Group systems (walk-in, attendance, service reports) do not cover this business yet.</p>
 
-  const w14 = last(m.walk, 14)
-  const walkTotal = sum(m.walk, 'guests')
-  const repeat = sum(m.walk, 'repeat_guests')
+  const win = walk ? `${walk.start} to ${walk.end}` : 'the dates on screen'
+  const appOutlet = companyId as OutletFilter
+  // Guests, check-ins and repeat guests are three different measures and each keeps its own name.
+  // A null means the app reported nothing for that key; it is never drawn as a zero.
+  const appGuests = sumDays(snapshot, appOutlet, 'walkin_guests')
+  const appWalkins = sumDays(snapshot, appOutlet, 'walkins')
+  const appRepeat = sumDays(snapshot, appOutlet, 'repeat_guests')
+  const sheetGuests = m.walk.length ? sum(m.walk, 'guests') : null
   const src = [['Walk-in', 'src_walkin'], ['District', 'src_district'], ['EazyDiner', 'src_eazydiner'], ['Dineout', 'src_dineout'], ['Other / unknown', 'src_other']].map(([l, c]) => [l, sum(m.walk, c)] as const).filter(([, v]) => v > 0)
+  const appDays = (snapshot?.days ?? []).filter((d) => leadOutletKey(d.outlet) === (companyId as OutletKey) && typeof d.metrics.walkin_guests === 'number')
+  const verdict = leadsVerdict(leadsState, m.walk.length)
+  const istStamp = (iso?: string) => {
+    if (!iso) return undefined
+    const d = new Date(iso)
+    if (Number.isNaN(d.getTime())) return undefined
+    return d.toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false })
+  }
   const fbN = sum(m.fb, 'responses')
   const fbAvg = fbN ? m.fb.reduce((t, r) => t + n(r.avg_rating) * n(r.responses), 0) / fbN : 0
 
@@ -108,20 +130,34 @@ export function SystemsPanel({ companyId, range }: { companyId: CompanyId; range
       </p>
       {isEmbassyRestaurant(companyId) && !m.att.length && !m.svc.length && !m.walk.length && <p className="text-xs text-[var(--crimson)]">{splitNote('Each group app')}</p>}
       <div className="grid gap-6 lg:grid-cols-2">
-        <Card title="Walk-in guests" source="leads" sub="Guest check-ins from the walk-in leads app" asOf={asOf(m.walk)} empty={m.walk.length ? undefined : lastWalkAnyDay
-          ? `The dashboard's copy of the walk-in tab holds no ${outlet} row for ${range?.when ?? 'these dates'}. Its last row for this outlet is ${lastWalkAnyDay}, so nothing here is presented as current.`
-          : 'No walk-in data in the sheet yet.'}>
+        <Card title="Walk-in guests" source="leads" sub={`Guests the walk-in app counted at the door, ${win}.`}
+          asOf={istStamp(snapshot?.generatedAt) ?? asOf(m.walk)}
+          empty={verdict === 'not_answering'
+            ? `${leadsSentence(verdict)} No figure is shown for ${win} rather than a zero.`
+            : appGuests !== null || sheetGuests !== null ? undefined : lastWalkAnyDay
+              ? `Neither the walk-in app nor the dashboard's copy of the walk-in tab reports guests for ${outlet} in ${win}. The tab's last row for this outlet is ${lastWalkAnyDay}.`
+              : `Neither the walk-in app nor the dashboard's copy of the walk-in tab reports guests for ${outlet} in ${win}.`}>
           <div className="grid grid-cols-3 gap-3">
-            <Stat v={String(walkTotal)} l="Guests recorded" />
-            <Stat v={String(sum(w14, 'guests'))} l="Last 14 active days" />
-            <Stat v={pct(repeat, walkTotal) === null ? '—' : `${pct(repeat, walkTotal)}%`} l="Repeat guests" />
+            <Stat v={appGuests === null ? '—' : String(appGuests)} l={`Guests, ${win}`} />
+            <Stat v={appWalkins === null ? '—' : String(appWalkins)} l={`Check-ins, ${win}`} note="One check-in can bring more than one guest." />
+            <Stat v={appRepeat === null ? '—' : appGuests ? `${appRepeat} (${pct(appRepeat, appGuests)}%)` : String(appRepeat)} l={`Repeat guests, ${win}`} />
           </div>
-          <Bars points={w14.map((r) => ({ d: r.date_ist, v: n(r.guests) }))} max={Math.max(...w14.map((r) => n(r.guests)), 1)} label="Guests per active day" />
-          <ul className="mt-3 space-y-1 text-xs text-[var(--ink-soft)]">
-            {src.map(([l, v]) => (
-              <li key={l} className="flex justify-between"><span>{l}</span><span>{v} ({pct(v, walkTotal)}%)</span></li>
-            ))}
-          </ul>
+          {appDays.length > 0 && <Bars points={appDays.map((d) => ({ d: d.date, v: Number(d.metrics.walkin_guests) }))} max={Math.max(...appDays.map((d) => Number(d.metrics.walkin_guests)), 1)} label={`Guests per day, ${win}`} />}
+          {sheetGuests !== null && appGuests === null && (
+            <p className="mt-3 text-xs text-[var(--ink-soft)]">The app reports no guests for this window. The dashboard's copy of the walk-in tab holds {sheetGuests} guests for {win}.</p>
+          )}
+          {src.length > 0 ? (
+            <>
+              <p className="mt-3 text-[10px] uppercase tracking-[0.14em] text-[var(--ink-faint)]">Channel split from the dashboard's copy of the walk-in tab, {win}</p>
+              <ul className="mt-1 space-y-1 text-xs text-[var(--ink-soft)]">
+                {src.map(([l, v]) => (
+                  <li key={l} className="flex justify-between"><span>{l}</span><span>{v} ({pct(v, sum(m.walk, 'src_walkin') + sum(m.walk, 'src_district') + sum(m.walk, 'src_eazydiner') + sum(m.walk, 'src_dineout') + sum(m.walk, 'src_other'))}%)</span></li>
+                ))}
+              </ul>
+            </>
+          ) : (
+            <p className="mt-3 text-xs text-[var(--ink-soft)]">The walk-in app does not report a channel split, and the dashboard's copy of the walk-in tab holds no {outlet} row for {win}.</p>
+          )}
         </Card>
 
         <Card title="Guest feedback" source="leads" sub="Ratings from the feedback form" asOf={asOf(m.fb)} empty={m.fb.length ? undefined : 'No feedback responses recorded for this outlet yet.'}>

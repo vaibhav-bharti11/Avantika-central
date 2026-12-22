@@ -218,6 +218,7 @@ export function CompanyWorkspace({ companyId, onBackToConstellation, onSelectCom
           companyId={companyId}
           tab={activeTab as GroupTabKey}
           range={{ start: floor.start, end: floor.end, when }}
+          walkRange={{ start: dates.start, end: dates.end }}
           onOpenFounderDesk={(id) => { onSelectCompany(id); setActiveTab('founder') }}
         />
       )}
