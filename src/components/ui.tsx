@@ -50,7 +50,7 @@ export function NoData({ children }: { children?: ReactNode }) {
  *
  * The caller's sentence is never replaced by a pill, and a pill is never drawn over live children.
  */
-export function Card({ title, sub, empty, gap, unsourced, children, right, source }: { title: string; sub: string; empty?: string; gap?: string; unsourced?: boolean; children?: ReactNode; right?: ReactNode; source?: SourceKey }) {
+export function Card({ title, sub, empty, gap, gapLabel, unsourced, children, right, source }: { title: string; sub: string; empty?: string; gap?: string; gapLabel?: string; unsourced?: boolean; children?: ReactNode; right?: ReactNode; source?: SourceKey }) {
   const from = source ? SOURCES[source] : null
   return (
     <section className={`${CARD} min-w-0`}>
@@ -71,7 +71,7 @@ export function Card({ title, sub, empty, gap, unsourced, children, right, sourc
           asks the reader for a tab. */}
       <div className="mt-4">
         {gap ? (
-          <FeedDown>{gap}</FeedDown>
+          <FeedDown label={gapLabel}>{gap}</FeedDown>
         ) : unsourced || empty === 'locked' ? (
           <NoData />
         ) : empty ? (

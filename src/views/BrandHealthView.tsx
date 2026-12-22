@@ -257,6 +257,7 @@ export function BrandHealthView({ scope, onScope }: { scope: OutletFilter; onSco
           </label>
         }
         gap={reviewsGap}
+        gapLabel={feeds.reviews.state === 'not_configured' || feeds.reviews.state === 'no_tab' ? 'Source not connected' : undefined}
       >
         {monthReviews.length ? (
           <ul className="space-y-2">
