@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { TOPICS, useTopics } from './InsightModal'
+import { useDialogLayer } from '../hooks/useDialogLayer'
 import type { Topic } from './InsightModal'
 
 /** Only mounted while open, so the extra sheet tabs load when the founder asks for them. */
@@ -26,15 +27,10 @@ function Cards({ onOpen }: { onOpen: (t: Topic) => void }) {
 export function InsightsDrawer({ onOpen }: { onOpen: (t: Topic) => void }) {
   const [open, setOpen] = useState(false)
   const close = useRef<HTMLButtonElement>(null)
-
-  useEffect(() => {
-    if (!open) return
-    close.current?.focus()
-    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false) }
-    document.addEventListener('keydown', esc)
-    document.body.style.overflow = 'hidden'
-    return () => { document.removeEventListener('keydown', esc); document.body.style.overflow = '' }
-  }, [open])
+  const panel = useRef<HTMLElement>(null)
+  // The drawer is a dialog layer like any other: inert background, trapped Tab, one Escape per layer,
+  // focus back on the button that opened it.
+  useDialogLayer(panel, () => setOpen(false), open)
 
   return (
     <>
@@ -44,7 +40,7 @@ export function InsightsDrawer({ onOpen }: { onOpen: (t: Topic) => void }) {
       {open && createPortal(
         <>
           <div className="ac-backdrop fixed inset-0 z-50" onClick={() => setOpen(false)} />
-          <aside role="dialog" aria-modal="true" aria-label="Key insights" className="fixed left-0 top-0 z-50 flex h-full w-[min(380px,92vw)] flex-col border-r border-[var(--line)] bg-[var(--bg)] motion-safe:animate-[ac-slide_.25s_ease-out]">
+          <aside ref={panel} tabIndex={-1} role="dialog" aria-modal="true" aria-label="Key insights" className="fixed left-0 top-0 z-50 flex h-full w-[min(380px,92vw)] flex-col border-r border-[var(--line)] bg-[var(--bg)] motion-safe:animate-[ac-slide_.25s_ease-out]">
             <div className="flex items-center justify-between border-b border-[var(--line)] px-4 py-3">
               <p className="font-['Cormorant_Garamond'] text-2xl font-bold text-[var(--ink)]">Key insights</p>
               <button ref={close} type="button" onClick={() => setOpen(false)} aria-label="Close" className="h-10 w-10 rounded-full border border-[var(--line)] bg-[var(--surface)] text-[var(--ink)]">✕</button>

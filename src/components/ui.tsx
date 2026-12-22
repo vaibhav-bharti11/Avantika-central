@@ -61,11 +61,11 @@ export function feedGap(feed: { state: FeedState; rows: unknown[] }): string | u
  * A source that is configured but not answering. Deliberately not the phase 2 lock: a broken feed
  * must not read as work that has not been built.
  */
-export function FeedDown({ children }: { children?: ReactNode }) {
+export function FeedDown({ children, label = 'Source not answering' }: { children?: ReactNode; label?: string }) {
   return (
     <div className="relative min-h-[120px]">
       <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 rounded-2xl bg-[var(--bg-soft)] p-4 text-center">
-        <span className="rounded-full border border-[var(--line)] bg-[var(--surface)] px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.2em] text-[var(--crimson)]">Source not answering</span>
+        <span className="rounded-full border border-[var(--line)] bg-[var(--surface)] px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.2em] text-[var(--crimson)]">{label}</span>
         <p className="max-w-sm text-xs text-[var(--ink-soft)]">{children}</p>
       </div>
     </div>

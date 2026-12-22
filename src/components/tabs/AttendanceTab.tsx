@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useSheet } from '../../context/SheetContext'
 import { RESTAURANTS, datesBetween, namesWith, personDays, rangeCounts, shortDate } from '../../data/feeds'
 import { heading } from '../../data/topRange'
-import { Card, Table, feedDown, feedGap, Phase2Lock } from '../ui'
+import { Card, FeedDown, Table, feedDown, Phase2Lock } from '../ui'
 import { Ring } from '../visuals'
 import { StaffAreas } from '../StaffAreas'
 import { ViewToggle } from '../ViewToggle'
@@ -20,7 +20,6 @@ export function AttendanceTab({ feeds, outlet, today, range }: TabProps) {
   const oneDay = dates.length === 1
   const inRange = people.filter((p) => p.date >= range.start && p.date <= range.end)
   const mine = inRange.filter((p) => outlet === 'all' || p.outlet === outlet)
-  const attGap = feedGap(feeds.attendance)
   const absent = mine.filter((p) => p.absent)
 
   const rows = outlets.map((o) => {
@@ -65,7 +64,12 @@ export function AttendanceTab({ feeds, outlet, today, range }: TabProps) {
         )}
       </Card>
 
-      <Card title={`Absent ${range.when}`} sub="Marked absent, or on the roster with no clock-in." gap={feedDown(feeds.attendance)} empty={attGap ?? (absent.length ? undefined : mine.length ? 'Nobody is absent in these rows.' : undefined)}>
+      <Card title={`Absent ${range.when}`} sub="Marked absent, or on the roster with no clock-in." gap={feedDown(feeds.attendance)}>
+        {!absent.length && mine.length ? (
+          /* The roster exists in the attendance app, it is just not reaching this dashboard: that is a
+             source that is not connected, not a block that has no source. */
+          <FeedDown label="Roster not connected">Who is absent comes from the attendance app&rsquo;s roster, which is not connected to this dashboard yet, so only the people who clocked in can be named.</FeedDown>
+        ) : null}
         <div className="grid gap-3 md:grid-cols-2">
           {outlets.filter((o) => absent.some((p) => p.outlet === o.key)).map((o) => (
             <div key={o.key} className="rounded-2xl bg-[var(--bg-soft)] px-4 py-3 text-xs text-[var(--ink-soft)]">
