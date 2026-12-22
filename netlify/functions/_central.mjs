@@ -1,3 +1,4 @@
+import { saJsonOf } from './_sa.mjs'
 /**
  * Reads the central table the collector fills (public.central_daily_metrics) and serves it in the
  * exact shape of the sheet tabs the dashboard already renders. Server side only: the key never
@@ -105,7 +106,7 @@ async function workbookRows(tab) {
   let text = ''
   if (saJson) {
     const { createSign } = await import('node:crypto')
-    const sa = JSON.parse(saJson)
+    const sa = saJsonOf(saJson)
     const b = (o) => Buffer.from(JSON.stringify(o)).toString('base64url')
     const now = Math.floor(Date.now() / 1000)
     const head = b({ alg: 'RS256', typ: 'JWT' })

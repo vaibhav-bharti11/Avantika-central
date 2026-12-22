@@ -1,5 +1,6 @@
 // Shared handler for the founder-tab feeds. Server side only; same session gate and no-store caching as /api/sheet.
 import { json, sessionValid } from './_auth.mjs'
+import { saJsonOf } from './_sa.mjs'
 
 const MAIN_SHEET_ID = process.env.DASH_SHEET_ID || '1ZRZZ149rOMP97IJeBgEXgcqGEHhUu1Y61zN5GSMw9oU'
 
@@ -68,7 +69,7 @@ export function feedHandler(tab) {
       if (feed.personal && (!saJson || !peopleSheet || peopleSheet === MAIN_SHEET_ID)) return json({ error: 'not_configured' }, 503)
       const sheetId = feed.personal ? peopleSheet : MAIN_SHEET_ID
       if (saJson) {
-        const token = await accessToken(JSON.parse(saJson))
+        const token = await accessToken(saJsonOf(saJson))
         const r = await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${sheetId}/values/${tab}?valueRenderOption=FORMATTED_VALUE`, {
           headers: { authorization: `Bearer ${token}` },
         })

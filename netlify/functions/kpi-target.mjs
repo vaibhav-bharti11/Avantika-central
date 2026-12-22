@@ -1,5 +1,6 @@
 import { json, sessionValid } from './_auth.mjs'
 import { kpiHeaderOk, sameOrigin, validateKpiTarget } from './_targets.mjs'
+import { saJsonOf } from './_sa.mjs'
 
 // KPI targets go in a tab of the same private targets workbook. The service account has no access to the main finance sheet.
 const SHEET_ID = process.env.DASH_TARGETS_SHEET_ID || '1jCStJ7x6ubiyJh9TnZvcXxWqxRu71x3pi0KCT7TkhhQ'
@@ -42,7 +43,7 @@ export default async (req) => {
   if (Date.now() - lastWrite < 3000) return json({ error: 'slow_down' }, 429)
   lastWrite = Date.now()
   try {
-    const token = await writeToken(JSON.parse(raw))
+    const token = await writeToken(saJsonOf(raw))
     const auth = { authorization: `Bearer ${token}` }
     const base = `https://sheets.googleapis.com/v4/spreadsheets/${SHEET_ID}/values`
     const head = await fetch(`${base}/${TAB}!A1:D1`, { headers: auth })

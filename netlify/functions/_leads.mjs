@@ -1,3 +1,4 @@
+import { saJsonOf } from './_sa.mjs'
 /**
  * Leads pipeline: reads the "boss matrix" lead workbook and returns aggregates only.
  *
@@ -475,7 +476,7 @@ async function readTabCsv(tab, fetcher = fetch) {
   // ever added.
   const saJson = process.env.DASH_GOOGLE_SA_JSON || process.env.DASH_TARGETS_SA_JSON
   if (!saJson) return null
-  const token = await serviceAccountToken(JSON.parse(saJson))
+  const token = await serviceAccountToken(saJsonOf(saJson))
   const url = `https://sheets.googleapis.com/v4/spreadsheets/${LEADS_SHEET_ID}/values/${encodeURIComponent(tab)}?valueRenderOption=FORMATTED_VALUE`
   const res = await fetcher(url, { headers: { authorization: `Bearer ${token}`, accept: 'application/json' } })
   if (!res.ok) return null

@@ -1,5 +1,6 @@
 import { json, sessionValid } from './_auth.mjs'
 import { LIMIT_HEADER, limitHeaderOk, sameOrigin, validateLimit } from './_targets.mjs'
+import { saJsonOf } from './_sa.mjs'
 
 /**
  * The Founder Desk limits (change brief v6, section 15). Each save adds one dated row to its own tab of
@@ -21,8 +22,8 @@ async function token(scope) {
   const b = (o) => Buffer.from(JSON.stringify(o)).toString('base64url')
   const now = Math.floor(Date.now() / 1000)
   const head = b({ alg: 'RS256', typ: 'JWT' })
-  const claim = b({ iss: JSON.parse(process.env.DASH_TARGETS_SA_JSON).client_email, scope, aud: 'https://oauth2.googleapis.com/token', iat: now, exp: now + 600 })
-  const sig = createSign('RSA-SHA256').update(`${head}.${claim}`).sign(JSON.parse(process.env.DASH_TARGETS_SA_JSON).private_key).toString('base64url')
+  const claim = b({ iss: saJsonOf(process.env.DASH_TARGETS_SA_JSON).client_email, scope, aud: 'https://oauth2.googleapis.com/token', iat: now, exp: now + 600 })
+  const sig = createSign('RSA-SHA256').update(`${head}.${claim}`).sign(saJsonOf(process.env.DASH_TARGETS_SA_JSON).private_key).toString('base64url')
   const r = await fetch('https://oauth2.googleapis.com/token', {
     method: 'POST',
     headers: { 'content-type': 'application/x-www-form-urlencoded' },
