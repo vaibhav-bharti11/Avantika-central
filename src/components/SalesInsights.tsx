@@ -4,7 +4,7 @@ import type { OutletFilter, Row } from '../data/feeds'
 import { Card, Empty, LABEL, SERIF, Stat, Table } from './ui'
 import { Dialog } from './Dialog'
 
-export interface CollectedRow { label: string; got: number | null; target: number | null; pct: number; bills: number | null }
+export interface CollectedRow { label: string; got: number | null; target: number | null; pct: number; bills: number | null; /** True when the app answered and the sheet copy was not needed. */ fromApp?: boolean }
 
 const n = (v: number | null) => (v === null ? '—' : v.toLocaleString('en-IN'))
 const sum = (xs: (number | null)[]) => {
@@ -36,7 +36,7 @@ export function CollectedCard({ rows, when, empty }: { rows: CollectedRow[]; whe
           ))}
         </div>
       )}
-      <p className="mt-2 text-[10px] text-[var(--ink-faint)]">Target: {[...new Set(rows.map((r) => r.pct))].join(', ')}% of bills, set under Know Your Customer.</p>
+      <p className="mt-2 text-[10px] text-[var(--ink-faint)]">Target: {[...new Set(rows.map((r) => r.pct))].join(', ')}% of bills, set under Know Your Customer. Figures from the walk-in leads app{rows.some((r) => r.fromApp === false) ? '; the rest from the dashboard copy of the leads sheet' : ''}.</p>
     </Card>
   )
 }

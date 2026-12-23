@@ -6,6 +6,7 @@ import type { CompanyId } from '../data/types'
 import { useSheet } from '../context/SheetContext'
 import { useFounderData } from '../hooks/useFounderData'
 import { useFeeds } from '../hooks/useFeeds'
+import { useCentralNumbers } from '../hooks/useCentralNumbers'
 import { channelSplit, istToday, rangeFor, summarize } from '../data/sheet'
 import type { RangeChoice } from '../data/sheet'
 import { RangePicker, rangeLabel } from './RangePicker'
@@ -97,15 +98,23 @@ export function useTopics(scope: OutletFilter, choice: RangeChoice = { preset: '
   const coveredNet = total(ranged.map((x) => x.s.coveredNet))
   const apc = coveredNet !== null && covers ? coveredNet / covers : null
   const kpi = useKpiTargets(till[0]?.financeId ?? '')
+  // Customer info collected reads the walk-in app first, through the same central range the outlet
+  // header uses, and only falls back to the dashboard's copy of the leads sheet when the app has no
+  // figure for the window. The sheet feed is not configured on the deployed site, so reading it first
+  // made this drawer show a not-connected state beside real figures.
+  const central = useCentralNumbers(start, end)
+  const centralMonth = useCentralNumbers(`${month}-01`, today)
+  const appFigure = (key: string): number | null => (typeof central[key] === 'number' ? (central[key] as number) : null)
   const collected = ranged.map(({ o, s }) => {
     const pct = kpi.of(o.financeId).customer_info_pct
-    return { label: o.label, got: numbersCollected(feeds.leads.rows, start, end, o.key), bills: s.orders, pct, target: billTarget(s.orders, pct / 100) }
+    const app = appFigure(o.key)
+    return { label: o.label, got: app ?? numbersCollected(feeds.leads.rows, start, end, o.key), fromApp: app !== null, bills: s.orders, pct, target: billTarget(s.orders, pct / 100) }
   })
 
   /* marketing */
-  const monthLeads = numbersCollected(feeds.leads.rows, `${month}-01`, today, scope)
-  const numbers = numbersCollected(feeds.leads.rows, start, end, scope)
-  const fromGuests = scope === 'all' ? total(floor.map((o) => numbersCollected(feeds.leads.rows, start, end, o.key))) : numbers
+  const monthLeads = (typeof centralMonth[scope] === 'number' ? (centralMonth[scope] as number) : null) ?? numbersCollected(feeds.leads.rows, `${month}-01`, today, scope)
+  const numbers = appFigure(scope) ?? numbersCollected(feeds.leads.rows, start, end, scope)
+  const fromGuests = scope === 'all' ? total(floor.map((o) => appFigure(o.key) ?? numbersCollected(feeds.leads.rows, start, end, o.key))) : numbers
   const bills = total(ranged.map((x) => x.s.orders))
   const leads = forOutlet(feeds.leads.rows, scope).filter((r) => inRange(r.date))
   const spend = spendTotal(feeds.spend.rows, endMonth, scope)

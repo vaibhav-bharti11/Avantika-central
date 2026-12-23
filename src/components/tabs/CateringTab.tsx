@@ -1,5 +1,6 @@
 import { businessDate, channelOf, costPerLead, countBy, forOutlet, inr, isDate, pipeline, shortDate, stages , numbersCollected } from '../../data/feeds'
 import { useFeeds } from '../../hooks/useFeeds'
+import { useCentralNumbers } from '../../hooks/useCentralNumbers'
 import { Card, Empty, Stat, Stats, Table, feedGap } from '../ui'
 import { Bars, Donut } from '../visuals'
 
@@ -11,6 +12,9 @@ export function CateringTab() {
   const today = businessDate()
   const month = today.slice(0, 7)
   const leads = forOutlet(feeds.leads.rows, 'embassyC')
+  // Customer info collected comes from the walk-in app first, the same source the outlet header uses;
+  // the leads sheet only answers where the app has no figure, and it says so by showing a dash.
+  const central = useCentralNumbers(`${month}-01`, today)
   const gap = feedGap(feeds.leads) ?? (leads.length ? undefined : 'No catering enquiries in the leads sheet yet.')
   const booked = leads.filter((r) => /^booked$/i.test((r.stage ?? '').trim())).length
   const open = leads.filter((r) => OPEN.test((r.stage ?? '').trim()))
@@ -22,7 +26,7 @@ export function CateringTab() {
     <div className="space-y-6">
       <Stats>
         <Stat v={gap ? '—' : String(leads.filter((r) => (r.date ?? '').startsWith(month)).length)} l="Enquiries this month" />
-        <Stat v={gap ? '—' : String(numbersCollected(feeds.leads.rows, `${month}-01`, today, 'embassyC'))} l="Customer info collected this month" />
+        <Stat v={central['embassyC'] !== undefined ? String(central['embassyC']) : gap ? '—' : String(numbersCollected(feeds.leads.rows, `${month}-01`, today, 'embassyC'))} l="Customer info collected this month" />
         <Stat v={gap ? '—' : String(open.length)} l="Open enquiries" />
         <Stat v={gap ? '—' : `${Math.round((100 * booked) / leads.length)}%`} l="Booked, of all enquiries" />
         <Stat v={inr(costPerLead(feeds.spend.rows, feeds.leads.rows, month, 'embassyC'))} l="Cost per lead" />
