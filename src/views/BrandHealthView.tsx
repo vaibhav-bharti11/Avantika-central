@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useBrandHealth } from '../hooks/useBrandHealth'
 import { useFeeds } from '../hooks/useFeeds'
 import { useLeadsCentral } from '../hooks/useLeadsCentral'
-import { leadRowFor, leadValue } from '../data/leadsCentral'
+import { leadRowFor, leadValue, sumDays, weightedRating } from '../data/leadsCentral'
 import { leadsSentence, leadsVerdict } from '../data/leadsSource'
 import { OUTLET_LIST, businessDate, isDate, outletKey, shortDate } from '../data/feeds'
 import type { OutletFilter } from '../data/feeds'
@@ -169,8 +169,11 @@ export function BrandHealthView({ scope, onScope }: { scope: OutletFilter; onSco
 
   // In-house reviews: the walk-in app's own feedback figures for the month, with the sheet's copy as a
   // fallback while the app is not connected.
-  const appRating = leadValue(leadRow, 'rating')
-  const appResponses = leadValue(leadRow, 'feedback_responses')
+  // The app publishes feedback per day and leaves it out of its totals row, so the month's responses and
+  // rating are summed from the day rows, the same helper Operations and Know Your Customer use. Reading
+  // the totals row made this card deny the source that has the number.
+  const appResponses = sumDays(leadsApp.snapshot, outlet.key, 'feedback_responses') ?? leadValue(leadRow, 'feedback_responses')
+  const appRating = weightedRating(leadsApp.snapshot, outlet.key) ?? leadValue(leadRow, 'rating')
   const appFood = leadValue(leadRow, 'avg_food')
   const appService = leadValue(leadRow, 'avg_service')
   const inHouse = appResponses === null ? (h.responses ? { rating: h.privateRating, responses: h.responses, from: 'sheet' as const } : null) : { rating: appRating, responses: appResponses, from: 'app' as const }
@@ -237,7 +240,7 @@ export function BrandHealthView({ scope, onScope }: { scope: OutletFilter; onSco
                     Food {appFood === null ? '—' : `${appFood.toFixed(1)} ★`} · Service {appService === null ? '—' : `${appService.toFixed(1)} ★`}
                   </p>
                 )}
-                {inHouse.from === 'sheet' && <p className="mt-2 text-[10px] text-[var(--ink-faint)]">From the sheet’s copy of the feedback form: the leads app reports no feedback responses for this month.</p>}
+                {inHouse.from === 'sheet' && <p className="mt-2 text-[10px] text-[var(--ink-faint)]">The leads app reports no feedback responses for this month, so this is the dashboard’s copy of the feedback form.</p>}
               </>
             ) : (
               <FeedDown label={leadsVerdict(leadsState, walkRows) === 'not_connected' ? 'Not connected' : 'No data'}>

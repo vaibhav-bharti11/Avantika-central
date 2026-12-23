@@ -9,7 +9,7 @@ import { PANEL } from './Tiles'
 import { useLeadsCentral } from '../hooks/useLeadsCentral'
 import { useFeeds } from '../hooks/useFeeds'
 import { useSheet } from '../context/SheetContext'
-import { leadRowFor, leadValue, sharePct, sourceSplit, sumDays } from '../data/leadsCentral'
+import { leadRowFor, leadValue, sharePct, sumDays } from '../data/leadsCentral'
 import { leadsSentence, leadsVerdict } from '../data/leadsSource'
 import { OUTLET_LIST, forOutlet, outletKey } from '../data/feeds'
 import type { OutletFilter } from '../data/feeds'
@@ -152,28 +152,39 @@ function Customers({ companyId, from, to }: { companyId: CompanyId; from: string
   // One rule on every surface: the leads app answers first, and where it does not report a key the
   // dashboard's own copy of the leads sheet answers for the same window. Two screens cannot disagree
   // about the same guest because one of them asked a different endpoint.
-  const appSources = sourceSplit(row)
-  const appKnown = appSources.filter((s) => s.count !== null)
-  const sheetSources = (() => {
-    if (appKnown.length) return []
-    if (walk.length) {
-      return SHEET_SOURCES
-        .map(({ key, label }) => ({ label, count: walk.reduce((t, r) => t + Number(r[key] ?? 0), 0) }))
-        .filter((s) => s.count > 0)
-        .sort((a, b) => b.count - a.count)
-    }
-    if (!held.length) return []
-    const by = new Map<string, number>()
-    for (const r of held) {
-      const k = String(r.source ?? '').trim() || 'Not recorded'
-      by.set(k, (by.get(k) ?? 0) + 1)
-    }
-    return [...by].sort((a, b) => b[1] - a[1]).map(([label, count]) => ({ label, count }))
-  })()
-  const sources = appKnown.length ? appSources : sheetSources
-  const known = sources.filter((s) => s.count !== null)
+  // The channel block names every source the app offers, one row each. The app is on contract 1 and
+  // publishes no source breakdown, so most rows say No data with the reason rather than a zero; the
+  // check-ins the app counted but did not attribute are carried in the Other (incl. walk-in) row, which
+  // is what they are. Nothing here invents a split.
+  const sheetCol = (col: string) => (walk.length ? walk.reduce((t, r) => t + Number(r[col] ?? 0), 0) : null)
+  const CHANNELS: { label: string; app: Parameters<typeof leadValue>[1]; sheet: string }[] = [
+    { label: 'Walk-in', app: 'source_walkin', sheet: 'src_walkin' },
+    { label: 'EazyDiner', app: 'source_eazydiner', sheet: 'src_eazydiner' },
+    { label: 'Swiggy', app: 'source_swiggy', sheet: 'src_swiggy' },
+    { label: 'District', app: 'source_district', sheet: 'src_district' },
+    { label: 'Zomato', app: 'source_zomato', sheet: 'src_zomato' },
+    { label: 'Calls', app: 'source_calls', sheet: 'src_calls' },
+    { label: 'Dineout', app: 'source_dineout', sheet: 'src_dineout' },
+  ]
+  const channelRows = CHANNELS.map(({ label, app, sheet }) => {
+    const fromApp = leadValue(row, app)
+    const fromSheet = sheetCol(sheet)
+    const counted = fromApp ?? (fromSheet !== null && fromSheet > 0 ? fromSheet : null)
+    return { label, count: counted, why: counted === null ? 'No data: the app reports no channel for this window, and the tab copy carries no source column.' : undefined }
+  })
+  const appOther = leadValue(row, 'source_other')
+  const sheetOther = sheetCol('src_other')
+  const otherCount = appOther ?? (sheetOther !== null && sheetOther > 0 ? sheetOther : null)
+  const unattributed = otherCount === null ? sheetCheckins : null
+  if (otherCount !== null) channelRows.push({ label: 'Other', count: otherCount, why: undefined })
+  else channelRows.push({ label: 'Other (incl. walk-in)', count: unattributed, why: unattributed === null ? 'No data: the app reports no channel for this window, and the tab copy carries no source column.' : undefined })
+  const sources = channelRows.filter((r) => r.count !== null).map((r) => ({ label: r.label, count: r.count as number }))
+  const known = sources
   const bucketTotal = known.length ? known.reduce((t, s) => t + (s.count ?? 0), 0) : null
-  const fromSheet = !appKnown.length && sheetSources.length > 0
+  // Whether the guest figure itself came from the tab copy, not whether the channel block has rows:
+  // the channel block always has rows now, so keying off it made the card deny the app while showing
+  // the app's own number.
+  const fromSheet = appGuests === null && sheetGuests !== null
   const where = OUTLET_LIST.find((o) => o.key === outlet)?.label ?? 'the group'
   const verdict = leadsVerdict(state, walk.length)
 
@@ -256,30 +267,35 @@ function Customers({ companyId, from, to }: { companyId: CompanyId; from: string
 
       <Card
         title="Where customers come from"
-        sub="Every check-in in the window, by the source it was captured with."
+        sub={`Every check-in in the window, by the source it was captured with, ${from} to ${to}.`}
         source="leads"
-        empty={known.length ? undefined : walk.length
-          ? `The walk-in app does not report a channel split: its snapshot carries guests per day but no source breakdown, and the dashboard's copy of the walk-in tab carries no source column for these check-ins, so ${sheetCheckins} check-ins for ${from} to ${to} have no channel recorded.`
-          : `The walk-in app does not report a channel split: its snapshot carries guests per day but no source breakdown, and the dashboard's copy of the walk-in tab holds no ${where} row for ${from} to ${to}.`}
       >
         <ul className="space-y-2">
-          {sources.map((s) => {
-            const share = sharePct(s.count, bucketTotal)
+          {channelRows.map((r) => {
+            const share = r.count === null ? null : sharePct(r.count, bucketTotal)
             return (
-              <li key={s.label} className="flex items-center gap-3">
-                <span className="w-28 shrink-0 text-xs text-[var(--ink)]">{s.label}</span>
-                <span className="h-2 flex-1 overflow-hidden rounded-full bg-[var(--bg-soft)]">
-                  <span className="block h-2 rounded-full bg-[var(--gold)]" style={{ width: `${share ?? 0}%` }} />
-                </span>
-                <span className="w-24 shrink-0 text-right text-xs tabular-nums text-[var(--ink-soft)]">
-                  {s.count === null ? '—' : `${n(s.count)}${share === null ? '' : ` · ${Math.round(share)}%`}`}
-                </span>
+              <li key={r.label} className="flex items-center gap-3">
+                <span className="w-40 shrink-0 text-xs text-[var(--ink)]">{r.label}</span>
+                {r.count === null ? (
+                  <span className="flex-1 text-xs text-[var(--ink-soft)]">{r.why}</span>
+                ) : (
+                  <>
+                    <span className="h-2 flex-1 overflow-hidden rounded-full bg-[var(--bg-soft)]">
+                      <span className="block h-2 rounded-full bg-[var(--gold)]" style={{ width: `${share ?? 0}%` }} />
+                    </span>
+                    <span className="w-24 shrink-0 text-right text-xs tabular-nums text-[var(--ink-soft)]">
+                      {n(r.count)}{share === null ? '' : ` · ${Math.round(share)}%`}
+                    </span>
+                  </>
+                )}
               </li>
             )
           })}
         </ul>
         <p className="mt-3 text-[10px] text-[var(--ink-soft)]">
-          “Not recorded” is a check-in captured before the app asked for a source: a gap in the record, not a channel.
+          The app counts the guests who came in but records no channel for them, so the check-ins it counted sit in
+          Other (incl. walk-in) rather than in a split. A source says No data when neither the app nor the tab copy
+          carries a channel for this window; it never shows a zero for one that simply was not recorded.
         </p>
       </Card>
     </div>

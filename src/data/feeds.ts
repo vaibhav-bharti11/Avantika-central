@@ -360,11 +360,17 @@ export function staffAreas(people: PersonDay[]) {
   return (['Kitchen', 'Floor', 'Other'] as const)
     .map((area) => {
       const mine = people.filter((p) => staffArea(p.role, p.department) === area)
-      // QA-014: a named list is the people who clocked in, so it cannot say how many a team has or
-      // who was absent. Both stay blank until a roster supplies them.
-      return { area, staff: null as number | null, present: mine.filter((p) => p.present).length, late: mine.filter((p) => p.late).length, absent: null as number | null }
+      // Total staff is the roster's own head count for the area: the distinct people it schedules.
+      // Absent is an explicit absence, never a subtraction. Both stay null when the roster does not
+      // reach this outlet, so a named list of clock-ins cannot pose as a head count.
+      const rostered = new Set(mine.filter((p) => p.rostered).map((p) => p.name))
+      const staff = rostered.size || null
+      // An absence only means something against a roster: with no roster there is nothing to be absent
+      // from, so it stays blank rather than counting a named list's gaps as absences.
+      const absent = mine.some((p) => p.rostered) ? mine.filter((p) => p.absent).length : null
+      return { area, staff, present: mine.filter((p) => p.present).length, late: mine.filter((p) => p.late).length, absent }
     })
-    .filter((r) => r.area !== 'Other' || r.present)
+    .filter((r) => r.area !== 'Other' || r.present || r.staff !== null)
 }
 
 /* ───────── a chosen stretch of dates ───────── */

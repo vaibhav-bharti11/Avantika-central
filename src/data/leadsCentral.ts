@@ -125,6 +125,26 @@ export function sumDays(snapshot: LeadsSnapshot | null, outlet: OutletFilter, ke
   return vals.length ? vals.reduce((a, b) => a + b, 0) : null
 }
 
+/**
+ * The app's own rating for the window: its day rows carry a rating and a response count, so the window's
+ * rating is the response-weighted mean of the days that reported both. Null when no day reported either.
+ */
+export function weightedRating(snapshot: LeadsSnapshot | null, outlet: OutletFilter): number | null {
+  if (!snapshot) return null
+  const rows = snapshot.days.filter((d) => leadOutletKey(d.outlet) === outlet)
+  let top = 0
+  let bottom = 0
+  for (const d of rows) {
+    const r = d.metrics.rating
+    const n = d.metrics.feedback_responses
+    if (typeof r === 'number' && typeof n === 'number' && n > 0) {
+      top += r * n
+      bottom += n
+    }
+  }
+  return bottom > 0 ? top / bottom : null
+}
+
 /** The row for one outlet, or for all of them. Never a sum of the outlet rows. */
 export function leadRowFor(snapshot: LeadsSnapshot | null, outlet: OutletFilter): LeadRow | null {
   if (!snapshot) return null

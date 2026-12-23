@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useSheet } from '../../context/SheetContext'
-import { RESTAURANTS, datesBetween, namesWith, personDays, rangeCounts, shortDate } from '../../data/feeds'
+import { RESTAURANTS, datesBetween, namesWith, outletKey, personDays, rangeCounts, shortDate } from '../../data/feeds'
 import { heading } from '../../data/topRange'
 import { Card, FeedDown, Table, feedDown, NoData } from '../ui'
 import { Ring } from '../visuals'
@@ -21,6 +21,7 @@ export function AttendanceTab({ feeds, outlet, today, range }: TabProps) {
   const inRange = people.filter((p) => p.date >= range.start && p.date <= range.end)
   const mine = inRange.filter((p) => outlet === 'all' || p.outlet === outlet)
   const absent = mine.filter((p) => p.absent)
+  const rosterRows = feeds.roster.rows.filter((r) => (outlet === 'all' || outletKey(r.outlet_id) === outlet) && (r.date ?? '') >= range.start && (r.date ?? '') <= range.end).length
 
   const rows = outlets.map((o) => {
     const d = rangeCounts(o.key, dates, people, counts)
@@ -66,10 +67,13 @@ export function AttendanceTab({ feeds, outlet, today, range }: TabProps) {
       </Card>
 
       <Card title={`Absent ${range.when}`} sub="Marked absent, or on the roster with no clock-in." gap={feedDown(feeds.attendance)} source="geo">
-        {!absent.length && mine.length ? (
-          /* The roster exists in the attendance app, it is just not reaching this dashboard: that is a
-             source that is not connected, not a block that has no source. */
-          <FeedDown label="Roster not connected">Who is absent comes from the attendance app&rsquo;s roster, which is not connected to this dashboard yet, so only the people who clocked in can be named.</FeedDown>
+        {/* The roster is read here, so the old "roster not connected" banner is only true when the roster
+            feed really has no rows for this outlet and window. */}
+        {!absent.length && mine.length && !rosterRows ? (
+          <FeedDown label="Roster not connected">Who is absent comes from the attendance app&rsquo;s roster, which is not reaching this dashboard yet, so only the people who clocked in can be named.</FeedDown>
+        ) : null}
+        {!absent.length && mine.length && rosterRows ? (
+          <p className="text-xs text-[var(--ink-soft)]">No absence is marked in {range.when}, and every rostered shift has a clock-in.</p>
         ) : null}
         <div className="grid gap-3 md:grid-cols-2">
           {outlets.filter((o) => absent.some((p) => p.outlet === o.key)).map((o) => (
