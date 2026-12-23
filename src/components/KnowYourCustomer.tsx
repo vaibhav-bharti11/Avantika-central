@@ -149,7 +149,6 @@ function Customers({ companyId, from, to }: { companyId: CompanyId; from: string
   // window's figure is the last day that reported one, with that date named, exactly as sales is read.
   const loyaltyLast = lastDayValue(snapshot, outlet, 'loyalty_members_total')
   const loyalty = loyaltyLast ? loyaltyLast.value : null
-  const named = leadValue(row, 'customers_named')
   const onFile = leadValue(row, 'customer_numbers_collected_running')
   // One rule on every surface: the leads app answers first, and where it does not report a key the
   // dashboard's own copy of the leads sheet answers for the same window. Two screens cannot disagree
@@ -240,9 +239,9 @@ function Customers({ companyId, from, to }: { companyId: CompanyId; from: string
     <div className="space-y-4">
       <div className="grid gap-4 sm:grid-cols-2">
         <Figure
-          label={`Customers visited, ${from} to ${to}`}
+          label={`Guest visits, ${from} to ${to}`}
           value={visited === null ? null : n(visited)}
-          note={visited === null ? 'Distinct guests checked in.' : fromSheet ? `${n(visited)} guests in the dashboard's copy of the walk-in tab, from ${n(sheetCheckins ?? 0)} check-ins. The app reports no customer figure for this window.` : named === null ? 'Distinct guests checked in, from the walk-in leads app.' : `${n(named)} of them named, ${n(visited)} distinct in the window.`}
+          note={visited === null ? 'Guest visits across the window.' : fromSheet ? `${n(visited)} guest visits in the dashboard's copy of the walk-in tab, from ${n(sheetCheckins ?? 0)} check-ins. The app reports no customer figure for this window.` : `${n(visited)} guest visits across the window, from the walk-in leads app. A guest who came on two days counts twice, so this is visits, not distinct people.`}
           missing="The leads app is not reporting customers for this window yet."
         />
         <Figure

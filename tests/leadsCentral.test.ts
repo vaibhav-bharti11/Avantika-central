@@ -59,3 +59,39 @@ test('the 3% bar needs both a spend figure and sales', () => {
   assert.equal(under.at, (MARKETING_SPEND_PCT * 1000000) / 100)
   assert.equal(spendAgainstSales(30000, 1000000)!.crossed, true)
 })
+
+test('a guest on two days counts as two visits, and one check-in of three adds three', async () => {
+  const { sumDays, normaliseLeadsSnapshot: norm } = await import('../src/data/leadsCentral.ts')
+  // Same person, same outlet, two dates: the app's daily guests are visits, so the window adds up to 2,
+  // not 1. Nothing in the payload says it is one person, and nothing here pretends it does.
+  const twice = norm({
+    ok: true, contract: 1, from: '2026-12-01', to: '2026-12-03', generatedAt: '',
+    days: [
+      { date: '2026-12-01', outlet: 'Kampai', metrics: { walkins: 1, walkin_guests: 1 } },
+      { date: '2026-12-02', outlet: 'Kampai', metrics: { walkins: 1, walkin_guests: 1 } },
+    ],
+    totals: [{ outlet: 'Kampai', metrics: {} }], group: null,
+  })!
+  assert.equal(sumDays(twice, 'kampai', 'walkin_guests'), 2)
+  assert.equal(sumDays(twice, 'kampai', 'walkins'), 2)
+
+  // One check-in that brought three guests is three visits on that day, not one.
+  const party = norm({
+    ok: true, contract: 1, from: '2026-12-01', to: '2026-12-03', generatedAt: '',
+    days: [{ date: '2026-12-01', outlet: 'Kampai', metrics: { walkins: 1, walkin_guests: 3, repeat_guests: 0 } }],
+    totals: [{ outlet: 'Kampai', metrics: {} }], group: null,
+  })!
+  assert.equal(sumDays(party, 'kampai', 'walkin_guests'), 3)
+  assert.equal(sumDays(party, 'kampai', 'walkins'), 1)
+
+  // And a day that reports nothing is not a zero added to the sum.
+  const gap = norm({
+    ok: true, contract: 1, from: '2026-12-01', to: '2026-12-03', generatedAt: '',
+    days: [
+      { date: '2026-12-01', outlet: 'Kampai', metrics: { walkin_guests: 2 } },
+      { date: '2026-12-02', outlet: 'Kampai', metrics: { rating: 4 } },
+    ],
+    totals: [{ outlet: 'Kampai', metrics: {} }], group: null,
+  })!
+  assert.equal(sumDays(gap, 'kampai', 'walkin_guests'), 2)
+})
