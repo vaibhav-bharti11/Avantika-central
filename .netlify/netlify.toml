@@ -1,14 +1,14 @@
-functionsDirectory = "/workspace/repos/avantika-central-latest/netlify/functions"
+functionsDirectory = "/workspace/avantika-clean/netlify/functions"
 functionsDirectoryOrigin = "config-v1"
 plugins = []
 headers = []
 
 [build]
-publish = "/workspace/repos/avantika-central-latest/dist"
+publish = "/workspace/avantika-clean/dist"
 publishOrigin = "config"
 commandOrigin = "config"
 command = "npm run build"
-functions = "/workspace/repos/avantika-central-latest/netlify/functions"
+functions = "/workspace/avantika-clean/netlify/functions"
 
 [build.environment]
 NODE_VERSION = "22"
@@ -81,6 +81,18 @@ force = false
 [[redirects]]
 from = "/api/kpi-target"
 to = "/.netlify/functions/kpi-target"
+status = 200.0
+force = false
+
+[redirects.query]
+
+[redirects.conditions]
+
+[redirects.headers]
+
+[[redirects]]
+from = "/api/founder-limit"
+to = "/.netlify/functions/founder-limit"
 status = 200.0
 force = false
 
@@ -225,6 +237,42 @@ force = false
 [[redirects]]
 from = "/api/payroll"
 to = "/.netlify/functions/payroll"
+status = 200.0
+force = false
+
+[redirects.query]
+
+[redirects.conditions]
+
+[redirects.headers]
+
+[[redirects]]
+from = "/api/marketing-snapshot"
+to = "/.netlify/functions/marketing-snapshot"
+status = 200.0
+force = false
+
+[redirects.query]
+
+[redirects.conditions]
+
+[redirects.headers]
+
+[[redirects]]
+from = "/api/leads-pipeline"
+to = "/.netlify/functions/leads-pipeline"
+status = 200.0
+force = false
+
+[redirects.query]
+
+[redirects.conditions]
+
+[redirects.headers]
+
+[[redirects]]
+from = "/api/leads-central"
+to = "/.netlify/functions/leads-central"
 status = 200.0
 force = false
 

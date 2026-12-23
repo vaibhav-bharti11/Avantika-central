@@ -174,6 +174,10 @@ function Customers({ companyId, from, to }: { companyId: CompanyId; from: string
     const counted = fromApp ?? (fromSheet !== null && fromSheet > 0 ? fromSheet : null)
     return { label, count: counted, why: counted === null ? 'No data: the app reports no channel for this window, and the tab copy carries no source column.' : undefined }
   })
+  // The brief names Meta and Google among the sources. Neither has a collector on this dashboard, so
+  // they appear as rows that say so rather than being left out of the list.
+  channelRows.push({ label: 'Meta', count: null, why: 'No data: no Meta feedback source is connected for this window.' })
+  channelRows.push({ label: 'Google', count: null, why: 'No data: no Google review or feedback source is connected for this window.' })
   const appOther = leadValue(row, 'source_other')
   const sheetOther = sheetCol('src_other')
   const otherCount = appOther ?? (sheetOther !== null && sheetOther > 0 ? sheetOther : null)
@@ -244,7 +248,7 @@ function Customers({ companyId, from, to }: { companyId: CompanyId; from: string
         <Figure
           label="Repeat customers"
           value={repeat === null ? null : `${n(repeat)}${sharePct(repeat, visited) === null ? '' : ` (${Math.round(sharePct(repeat, visited) as number)}%)`}`}
-          note="Guests with two or more visits inside this window."
+          note={repeat === null || visited === null ? 'Guests with two or more visits inside this window.' : `${n(repeat)} of ${n(visited)} guests in the window: guests with two or more visits inside it.`}
           missing={later}
         />
         <Figure
@@ -252,7 +256,7 @@ function Customers({ companyId, from, to }: { companyId: CompanyId; from: string
           value={loyalty === null ? null : n(loyalty)}
           note={loyaltyLast === null
             ? undefined
-            : `Members on the loyalty roster, as of ${loyaltyLast.date}. A running total, so this is the last day that reported one, not a sum of days.`}
+            : `Members on the loyalty roster, as of ${loyaltyLast.date}, the last day that reported one. The count of members holding a name, a number and a birth date arrives with the leads app's next deploy.`}
           missing={snapshot === null ? later : `The app has no loyalty row for this outlet in ${from} to ${to}, so there is no member count to show.`}
         />
         <Figure
