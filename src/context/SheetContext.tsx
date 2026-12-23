@@ -1,6 +1,8 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import type { AccountId } from '../data/types'
+import { applyOverrides } from '../data/overrides'
+import { useOverrides } from '../hooks/useOverrides'
 import { SHEET_POLL_MS, fetchTab, parseCovers, parseFinance, parseMarketing, parsePosts, withCovers } from '../data/sheet'
 import type { FinanceDay, MarketingRow, PublicPost, SheetRow } from '../data/sheet'
 
@@ -132,7 +134,15 @@ export function SheetProvider({ children }: { children: ReactNode }) {
     }
   }, [load])
 
-  return <Ctx.Provider value={{ ...state, refresh: () => void load() }}>{children}</Ctx.Provider>
+  // Hand edits are laid over what was read, never written into it, so a refresh keeps them and a revert
+  // needs no reload.
+  const overrides = useOverrides()
+  const shown = useMemo(
+    () => applyOverrides(state.days, state.channels, state.tenders, overrides),
+    [state.days, state.channels, state.tenders, overrides],
+  )
+
+  return <Ctx.Provider value={{ ...state, ...shown, refresh: () => void load() }}>{children}</Ctx.Provider>
 }
 
 export const useSheet = () => useContext(Ctx)
