@@ -95,3 +95,37 @@ test('a guest on two days counts as two visits, and one check-in of three adds t
   })!
   assert.equal(sumDays(gap, 'kampai', 'walkin_guests'), 2)
 })
+
+test('a figure the totals row carries is used, and one it leaves null comes from the day rows', () => {
+  const s = normaliseLeadsSnapshot({
+    ok: true, contract: 1, from: '2026-12-01', to: '2026-12-23', generatedAt: '',
+    days: [
+      { date: '2026-12-02', outlet: 'Basque', metrics: { walkins: 3, walkin_guests: 6, customer_numbers_collected: 3, repeat_guests: 0, loyalty_members_total: 4 } },
+      { date: '2026-12-19', outlet: 'Basque', metrics: { walkins: 8, walkin_guests: 21, customer_numbers_collected: 8, loyalty_members_total: 23 } },
+      { date: '2026-12-19', outlet: 'Kampai', metrics: { walkins: 5, walkin_guests: 12 } },
+    ],
+    // The app's real shape: the totals row carries the customer numbers and nothing else for these outlets.
+    totals: [
+      { outlet: 'Basque', metrics: { customer_numbers_collected: 11, customer_numbers_collected_running: 59 } },
+      { outlet: 'Embassy Elan', metrics: {} },
+    ],
+    group: { outlet: 'All', metrics: { customer_numbers_collected: 11 } },
+  })!
+  const basque = leadRowFor(s, 'basque')!
+  // A figure the totals row carries is used as it stands, not replaced by the sum of the days.
+  assert.equal(leadValue(basque, 'customer_numbers_collected'), 11)
+  // A key the totals row leaves null is summed from the day rows rather than showing nothing.
+  assert.equal(leadValue(basque, 'walkins'), 11)
+  assert.equal(leadValue(basque, 'walkin_guests'), 27)
+  // A running total is an as-of figure and is never summed into a made-up number.
+  assert.equal(leadValue(basque, 'loyalty_members_total'), null)
+  assert.equal(leadValue(basque, 'customer_numbers_collected_running'), 59)
+  // The same fallback answers for the whole group, from every outlet's day rows.
+  assert.equal(leadValue(leadRowFor(s, 'all'), 'walkins'), 16)
+  // Repeat customers is the app's repeat guests, so it reads the day rows too instead of showing nothing.
+  assert.equal(leadValue(basque, 'repeat_customers'), 0)
+  // No day rows for this outlet and nothing on its totals row stays null: never an invented zero.
+  assert.equal(leadValue(leadRowFor(s, 'elan'), 'walkins'), null)
+  // No row at all is still no row.
+  assert.equal(leadRowFor(s, 'vasantkunj'), null)
+})
