@@ -1,7 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { fetchTab, parseCsv } from '../data/sheet'
 import type { SheetRow } from '../data/sheet'
 import { EMPTY_FOUNDER, isRemovedRow } from '../data/founder'
+import { targetRows } from '../data/overrides'
+import { useOverrides } from './useOverrides'
 import type { FounderTabs } from '../data/founder'
 
 const TABS: [keyof FounderTabs, string][] = [
@@ -69,7 +71,9 @@ export function useFounderData() {
     if (cache) cache = { ...cache, data }
     setState({ ...state, data })
   }
-  return { ...state, addTarget, addLimit }
+  const overrides = useOverrides()
+  const data = useMemo(() => ({ ...state.data, targets: [...state.data.targets, ...targetRows(overrides)] }), [state.data, overrides])
+  return { ...state, data, addTarget, addLimit }
 }
 
 export type SaveResult = { ok: true; row: SheetRow } | { ok: false; message: string }

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { FinanceLock } from './components/FinanceLock'
 import { CompanyWorkspace } from './views/CompanyWorkspace'
 import { GlobalAdminDashboard } from './views/GlobalAdminDashboard'
 import { PortfolioHomeView } from './views/PortfolioHomeView'
@@ -170,6 +171,7 @@ export default function App() {
 
       <footer className="mt-8 py-5 border-t border-[var(--line)] text-center text-[10px] tracking-[0.24em] uppercase text-[var(--ink-faint)]">
         Avantika Central Intelligence · Multi-Outlet Analytics &amp; Social Engine
+        <span className="ml-2 inline-block align-middle"><FinanceLock /></span>
       </footer>
     </div>
   )
