@@ -63,6 +63,8 @@ export function GlobalAdminDashboard({ onSelectCompany, onBackToConstellation }:
   const total = selling.reduce((t, b) => t + grossExTax(b as never), 0)
   const netTotal = selling.length ? selling.reduce((t, b) => t + (b.sales!.netSales ?? 0), 0) : null
   const partial = selling.some((b) => b.sales!.partialDays > 0)
+  // What separates the two figures above: gross before discount minus net is the discount taken.
+  const discount = netTotal === null ? 0 : Math.max(0, Math.round(total - netTotal))
   const events = forOutlet(feeds.leads.rows, 'embassyC').filter((r) => r.date >= range.start && r.date <= range.end)
 
   return (
@@ -87,7 +89,10 @@ export function GlobalAdminDashboard({ onSelectCompany, onBackToConstellation }:
           <p className={`${LABEL} text-center`}>Net sales excluding tax, {when}</p>
           <p className={`${SERIF} ac-gilt mt-1 text-center text-4xl font-semibold sm:text-6xl`}>{netTotal === null ? '—' : inr(netTotal)}</p>
           <p className="mt-2 text-center text-xs text-[var(--ink-soft)]">
-            Total sales excluding tax <b className="text-[var(--ink)]">{selling.length ? inr(total) : '—'}</b>
+            {/* The headline is net of discount, this line is before it, and the two are only a
+                contradiction if the discount is left unnamed. Say it, and say how much. */}
+            Total sales before discount <b className="text-[var(--ink)]">{selling.length ? inr(total) : '—'}</b>
+            {discount > 0 && <> less <b className="text-[var(--ink)]">{inr(discount)}</b> discount</>}
           </p>
           {total > 0 && (
             <>
