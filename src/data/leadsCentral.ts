@@ -126,6 +126,20 @@ export function sumDays(snapshot: LeadsSnapshot | null, outlet: OutletFilter, ke
 }
 
 /**
+ * The latest value a key reaches in the window, with the date it was reached. The app's loyalty keys are
+ * running totals that only appear on day rows, so the window's figure is the last day that reported one,
+ * named by its date, never a sum of them and never the totals row (which is null for these keys).
+ */
+export function lastDayValue(snapshot: LeadsSnapshot | null, outlet: OutletFilter, key: LeadKey): { value: number; date: string } | null {
+  if (!snapshot) return null
+  const rows = snapshot.days
+    .filter((d) => leadOutletKey(d.outlet) === outlet && typeof d.metrics[key] === 'number')
+    .sort((a, b) => a.date.localeCompare(b.date))
+  const last = rows[rows.length - 1]
+  return last ? { value: last.metrics[key] as number, date: last.date } : null
+}
+
+/**
  * The app's own rating for the window: its day rows carry a rating and a response count, so the window's
  * rating is the response-weighted mean of the days that reported both. Null when no day reported either.
  */

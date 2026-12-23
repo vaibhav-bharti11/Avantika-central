@@ -9,7 +9,7 @@ import { PANEL } from './Tiles'
 import { useLeadsCentral } from '../hooks/useLeadsCentral'
 import { useFeeds } from '../hooks/useFeeds'
 import { useSheet } from '../context/SheetContext'
-import { leadRowFor, leadValue, sharePct, sumDays } from '../data/leadsCentral'
+import { lastDayValue, leadRowFor, leadValue, sharePct, sumDays } from '../data/leadsCentral'
 import { leadsSentence, leadsVerdict } from '../data/leadsSource'
 import { OUTLET_LIST, forOutlet, outletKey } from '../data/feeds'
 import type { OutletFilter } from '../data/feeds'
@@ -145,8 +145,10 @@ function Customers({ companyId, from, to }: { companyId: CompanyId; from: string
   // another shows a percentage for the same days.
   const repeat = sumDays(snapshot, outlet, 'repeat_guests') ?? leadValue(row, 'repeat_customers')
     ?? (walk.length ? walk.reduce((t, r) => t + Number(r.repeat_guests ?? 0), 0) : null)
-  const loyalty = leadValue(row, 'loyalty_members_complete')
-  const loyaltyAll = leadValue(row, 'loyalty_members_total')
+  // Loyalty is a running total the app publishes on day rows only; the totals row is null for it. So the
+  // window's figure is the last day that reported one, with that date named, exactly as sales is read.
+  const loyaltyLast = lastDayValue(snapshot, outlet, 'loyalty_members_total')
+  const loyalty = loyaltyLast ? loyaltyLast.value : null
   const named = leadValue(row, 'customers_named')
   const onFile = leadValue(row, 'customer_numbers_collected_running')
   // One rule on every surface: the leads app answers first, and where it does not report a key the
@@ -248,8 +250,10 @@ function Customers({ companyId, from, to }: { companyId: CompanyId; from: string
         <Figure
           label="Loyalty members"
           value={loyalty === null ? null : n(loyalty)}
-          note={loyaltyAll === null ? 'Members with a name, a number and a birth date.' : `Members with a name, a number and a birth date. ${n(loyaltyAll)} are on the roster in all, so this is his rule and not the roster size.`}
-          missing={later}
+          note={loyaltyLast === null
+            ? undefined
+            : `Members on the loyalty roster, as of ${loyaltyLast.date}. A running total, so this is the last day that reported one, not a sum of days.`}
+          missing={snapshot === null ? later : `The app has no loyalty row for this outlet in ${from} to ${to}, so there is no member count to show.`}
         />
         <Figure
           label="Customer info collected"
